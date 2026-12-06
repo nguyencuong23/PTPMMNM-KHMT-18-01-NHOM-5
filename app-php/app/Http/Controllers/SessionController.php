@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class SessionController extends Controller
@@ -14,16 +16,29 @@ class SessionController extends Controller
     {
         $login = $request->validated('login');
         $field = str_contains($login, '@') ? 'email' : 'username';
+        $userId = User::where($field, $login)->value('id');
+        $key = $userId === null
+            ? 'login:unknown:'.hash('sha256', $login)
+            : 'login:user:'.$userId;
+
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            throw ValidationException::withMessages([
+                'login' => 'Quá nhiều lần đăng nhập. Hãy thử lại sau ít phút.',
+            ]);
+        }
 
         if (! Auth::attempt([
-            $field => $field === 'username' ? strtolower($login) : $login,
+            $field => $login,
             'password' => $request->validated('password'),
         ])) {
+            RateLimiter::hit($key, 300);
+
             throw ValidationException::withMessages([
                 'login' => 'Thông tin đăng nhập không đúng.',
             ]);
         }
 
+        RateLimiter::clear($key);
         $request->session()->regenerate();
 
         if ($request->user()->is_owner) {

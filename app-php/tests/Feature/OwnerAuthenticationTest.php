@@ -41,10 +41,10 @@ class OwnerAuthenticationTest extends TestCase
 
         $owner = User::where('email', 'owner@example.test')->firstOrFail();
         $this->assertTrue($owner->is_owner);
-        $this->assertSame('shop_owner', $owner->username);
+        $this->assertSame('Shop_Owner', $owner->username);
         $this->assertNotSame('sample08', $owner->password);
 
-        $this->post('/login', ['login' => 'SHOP_OWNER', 'password' => 'sample08'])
+        $this->post('/login', ['login' => 'Shop_Owner', 'password' => 'sample08'])
             ->assertRedirect(route('admin'));
         $this->assertAuthenticatedAs($owner);
         $this->get('/admin')->assertOk()->assertSee($owner->name);
@@ -117,5 +117,27 @@ class OwnerAuthenticationTest extends TestCase
         }
 
         $this->post('/login', $credentials)->assertTooManyRequests();
+    }
+
+    public function test_account_limit_is_shared_by_email_and_username_across_ips(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.'.($attempt + 1)])
+                ->post('/login', [
+                    'login' => $attempt % 2 === 0 ? $owner->email : $owner->username,
+                    'password' => 'wrong-password',
+                ])->assertSessionHasErrors('login');
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.30'])
+            ->post('/login', ['login' => $owner->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['login' => 'Quá nhiều lần đăng nhập. Hãy thử lại sau ít phút.']);
+        $this->assertGuest();
+
+        $this->travel(6)->minutes();
+        $this->post('/login', ['login' => $owner->username, 'password' => 'password'])
+            ->assertRedirect(route('admin'));
     }
 }

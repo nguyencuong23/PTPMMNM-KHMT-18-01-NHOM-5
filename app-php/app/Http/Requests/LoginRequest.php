@@ -6,11 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
 {
-    protected function prepareForValidation(): void
-    {
-        $this->mergeIfMissing(['login' => $this->input('email')]);
-    }
-
     public function rules(): array
     {
         return [

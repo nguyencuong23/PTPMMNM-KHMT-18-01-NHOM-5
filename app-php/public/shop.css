@@ -1,0 +1,143 @@
+
+:root {
+    --color-bg: #f5f5ef;
+    --color-surface: #fff;
+    --color-ink: #19291f;
+    --color-muted: #526359;
+    --color-primary: #204938;
+    --color-primary-hover: #16362a;
+    --color-tint: #e8f1e8;
+    --color-accent: #f4d4a8;
+    --color-border: #65746a;
+    --color-focus: #27634e;
+    --color-error: #9a2727;
+    --color-divider: #d5dfd5;
+    color: var(--color-ink);
+    background: var(--color-bg);
+    font: 16px/1.5 Inter, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+main { flex: 1; }
+::selection { background: var(--color-accent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+a { color: var(--color-primary); text-underline-offset: .2em; }
+h1, h2, p { margin: 0; overflow-wrap: anywhere; }
+h1, h2 { line-height: 1.08; letter-spacing: -.035em; }
+h1 { font-size: clamp(2rem, 4.5vw, 3.5rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.wrap { width: min(1200px, calc(100% - 32px)); margin-inline: auto; }
+.muted { color: var(--color-muted); }
+.skip-link { position: absolute; top: 8px; left: 16px; padding: 12px; background: var(--color-surface); z-index: 1; }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+.site-header, .site-footer { background: var(--color-surface); }
+.site-header { border-bottom: 1px solid var(--color-divider); }
+.site-footer { border-top: 1px solid var(--color-divider); padding-block: 24px; color: var(--color-muted); }
+.header-inner, .nav { display: flex; align-items: center; flex-wrap: wrap; }
+.header-inner { min-height: 72px; justify-content: space-between; gap: 0 24px; padding-block: 8px; }
+.brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -.025em; text-decoration: none; padding-block: 9px; }
+.brand span { color: var(--color-focus); }
+.nav { gap: 0 16px; }
+.nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.nav a:not(.button):not([aria-current]):not(:hover) { text-decoration: none; }
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: var(--color-surface);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+}
+.button:hover, .button:active { background: var(--color-primary-hover); }
+.button-outline { color: var(--color-primary); background: transparent; border-color: var(--color-border); }
+.button-outline:hover, .button-outline:active { background: var(--color-tint); }
+.storefront, .admin { padding-block: clamp(24px, 5vw, 64px); }
+.hero { background: var(--color-tint); border-radius: 12px; display: grid; align-items: stretch; overflow: clip; }
+.hero-copy { align-self: center; padding: clamp(24px, 5vw, 64px); }
+.hero-copy .button { margin-top: 24px; }
+.hero-copy p { margin-top: 16px; max-width: 34ch; color: var(--color-muted); }
+.hero-photo { display: block; width: 100%; height: 100%; min-height: 0; aspect-ratio: 3/2; object-fit: cover; background: var(--color-accent); }
+.collection { margin-top: clamp(32px, 6vw, 72px); }
+.collection > p, .admin p { margin-top: 12px; }
+.product-list, .admin-list { margin: 24px 0 0; padding: 0; border-top: 1px solid var(--color-divider); }
+.product-list li, .admin-list > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 24px;
+    justify-content: space-between;
+    padding-block: 16px;
+    border-bottom: 1px solid var(--color-divider);
+}
+.product-list span, .admin-list dd { color: var(--color-muted); }
+.admin-list dt { font-weight: 700; }
+.admin-list dd { margin: 0; }
+.notice { background: var(--color-tint); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
+.auth-wrap { padding-block: clamp(24px, 5vw, 56px); }
+.auth-panel, .admin-panel { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: 12px; }
+.auth-panel { max-width: 464px; margin-inline: auto; padding: clamp(20px, 5vw, 36px); }
+.auth-panel h1 { font-size: clamp(2rem, 4vw, 2.5rem); margin-bottom: 8px; }
+.auth-form { display: grid; gap: 14px; margin-top: 24px; }
+.field { display: grid; gap: 4px; }
+.field label { font-weight: 600; }
+.field-control { position: relative; }
+.field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    caret-color: var(--color-primary);
+    font: inherit;
+}
+.field input[aria-invalid="true"] { border-color: var(--color-error); }
+.field input:has(+ .password-toggle:not([hidden])) { padding-inline-end: 48px; }
+.field input::-ms-reveal { display: none; }
+.password-toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+}
+.password-toggle:not([hidden]) { display: grid; place-items: center; }
+.password-toggle svg {
+    box-sizing: content-box;
+    padding: 6px;
+    border-radius: 6px;
+}
+.password-toggle:hover svg { background: var(--color-tint); }
+.password-toggle:focus-visible { outline-offset: -4px; }
+.password-toggle[aria-pressed="false"] .password-toggle-slash { display: none; }
+.field small { color: var(--color-muted); }
+.field .error { color: var(--color-error); }
+.auth-switch { margin-top: 12px; }
+.auth-switch a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.admin-panel { margin-top: 28px; padding: clamp(20px, 5vw, 40px); }
+
+@media (min-width: 768px) {
+    .wrap { width: min(1200px, calc(100% - 64px)); }
+    .hero { grid-template-columns: 5fr 6fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .button { transition: none; }
+}

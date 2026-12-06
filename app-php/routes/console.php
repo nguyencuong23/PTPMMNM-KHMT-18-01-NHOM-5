@@ -23,7 +23,7 @@ Artisan::command('owner:create', function (): int {
 
     $account = Validator::make([
         'name' => $askText('Tên chủ cửa hàng'),
-        'username' => strtolower($askText('Username (3–32 ký tự, dùng chữ, số, _ hoặc -)')),
+        'username' => $askText('Username (3–32 ký tự, dùng chữ, số, _ hoặc -)'),
         'email' => $askText('Email'),
         'password' => $this->secret('Mật khẩu mới', false),
         'password_confirmation' => $this->secret('Nhập lại mật khẩu', false),
