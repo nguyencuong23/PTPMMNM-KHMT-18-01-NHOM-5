@@ -44,7 +44,7 @@
 - Khi giỏ thay đổi, PHP gửi mã hàng trong giỏ cho Python.
 - Hiển thị tối đa **3 món** đang bán và chưa có trong giỏ, trong khối "Thường mua cùng".
 - Khách có thể thêm món từ khối gợi ý vào giỏ.
-- Giỏ rỗng hoặc mã mới chưa có lịch sử: hiện trạng thái rõ ràng ("chưa có gợi ý") hoặc dùng phương án dự phòng đã công bố (ví dụ 3 món bán chạy nhất).
+- Giỏ rỗng hoặc không có ứng viên hợp lệ: hiện “Chưa có gợi ý”. Nếu giỏ có cả mã mới và mã đã biết, vẫn gợi ý theo mã đã biết.
 
 ### 2.5 Kiểm tra và cập nhật gợi ý *(Chủ cửa hàng)*
 
@@ -66,7 +66,7 @@ Giỏ mẫu có **10 hóa đơn**: 6 hóa đơn có cả bàn chải và kem đ�
 |---|---|
 | Giỏ chỉ có bàn chải | Hiện kem đánh răng; chủ cửa hàng thấy **6** hóa đơn mua cùng (trên **8** hóa đơn có bàn chải) |
 | Thêm kem đánh răng vào giỏ | Món này biến khỏi gợi ý |
-| Mã hàng chưa có lịch sử | Hiện trạng thái chưa có gợi ý hoặc dùng phương án dự phòng đã công bố |
+| Mã hàng chưa có lịch sử | Hiện “Chưa có gợi ý” khi giỏ chỉ chứa mã này |
 | Tập thử | Che một món mỗi giỏ, so khả năng tìm lại với 3 món bán chạy nhất |
 
 ---

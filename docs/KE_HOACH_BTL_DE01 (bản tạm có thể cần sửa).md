@@ -73,43 +73,9 @@ Lưu ý: `.env` thật **không commit** (thêm vào `.gitignore` trước commi
 
 ---
 
-## 4. Hợp đồng API [Đề xuất – chốt trước khi viết mã]
+## 4. Hợp đồng API
 
-### 4.1 Python: gợi ý theo giỏ
-
-```
-POST /v1/recommend
-{"request_id":"req-001","cart":["DEMO-BC"],"limit":10}
-
-200 OK
-{"request_id":"req-001","model_version":"rules-v1","fallback":false,
- "items":[{"stock_code":"DEMO-KDR","pair_invoices":6,"cart_invoices":8,"confidence":0.75,"lift":1.25}]}
-```
-
-- Python trả **nhiều ứng viên (ví dụ 10)**; **Laravel lọc**: bỏ món đã ẩn, món đã có trong giỏ, rồi lấy tối đa **3** (số này để ở config, ví dụ `RECOMMEND_LIMIT=3`, để dễ đổi khi bị hỏi bảo vệ).
-- Giỏ rỗng hoặc mã chưa có lịch sử → `items: []`, `fallback: true` (Laravel hiện "chưa có gợi ý" hoặc dùng **3 món bán chạy nhất** làm phương án dự phòng; phương án nào thì ghi rõ trong README).
-- Lỗi đầu vào → `422` kèm mã lỗi và **tên trường** liên quan.
-
-### 4.2 Python: tính lại luật
-
-```
-POST /v1/rules/rebuild
-{"request_id":"rb-001","baskets_file":"storage/app/exports/baskets.csv","min_pair_invoices":5}
-→ {"model_version":"rules-v2","rule_count":1234}
-```
-
-Laravel xuất các giỏ của hóa đơn cũ ra tệp, gọi Python, Python tính luật và trả kết quả; Laravel lưu luật vào bảng `rules` (CSDL đề cũng ghi có "luật"). Cách khác: Python đọc CSDL bằng tài khoản chỉ-đọc. Nhóm chọn một và ghi README.
-
-### 4.3 Laravel: API công khai cho ví dụ dùng lại
-
-```
-GET /api/recommendations?items=DEMO-BC
-→ {"items":[{"stock_code":"DEMO-KDR","name":"Kem đánh răng","pair_invoices":6}]}
-```
-
-Trang HTML ở `examples/` chỉ gọi API này (cần bật CORS nếu chạy khác địa chỉ).
-
----
+Dùng [hợp đồng API](API.md) làm bản chuẩn cho JSON, CSV tập train, cách xếp hạng, lỗi và thử lại. Laravel xuất tệp; Python nhận tên tệp. Khi không còn ứng viên, giao diện hiện “Chưa có gợi ý”.
 
 ## 5. Xử lý dữ liệu UCI Online Retail
 
@@ -132,7 +98,7 @@ Trang HTML ở `examples/` chỉ gọi API này (cần bật CORS nếu chạy k
 | `products` | id, `stock_code` (unique), name, unit_price, `is_active` |
 | `invoices` | `invoice_no` (unique), invoice_date, `split` (train/test) |
 | `invoice_items` | invoice_id, stock_code, quantity, unit_price |
-| `orders` | id, `order_code` (unique), total, status, created_at |
+| `orders` | id, `checkout_token` (unique), `order_code` (unique), total, status, created_at |
 | `order_items` | order_id, stock_code, quantity, unit_price |
 | `rules` | antecedent, consequent, pair_invoices, confidence, lift, model_version |
 | `import_batches` | id, file_name, valid_rows, error_rows, status |
@@ -193,7 +159,7 @@ uvicorn app.main:app --port 8000
 | 2 | Chốt hợp đồng API (mục 4) và ghi vào `docs/` | JSON mẫu cho `/v1/recommend`, `/v1/rules/rebuild`, `/api/recommendations` |
 | 3 | Thiết kế CSDL + migration + seeder | `migrate:fresh --seed` chạy được |
 | 4 | Xử lý dữ liệu UCI theo mục 5; tạo `data/sample/` | Script làm sạch + tách cũ/mới; số hóa đơn trước/sau lọc |
-| 5 | Python: đếm cặp món cùng hóa đơn, tính support/confidence/lift, endpoint `/v1/recommend` và `/v1/rules/rebuild`; có phương án dự phòng | Gọi được bằng `curl`; có `pytest` cơ bản |
+| 5 | Python: đếm cặp món cùng hóa đơn, tính support/confidence/lift, endpoint `/v1/recommend` và `/v1/rules/rebuild`; xử lý giỏ chưa có gợi ý | Gọi được bằng `curl`; có `pytest` cơ bản |
 | 6 | Laravel: **quản lý gian hàng** (thêm, sửa, ẩn) và **nhập CSV** (xem trước số hóa đơn, dòng hợp lệ, lỗi theo dòng, rồi xác nhận); trang xem hóa đơn theo mã | Chức năng 1 và 2 của rubric chạy được |
 
 ### Phần sau: tích hợp, kiểm thử, bàn giao
@@ -222,7 +188,7 @@ Kiểm tra:
 
 1. Giỏ chỉ có `DEMO-BC` → gợi ý có `DEMO-KDR`; chủ cửa hàng thấy **6** hóa đơn mua cùng (trên **8** hóa đơn có bàn chải).
 2. Thêm `DEMO-KDR` vào giỏ → món này **biến khỏi gợi ý**.
-3. Mã chưa có lịch sử → trạng thái "chưa có gợi ý" hoặc dự phòng đã công bố.
+3. Mã chưa có lịch sử → trạng thái "chưa có gợi ý".
 4. Ẩn một sản phẩm → không còn xuất hiện ở trang mua và gợi ý, nhưng hóa đơn cũ vẫn xem được.
 
 Cách chạy: pytest cho Python; PHPUnit cho Laravel (test tích hợp gọi Python thật qua `PYTHON_SERVICE_URL`, ngoài ra có test dùng `Http::fake()` cho các nhánh lỗi). Gom lại một script trong `scripts/`.
@@ -233,7 +199,7 @@ Cách chạy: pytest cho Python; PHPUnit cho Laravel (test tích hợp gọi Pyt
 
 - Gọi Python bằng `Http::timeout(...)->retry(...)`; bắt lỗi kết nối/timeout.
 - Đơn mô phỏng **vẫn lưu và tra cứu được** khi Python lỗi; khối gợi ý hiện "Chưa có gợi ý" kèm nút **Thử lại**.
-- Chống trùng: đơn có `order_code` duy nhất (hoặc token chống gửi lặp); `rules` upsert theo `(antecedent, consequent, model_version)`; nhập CSV theo `import_batches`, không nhập lại cùng `invoice_no`.
+- Chống trùng: Laravel cấp một checkout_token cho mỗi lần xác nhận và dùng lại khi gửi lại; lưu token với ràng buộc unique cùng đơn và dòng hàng trong một transaction. Yêu cầu lặp của cùng phiên trả đơn đã tạo; từ chối nếu nội dung thay đổi với cùng token; `rules` upsert theo `(antecedent, consequent, model_version)`; nhập CSV theo `import_batches`, không nhập lại cùng `invoice_no`.
 - Kiểm tra bằng cách **tắt Python → nhập đơn → bật lại → bấm thử lại** và xác nhận kết quả gắn đúng đơn.
 
 ---
@@ -241,18 +207,17 @@ Cách chạy: pytest cho Python; PHPUnit cho Laravel (test tích hợp gọi Pyt
 ## 11. Quy trình GitHub (theo hướng dẫn)
 
 ```
-git switch main
-git pull --ff-only
-git switch -c fix/12-ten-loi
+git fetch origin
+git switch -c fix/12-ten-loi origin/dev
 # sửa mã + thêm test, rồi:
 git add <đường dẫn thực tế>
 git commit -m "Mô tả ngắn thay đổi"
 git push -u origin fix/12-ten-loi
 ```
 
-- Mở PR vào `main`, mô tả cách chạy test, thêm `Closes #12`.
+- Mở PR tính năng/sửa lỗi vào `dev`, mô tả cách chạy test, thêm `Closes #12`.
 - Một bạn khác review ở tab *Files changed*, thử lại ca liên quan; xử lý góp ý rồi mới merge.
-- Release: `git tag -a v1.0.0 -m "FIT4111 final submission"`, `git push origin v1.0.0`, rồi tạo Release trên GitHub, ghi chú dẫn tới README, vị trí dữ liệu mẫu, lỗi còn gặp. **Nộp đường dẫn Release.**
+- Sau khi kiểm thử, mở PR từ `dev` vào `main`, review và gắn tag trên commit đã kiểm tra ở `main`. Release: `git tag -a v1.0.0 -m "FIT4111 final submission"`, `git push origin v1.0.0`, rồi tạo Release trên GitHub, ghi chú dẫn tới README, vị trí dữ liệu mẫu, lỗi còn gặp. **Nộp đường dẫn Release.**
 
 ---
 
@@ -298,8 +263,8 @@ Gợi ý chia theo cụm: (A) dữ liệu + Python; (B) quản lý sản phẩm 
 - [ ] Số thành viên, hệ điều hành đang dùng, có dùng Docker không (ảnh hưởng cách cài MySQL và script).
 - [ ] Cách cài MySQL (Installer hay Docker).
 - [ ] Tỉ lệ tách tập cũ/mới; ngưỡng `min_pair_invoices`.
-- [ ] Phương án dự phòng khi chưa có lịch sử: hiện "chưa có gợi ý" hay 3 món bán chạy nhất.
-- [ ] Python đọc dữ liệu qua tệp xuất từ Laravel hay đọc CSDL chỉ-đọc.
+- [x] Giỏ không có ứng viên: hiện “Chưa có gợi ý”.
+- [x] Python đọc CSV tập train do Laravel xuất theo hợp đồng API.
 - [ ] Giấy phép cho mã của nhóm (`LICENSE`).
 
 ---
