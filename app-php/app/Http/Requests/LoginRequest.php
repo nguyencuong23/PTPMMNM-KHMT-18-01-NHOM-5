@@ -6,10 +6,15 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->mergeIfMissing(['login' => $this->input('email')]);
+    }
+
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:255'],
+            'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'regex:/\A.{1,72}\z/s'],
         ];
     }
@@ -17,9 +22,9 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Nhập email.',
-            'email.email' => 'Nhập email hợp lệ.',
-            'email.max' => 'Email quá dài.',
+            'login.required' => 'Nhập email hoặc username.',
+            'login.string' => 'Nhập email hoặc username hợp lệ.',
+            'login.max' => 'Email hoặc username quá dài.',
             'password.required' => 'Nhập mật khẩu.',
             'password.string' => 'Nhập mật khẩu hợp lệ.',
             'password.regex' => 'Mật khẩu vượt quá giới hạn 72 byte.',

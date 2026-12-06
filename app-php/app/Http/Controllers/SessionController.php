@@ -12,9 +12,16 @@ class SessionController extends Controller
 {
     public function store(LoginRequest $request): RedirectResponse
     {
-        if (! Auth::attempt($request->validated() + ['is_owner' => true])) {
+        $login = $request->validated('login');
+        $field = str_contains($login, '@') ? 'email' : 'username';
+
+        if (! Auth::attempt([
+            $field => $field === 'username' ? strtolower($login) : $login,
+            'password' => $request->validated('password'),
+            'is_owner' => true,
+        ])) {
             throw ValidationException::withMessages([
-                'email' => 'Email hoặc mật khẩu không đúng.',
+                'login' => 'Thông tin đăng nhập không đúng.',
             ]);
         }
 

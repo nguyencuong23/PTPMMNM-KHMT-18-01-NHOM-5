@@ -9,12 +9,12 @@
         @csrf
 
         <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" value="{{ old('email') }}"
+            <label for="login">Email hoặc username</label>
+            <input id="login" name="login" type="text" value="{{ old('login') }}"
                 autocomplete="username" maxlength="255" required
-                @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-            @error('email')
-                <p class="error" id="email-error" role="alert">{{ $message }}</p>
+                @error('login') aria-invalid="true" aria-describedby="login-error" @enderror>
+            @error('login')
+                <p class="error" id="login-error" role="alert">{{ $message }}</p>
             @enderror
         </div>
 

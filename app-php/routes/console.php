@@ -12,12 +12,18 @@ Artisan::command('inspire', function () {
 Artisan::command('owner:create', function (): int {
     $account = Validator::make([
         'name' => trim((string) $this->ask('Tên chủ cửa hàng')),
+        'username' => strtolower(trim((string) $this->ask('Username (3–32 ký tự, dùng chữ, số, _ hoặc -)'))),
         'email' => trim((string) $this->ask('Email')),
         'password' => $this->secret('Mật khẩu mới', false),
+        'password_confirmation' => $this->secret('Nhập lại mật khẩu', false),
     ], [
         'name' => ['required', 'string', 'max:255'],
+        'username' => ['required', 'alpha_dash:ascii', 'min:3', 'max:32', 'unique:users,username'],
         'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-        'password' => ['required', 'string', 'min:12', 'regex:/\A.{1,72}\z/s'],
+        'password' => ['required', 'string', 'min:12', 'regex:/\A.{1,72}\z/s', 'confirmed'],
+    ], [
+        'username.unique' => 'Username đã được sử dụng.',
+        'password.confirmed' => 'Hai lần nhập mật khẩu không khớp.',
     ]);
 
     if ($account->fails()) {
