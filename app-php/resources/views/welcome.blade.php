@@ -4,9 +4,6 @@
 
 @section('content')
     <div class="wrap storefront">
-        @if (session('status'))
-            <p class="notice" role="status">{{ session('status') }}</p>
-        @endif
 
         <section class="hero">
             <div class="hero-copy">

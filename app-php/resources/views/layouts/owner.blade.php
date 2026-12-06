@@ -18,6 +18,7 @@
                     @if (auth()->user()->is_owner)
                         <a href="{{ route('admin') }}" @if(request()->routeIs('admin')) aria-current="page" @endif>Quản trị</a>
                     @endif
+                    <p class="nav-account">{{ auth()->user()->name }}</p>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="button button-outline" type="submit">Đăng xuất</button>
@@ -31,6 +32,13 @@
     </header>
 
     <main id="main" tabindex="-1">
+        @section('page-status')
+            @if (session('status'))
+                <div class="wrap flash-status">
+                    <p class="notice" role="status">{{ session('status') }}</p>
+                </div>
+            @endif
+        @show
         @yield('content')
     </main>
 

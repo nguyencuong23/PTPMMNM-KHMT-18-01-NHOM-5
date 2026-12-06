@@ -12,7 +12,8 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'username' => ['bail', 'required', 'string', 'alpha_dash:ascii', 'min:3', 'max:32', 'unique:users,username'],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['bail', 'required', 'string', 'min:8', 'regex:/\A.{1,72}\z/s', 'confirmed'],
+            'password' => ['bail', 'required', 'string', 'confirmed', 'min:8', 'regex:/\A.{1,72}\z/s'],
+            'password_confirmation' => ['bail', 'required', 'string', 'same:password'],
         ];
     }
 
@@ -29,6 +30,9 @@ class RegisterRequest extends FormRequest
             'password.min' => 'Mật khẩu cần có ít nhất 8 ký tự.',
             'password.regex' => 'Mật khẩu vượt quá giới hạn 72 byte.',
             'password.confirmed' => 'Hai lần nhập mật khẩu không khớp.',
+            'password_confirmation.required' => 'Nhập lại mật khẩu.',
+            'password_confirmation.string' => 'Nhập lại mật khẩu hợp lệ.',
+            'password_confirmation.same' => 'Hai lần nhập mật khẩu không khớp.',
         ];
     }
 }

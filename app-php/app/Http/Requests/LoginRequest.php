@@ -11,6 +11,7 @@ class LoginRequest extends FormRequest
         return [
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'regex:/\A.{1,72}\z/s'],
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -23,6 +24,7 @@ class LoginRequest extends FormRequest
             'password.required' => 'Nhập mật khẩu.',
             'password.string' => 'Nhập mật khẩu hợp lệ.',
             'password.regex' => 'Mật khẩu vượt quá giới hạn 72 byte.',
+            'remember.boolean' => 'Lựa chọn ghi nhớ đăng nhập không hợp lệ.',
         ];
     }
 }
