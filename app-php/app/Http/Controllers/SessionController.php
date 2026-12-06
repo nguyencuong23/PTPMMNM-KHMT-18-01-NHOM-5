@@ -18,7 +18,6 @@ class SessionController extends Controller
         if (! Auth::attempt([
             $field => $field === 'username' ? strtolower($login) : $login,
             'password' => $request->validated('password'),
-            'is_owner' => true,
         ])) {
             throw ValidationException::withMessages([
                 'login' => 'Thông tin đăng nhập không đúng.',
@@ -27,7 +26,13 @@ class SessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('admin'));
+        if ($request->user()->is_owner) {
+            return redirect()->intended(route('admin'));
+        }
+
+        $request->session()->forget('url.intended');
+
+        return redirect('/');
     }
 
     public function destroy(Request $request): RedirectResponse

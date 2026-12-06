@@ -10,7 +10,7 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [SessionController::class, 'store'])
-        ->middleware('throttle:10,1')->name('login.store');
+        ->middleware('throttle:5,1')->name('login.store');
 });
 
 Route::post('/logout', [SessionController::class, 'destroy'])

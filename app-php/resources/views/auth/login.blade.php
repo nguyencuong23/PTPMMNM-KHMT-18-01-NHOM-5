@@ -1,9 +1,9 @@
 @extends('layouts.owner')
 
-@section('title', 'Đăng nhập quản trị')
+@section('title', 'Đăng nhập')
 
 @section('content')
-    <h1>Đăng nhập quản trị</h1>
+    <h1>Đăng nhập</h1>
 
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
