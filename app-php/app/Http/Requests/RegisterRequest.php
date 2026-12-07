@@ -21,8 +21,8 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name.*' => 'Nhập họ và tên, tối đa 255 ký tự.',
-            'username.*' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
             'username.unique' => 'Tên đăng nhập đã được sử dụng.',
+            'username.*' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
             'email.unique' => 'Email đã được sử dụng.',
             'email.*' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
             'password.required' => 'Nhập mật khẩu.',

@@ -131,4 +131,13 @@ class PasswordResetTest extends TestCase
         $response = $this->get($page)->assertSee('id="email-error"', false);
         $this->assertMatchesRegularExpression('/<input id="email"[^>]*\bautofocus\b/', $response->getContent());
     }
+
+    public function test_smtp_timeout_is_bounded_below_php_execution_limit(): void
+    {
+        $timeout = config('mail.mailers.smtp.timeout');
+
+        $this->assertIsInt($timeout);
+        $this->assertGreaterThan(0, $timeout);
+        $this->assertLessThanOrEqual(15, $timeout);
+    }
 }
