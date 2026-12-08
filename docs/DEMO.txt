@@ -1,0 +1,12 @@
+DEMO GỢI Ý SẢN PHẨM MUA KÈM
+
+1. Cho chủ cửa hàng xem hóa đơn liên quan từ giỏ hàng
+Khi chủ cửa hàng mở giỏ hàng, mỗi món gợi ý có thêm nút Xem hóa đơn mua cùng.
+Bấm nút để mở trang chi tiết cặp sản phẩm ở phần 5. Trang này hiển thị số hóa đơn mua cùng và danh sách mã hóa đơn làm căn cứ.
+Chỉ tài khoản chủ cửa hàng được xem danh sách và mở chi tiết từng hóa đơn. Laravel kiểm tra quyền cả khi mở bằng đường dẫn trực tiếp.
+Ví dụ giỏ có bàn chải, bấm nút cạnh gợi ý kem đánh răng để xem 6 hóa đơn mua cùng.
+
+2. Làm trang HTML riêng để thử gợi ý
+Đầu vào là một sản phẩm do người dùng chọn. Trang HTML gửi mã sản phẩm đó cho API Laravel để lấy gợi ý từ Python.
+Đầu ra là tối đa ba món đang bán và khác sản phẩm đã chọn. Nếu chỉ có một món phù hợp thì hiện một món. Nếu không có thì hiện Chưa có gợi ý.
+Với bộ 10 hóa đơn mẫu, chọn bàn chải thì trang hiện kem đánh răng và số hóa đơn mua cùng là 6.
