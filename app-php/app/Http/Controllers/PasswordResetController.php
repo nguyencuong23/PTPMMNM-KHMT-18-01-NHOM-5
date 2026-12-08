@@ -36,7 +36,7 @@ class PasswordResetController extends Controller
         }
 
         return back()->withInput($credentials)
-            ->with('status', 'Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.');
+            ->with('status', 'Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư đến hoặc thư rác.');
     }
 
     public function edit(Request $request, string $token): Response
