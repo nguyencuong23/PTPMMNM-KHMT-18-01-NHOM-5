@@ -1,0 +1,26 @@
+PHẦN 2. NHẬP VÀ XEM LỊCH SỬ BÁN
+
+1. Tạo bảng lưu hóa đơn và dòng hàng
+Tạo bảng invoices để lưu mã và ngày hóa đơn.
+Tạo bảng invoice_items để lưu mã hàng, số lượng và đơn giá tại thời điểm bán.
+Các dòng có cùng mã hóa đơn thuộc về cùng một hóa đơn.
+
+2. Làm màn hình tải CSV và xem trước
+Trong khu vực quản trị, chủ cửa hàng chọn tệp CSV rồi bấm Xem trước.
+Hiển thị số hóa đơn sẽ nhập, số dòng hợp lệ và lỗi kèm số dòng trong tệp.
+Bỏ qua dòng thuộc hóa đơn hủy và dòng trả hàng theo quy tắc của đề.
+Bước này chưa ghi dữ liệu vào cơ sở dữ liệu.
+
+3. Làm nút Xác nhận nhập
+Khi chủ cửa hàng bấm Xác nhận nhập, lưu các dòng hợp lệ đã xem trước và gom theo mã hóa đơn InvoiceNo.
+Lưu xong, báo số hóa đơn đã nhập và quay về danh sách lịch sử bán.
+
+4. Làm trang danh sách và chi tiết hóa đơn
+Trang Lịch sử bán hiển thị các hóa đơn đã nhập.
+Bấm vào mã hóa đơn để xem mặt hàng, số lượng và đơn giá của từng dòng.
+Dòng hàng cũ vẫn hiển thị dù sản phẩm đã bị ẩn ở phần 1.
+
+CA CHẠY THỬ
+Tải CSV chứa hai dòng hợp lệ cùng mã hóa đơn, một dòng trả hàng và một dòng lỗi.
+Kiểm tra bản xem trước rồi xác nhận nhập.
+Mở hóa đơn đã lưu và kiểm tra có đúng hai dòng hàng hợp lệ.

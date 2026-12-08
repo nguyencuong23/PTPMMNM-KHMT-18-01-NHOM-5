@@ -1,0 +1,24 @@
+PHẦN 5. KIỂM TRA VÀ CẬP NHẬT GỢI Ý
+
+1. Làm trang danh sách các cặp mua cùng
+Trong trang quản trị, hiển thị các cặp sản phẩm từ bộ luật gợi ý đang dùng.
+Mỗi dòng hiển thị hai món và số hóa đơn có cả hai món. Chủ cửa hàng bấm vào một cặp để xem chi tiết.
+
+2. Làm trang chi tiết cặp sản phẩm
+Hiển thị số hóa đơn có cả hai món và danh sách mã hóa đơn làm căn cứ.
+Mỗi hóa đơn chỉ được tính một lần. Chủ cửa hàng bấm vào mã để mở trang chi tiết hóa đơn đã làm ở phần 2.
+
+3. Làm nút Tính lại gợi ý
+Đặt nút trên trang danh sách các cặp mua cùng để chủ cửa hàng dùng sau khi nhập thêm CSV.
+Laravel gửi dữ liệu hóa đơn lịch sử dùng để tính luật cho Python, gồm hóa đơn đã có và hóa đơn mới nhập vào tập này.
+Giữ riêng hóa đơn dùng để kiểm thử và đơn mô phỏng của khách.
+Khi tính xong, cập nhật bộ luật để cả trang quản trị và giỏ hàng dùng kết quả mới.
+
+4. Hiển thị kết quả cập nhật
+Trong lúc tính, hiện trạng thái Đang tính lại gợi ý. Khi hoàn tất, báo thành công và cập nhật danh sách cặp.
+Nếu có lỗi, báo cho chủ cửa hàng biết, giữ bộ luật đang dùng và cho phép thử lại.
+
+CA CHẠY THỬ
+Dùng bộ 10 hóa đơn mẫu. Mở cặp Bàn chải và Kem đánh răng, kiểm tra có 6 hóa đơn mua cùng và mở thử một hóa đơn.
+Nhập thêm một hóa đơn có cả hai món vào tập dùng để tính luật. Bấm Tính lại gợi ý và kiểm tra cặp này có 7 hóa đơn mua cùng.
+Mở trang giỏ hàng, thêm bàn chải và kiểm tra khối Thường mua cùng vẫn gợi ý kem đánh răng.
