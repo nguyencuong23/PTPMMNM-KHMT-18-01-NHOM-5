@@ -1,0 +1,303 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProductFormTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        $this->assertSame('sqlite', config('database.default'));
+        $this->assertSame(':memory:', config('database.connections.sqlite.database'));
+        $this->assertEmpty(config('database.connections.sqlite.url'));
+    }
+
+    public function test_guests_and_customers_cannot_access_product_management(): void
+    {
+        $product = Product::create([
+            'stock_code' => 'BC-01',
+            'name' => 'Bàn chải đánh răng',
+            'unit_price' => '20000',
+        ]);
+
+        $this->get('/admin/products')->assertRedirect(route('login'));
+        $this->get('/admin/products/create')->assertRedirect(route('login'));
+        $this->post('/admin/products', [
+            'stock_code' => 'KDR-01',
+            'name' => 'Kem đánh răng',
+            'unit_price' => '30000',
+        ])->assertRedirect(route('login'));
+        $this->get("/admin/products/{$product->id}/edit")->assertRedirect(route('login'));
+        $this->put("/admin/products/{$product->id}", [
+            'name' => 'Tên khác',
+            'unit_price' => '99000',
+        ])->assertRedirect(route('login'));
+        $this->patch("/admin/products/{$product->id}", [
+            'name' => 'Tên khác',
+            'unit_price' => '99000',
+        ])->assertRedirect(route('login'));
+
+        $customer = User::factory()->create(['is_owner' => false]);
+
+        $this->actingAs($customer)->get('/admin/products')->assertForbidden();
+        $this->actingAs($customer)->get('/admin/products/create')->assertForbidden();
+        $this->actingAs($customer)->post('/admin/products', [
+            'stock_code' => 'KDR-01',
+            'name' => 'Kem đánh răng',
+            'unit_price' => '30000',
+        ])->assertForbidden();
+        $this->actingAs($customer)->get("/admin/products/{$product->id}/edit")->assertForbidden();
+        $this->actingAs($customer)->put("/admin/products/{$product->id}", [
+            'name' => 'Tên khác',
+            'unit_price' => '99000',
+        ])->assertForbidden();
+        $this->actingAs($customer)->patch("/admin/products/{$product->id}", [
+            'name' => 'Tên khác',
+            'unit_price' => '99000',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('products', 1);
+        $this->assertSame('Bàn chải đánh răng', $product->fresh()->name);
+        $this->assertSame('20000.00', $product->fresh()->unit_price);
+    }
+
+    public function test_create_and_edit_use_shared_form_view_with_readonly_stock_code_on_edit(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $product = Product::create([
+            'stock_code' => 'BC-MEM-01',
+            'name' => 'Bàn chải lông mềm',
+            'unit_price' => '25000.50',
+        ]);
+
+        $createPage = $this->actingAs($owner)->get(route('admin.products.create'));
+        $createPage->assertOk()
+            ->assertViewIs('admin.products.form')
+            ->assertSee('Thêm sản phẩm')
+            ->assertSee('novalidate')
+            ->assertSee('name="stock_code"', false)
+            ->assertSee('name="name"', false)
+            ->assertSee('name="unit_price"', false)
+            ->assertDontSee('name="_method"', false)
+            ->assertDontSee('autofocus')
+            ->assertDontSee('aria-invalid');
+
+        $editPage = $this->actingAs($owner)->get(route('admin.products.edit', $product));
+        $editPage->assertOk()
+            ->assertViewIs('admin.products.form')
+            ->assertSee('Sửa sản phẩm')
+            ->assertSee('novalidate')
+            ->assertSee('BC-MEM-01')
+            ->assertDontSee('name="stock_code"', false)
+            ->assertSee('value="Bàn chải lông mềm"', false)
+            ->assertSee('value="25000.50"', false)
+            ->assertSee('value="PUT"', false);
+
+        $this->actingAs($owner)->get('/admin/products/999999/edit')->assertNotFound();
+        $this->actingAs($owner)->put('/admin/products/999999', [
+            'name' => 'Không tồn tại',
+            'unit_price' => '10000',
+        ])->assertNotFound();
+    }
+
+    public function test_owner_can_create_product_defaulting_to_active_and_see_result_on_list(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        $response = $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'KDR-01',
+            'name' => 'Kem đánh răng bạc hà',
+            'unit_price' => '32000',
+            'is_active' => false,
+        ]);
+
+        $response->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('status', 'Đã thêm sản phẩm thành công.');
+
+        $product = Product::where('stock_code', 'KDR-01')->firstOrFail();
+        $this->assertSame('Kem đánh răng bạc hà', $product->name);
+        $this->assertSame('32000.00', $product->unit_price);
+        $this->assertTrue($product->is_active);
+
+        $this->actingAs($owner)->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('<p role="status">Đã thêm sản phẩm thành công.</p>', false)
+            ->assertSee('KDR-01')
+            ->assertSee('Kem đánh răng bạc hà')
+            ->assertSee('32000.00')
+            ->assertSee('Đang bán');
+    }
+
+    public function test_owner_can_update_name_and_price_while_stock_code_and_status_remain_unchanged(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $product = Product::create([
+            'stock_code' => 'BC-01',
+            'name' => 'Bàn chải cũ',
+            'unit_price' => '18000',
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($owner)->put(route('admin.products.update', $product), [
+            'stock_code' => 'CHANGED-CODE',
+            'name' => 'Bàn chải tre mới',
+            'unit_price' => '24500.50',
+            'is_active' => true,
+        ])->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('status', 'Đã cập nhật sản phẩm thành công.');
+
+        $product->refresh();
+        $this->assertSame('BC-01', $product->stock_code);
+        $this->assertSame('Bàn chải tre mới', $product->name);
+        $this->assertSame('24500.50', $product->unit_price);
+        $this->assertFalse($product->is_active);
+
+        $this->actingAs($owner)->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('<p role="status">Đã cập nhật sản phẩm thành công.</p>', false)
+            ->assertSee('BC-01')
+            ->assertSee('Bàn chải tre mới')
+            ->assertSee('24500.50')
+            ->assertDontSee('CHANGED-CODE');
+
+        $this->actingAs($owner)->patch(route('admin.products.update', $product), [
+            'stock_code' => '@@@INVALID@@@',
+            'name' => 'Bàn chải tre cao cấp',
+            'unit_price' => '29000',
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product->refresh();
+        $this->assertSame('BC-01', $product->stock_code);
+        $this->assertSame('Bàn chải tre cao cấp', $product->name);
+        $this->assertSame('29000.00', $product->unit_price);
+    }
+
+    public function test_create_validation_displays_error_toast_inline_messages_and_preserves_input(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        Product::create([
+            'stock_code' => 'BC-01',
+            'name' => 'Bàn chải',
+            'unit_price' => '20000',
+        ]);
+        $createUrl = route('admin.products.create');
+
+        $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [])
+            ->assertRedirect($createUrl)
+            ->assertSessionHasErrors([
+                'stock_code' => 'Nhập mã hàng.',
+                'name' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
+                'unit_price' => 'Nhập đơn giá sản phẩm.',
+            ]);
+
+        $emptyPage = $this->actingAs($owner)->get($createUrl)->assertOk()
+            ->assertSee('<p role="alert">Vui lòng kiểm tra các trường được báo lỗi.</p>', false)
+            ->assertSee('<small class="error" id="stock_code-error" role="alert">Nhập mã hàng.</small>', false)
+            ->assertSee('<small class="error" id="name-error" role="alert">Nhập tên sản phẩm, tối đa 255 ký tự.</small>', false)
+            ->assertSee('<small class="error" id="unit_price-error" role="alert">Nhập đơn giá sản phẩm.</small>', false);
+
+        foreach (['stock_code', 'name', 'unit_price'] as $field) {
+            $this->assertMatchesRegularExpression(
+                '/id="'.$field.'"[^>]*aria-invalid="true"[^>]*aria-describedby="[^"]*'.$field.'-error"/',
+                $emptyPage->getContent(),
+            );
+        }
+        $this->assertMatchesRegularExpression('/<input id="stock_code"[^>]*\bautofocus\b/', $emptyPage->getContent());
+        $this->assertSame(1, substr_count($emptyPage->getContent(), 'autofocus'));
+
+        $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [
+            'stock_code' => 'BC-01',
+            'name' => 'Sản phẩm trùng mã',
+            'unit_price' => '-50',
+        ])->assertRedirect($createUrl)
+            ->assertSessionHasErrors([
+                'stock_code' => 'Mã hàng đã được sử dụng.',
+                'unit_price' => 'Đơn giá phải lớn hơn 0.',
+            ]);
+
+        $this->actingAs($owner)->get($createUrl)->assertOk()
+            ->assertSee('value="BC-01"', false)
+            ->assertSee('value="Sản phẩm trùng mã"', false)
+            ->assertSee('value="-50"', false)
+            ->assertSee('Mã hàng đã được sử dụng.')
+            ->assertSee('Đơn giá phải lớn hơn 0.');
+
+        $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [
+            'stock_code' => 'MA CO DAU!',
+            'name' => 'Sản phẩm lỗi mã',
+            'unit_price' => '20,5',
+        ])->assertSessionHasErrors([
+            'stock_code' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
+            'unit_price' => 'Đơn giá phải là số.',
+        ]);
+
+        $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-MOI',
+            'name' => 'Sản phẩm lẻ quá 2 số',
+            'unit_price' => '15000.125',
+        ])->assertSessionHasErrors([
+            'unit_price' => 'Đơn giá có tối đa 2 chữ số thập phân, dùng dấu chấm để ngăn phần thập phân.',
+        ]);
+
+        $this->assertDatabaseCount('products', 1);
+    }
+
+    public function test_edit_validation_keeps_cleared_input_blank_and_handles_array_inputs_and_xss_safely(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $product = Product::create([
+            'stock_code' => 'BC-02',
+            'name' => 'Bàn chải gốc',
+            'unit_price' => '20000',
+        ]);
+        $editUrl = route('admin.products.edit', $product);
+
+        $this->actingAs($owner)->from($editUrl)->put(route('admin.products.update', $product), [
+            'name' => '',
+            'unit_price' => '0',
+        ])->assertRedirect($editUrl)
+            ->assertSessionHasErrors([
+                'name' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
+                'unit_price' => 'Đơn giá phải lớn hơn 0.',
+            ]);
+
+        $invalidEditPage = $this->actingAs($owner)->get($editUrl)->assertOk()
+            ->assertSee('<p role="alert">Vui lòng kiểm tra các trường được báo lỗi.</p>', false)
+            ->assertSee('BC-02')
+            ->assertDontSee('value="Bàn chải gốc"', false)
+            ->assertSee('value="0"', false)
+            ->assertSee('Nhập tên sản phẩm, tối đa 255 ký tự.')
+            ->assertSee('Đơn giá phải lớn hơn 0.');
+
+        $this->assertMatchesRegularExpression('/<input id="name"[^>]*\bautofocus\b/', $invalidEditPage->getContent());
+
+        $createUrl = route('admin.products.create');
+        $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [
+            'stock_code' => ['bad'],
+            'name' => ['bad'],
+            'unit_price' => ['bad'],
+        ])->assertRedirect($createUrl)->assertSessionHasErrors(['stock_code', 'name', 'unit_price']);
+        $this->actingAs($owner)->get($createUrl)->assertOk();
+
+        $this->actingAs($owner)->put(route('admin.products.update', $product), [
+            'name' => 'Kem <script>alert(1)</script>',
+            'unit_price' => '22000',
+        ])->assertRedirect(route('admin.products.index'));
+
+        $this->actingAs($owner)->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee(e('Kem <script>alert(1)</script>'), false);
+
+        $this->actingAs($owner)->get($editUrl)
+            ->assertOk()
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('value="'.e('Kem <script>alert(1)</script>').'"', false);
+    }
+}
