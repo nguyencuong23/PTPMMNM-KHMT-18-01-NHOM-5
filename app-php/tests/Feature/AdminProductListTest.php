@@ -244,6 +244,84 @@ class AdminProductListTest extends TestCase
             ->assertSee('khong-ton-tai');
     }
 
+    public function test_owner_can_filter_by_existing_stall_groups_and_edit_preserves_group(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        $soap = Product::factory()->create([
+            'stock_code' => 'XP-01',
+            'name' => 'Xà phòng thảo mộc',
+            'is_active' => true,
+        ]);
+        Product::factory()->hidden()->create([
+            'stock_code' => 'XP-02',
+            'name' => 'Xà phòng cũ',
+        ]);
+        Product::factory()->create([
+            'stock_code' => 'KDR-01',
+            'name' => 'Kem đánh răng bạc hà',
+            'is_active' => true,
+        ]);
+        Product::factory()->create([
+            'stock_code' => 'BC-01',
+            'name' => 'Bàn chải tre',
+            'is_active' => true,
+        ]);
+
+        // Dropdown lists only existing groups from database with counts
+        $this->actingAs($owner)
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('Tất cả gian hàng')
+            ->assertSee('Gian hàng BC (1)')
+            ->assertSee('Gian hàng KDR (1)')
+            ->assertSee('Gian hàng XP (2)');
+
+        // Filtering by group XP shows only XP products
+        $groupUrl = route('admin.products.index', ['group' => 'XP']);
+        $this->actingAs($owner)
+            ->get($groupUrl)
+            ->assertOk()
+            ->assertSee('XP-01')
+            ->assertSee('XP-02')
+            ->assertDontSee('KDR-01')
+            ->assertDontSee('BC-01')
+            ->assertSee('Xóa lọc');
+
+        // Combining group + status filter
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['group' => 'XP', 'status' => 'active']))
+            ->assertOk()
+            ->assertSee('XP-01')
+            ->assertDontSee('XP-02')
+            ->assertDontSee('KDR-01');
+
+        // Unknown group falls back safely to all products
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['group' => 'KHONGCO']))
+            ->assertOk()
+            ->assertSee('XP-01')
+            ->assertSee('KDR-01')
+            ->assertSee('BC-01');
+
+        // Editing from filtered group preserves group on return
+        $editUrl = route('admin.products.edit', ['product' => $soap, 'group' => 'XP']);
+        $this->actingAs($owner)
+            ->get($editUrl)
+            ->assertOk()
+            ->assertSee('name="return_group" value="XP"', false)
+            ->assertSee(e($groupUrl), false);
+
+        $this->actingAs($owner)
+            ->put(route('admin.products.update', $soap), [
+                'name' => 'Xà phòng thảo mộc mới',
+                'unit_price' => '29000.00',
+                'return_group' => 'XP',
+            ])
+            ->assertRedirect($groupUrl)
+            ->assertSessionHas('status', 'Đã cập nhật sản phẩm thành công.');
+    }
+
     public function test_admin_product_list_redirects_out_of_range_or_invalid_page_preserving_filters(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
