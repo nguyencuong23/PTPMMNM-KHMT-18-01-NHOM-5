@@ -10,15 +10,6 @@
         ->first(fn (string $field): bool => $errors->has($field));
 
     $returnParams = $returnParams ?? [];
-    if ($isEditing && $hasOldInput) {
-        $oldGroup = is_string(old('return_group')) ? strtoupper(trim(old('return_group'))) : '';
-        $returnParams = array_filter([
-            'status' => in_array(old('return_status'), ['active', 'hidden'], true) ? old('return_status') : null,
-            'group' => preg_match('/^[A-Z0-9]+$/', $oldGroup) === 1 ? $oldGroup : null,
-            'q' => is_string(old('return_q')) && trim(old('return_q')) !== '' ? trim(old('return_q')) : null,
-            'page' => is_numeric(old('return_page')) && (int) old('return_page') > 1 ? (int) old('return_page') : null,
-        ], fn ($value): bool => $value !== null);
-    }
 @endphp
 
 @section('title', $isEditing ? 'Sửa sản phẩm' : 'Thêm sản phẩm')
@@ -27,9 +18,6 @@
     <section class="wrap auth-wrap">
         <div class="auth-panel">
             <h1>{{ $isEditing ? 'Sửa sản phẩm' : 'Thêm sản phẩm' }}</h1>
-            <p class="muted">
-                {{ $isEditing ? 'Cập nhật tên và đơn giá của sản phẩm.' : 'Nhập mã hàng, tên và đơn giá cho sản phẩm mới.' }}
-            </p>
 
             <form class="auth-form" method="POST"
                 action="{{ $isEditing ? route('admin.products.update', $product) : route('admin.products.store') }}"
