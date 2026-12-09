@@ -300,4 +300,60 @@ class ProductFormTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('value="'.e('Kem <script>alert(1)</script>').'"', false);
     }
+
+    public function test_edit_form_preserves_valid_return_params_across_validation_failure_and_ignores_invalid_values(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $product = Product::create([
+            'stock_code' => 'BC-09',
+            'name' => 'Bàn chải mềm',
+            'unit_price' => '21000',
+        ]);
+
+        $editUrl = route('admin.products.edit', [
+            'product' => $product,
+            'status' => 'active',
+            'group' => 'bc',
+            'q' => '  Bàn chải  ',
+            'page' => 2,
+        ]);
+
+        $this->actingAs($owner)->get($editUrl)
+            ->assertOk()
+            ->assertSee('name="return_status" value="active"', false)
+            ->assertSee('name="return_group" value="BC"', false)
+            ->assertSee('name="return_q" value="Bàn chải"', false)
+            ->assertSee('name="return_page" value="2"', false);
+
+        $this->actingAs($owner)->from($editUrl)->put(route('admin.products.update', $product), [
+            'name' => '',
+            'unit_price' => '0',
+            'return_status' => 'invalid',
+            'return_group' => 'BC-01!',
+            'return_q' => '   ',
+            'return_page' => '2.5',
+        ])->assertRedirect($editUrl)
+            ->assertSessionHasErrors(['name', 'unit_price']);
+
+        $this->actingAs($owner)->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->assertDontSee('name="return_status"', false)
+            ->assertDontSee('name="return_group"', false)
+            ->assertDontSee('name="return_q"', false)
+            ->assertDontSee('name="return_page"', false);
+
+        $this->actingAs($owner)->put(route('admin.products.update', $product), [
+            'name' => 'Bàn chải mềm mới',
+            'unit_price' => '23000',
+            'return_status' => 'active',
+            'return_group' => 'bc',
+            'return_q' => 'Bàn chải',
+            'return_page' => '2',
+        ])->assertRedirect(route('admin.products.index', [
+            'status' => 'active',
+            'group' => 'BC',
+            'q' => 'Bàn chải',
+            'page' => 2,
+        ]));
+    }
 }
