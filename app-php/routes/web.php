@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -30,14 +31,17 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [SessionController::class, 'destroy'])
     ->middleware('auth')->name('logout');
 
-Route::middleware(['auth', 'owner'])->prefix('admin')->group(function () {
-    Route::get('/', [AdminDashboardController::class, 'index'])->name('admin');
-    Route::get('/products', [AdminProductController::class, 'index'])->name('admin.products.index');
-    Route::get('/products/create', [AdminProductController::class, 'create'])->name('admin.products.create');
-    Route::post('/products', [AdminProductController::class, 'store'])->name('admin.products.store');
-    Route::get('/products/{product}/edit', [AdminProductController::class, 'edit'])->name('admin.products.edit');
-    Route::match(['put', 'patch'], '/products/{product}', [AdminProductController::class, 'update'])->name('admin.products.update');
-    Route::patch('/products/{product}/hide', [AdminProductController::class, 'hide'])->name('admin.products.hide');
-    Route::patch('/products/{product}/unhide', [AdminProductController::class, 'unhide'])->name('admin.products.unhide');
-    Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])->name('admin.products.destroy');
+Route::middleware(['auth', 'owner'])->group(function () {
+    Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('/products/{product}/hide', [AdminProductController::class, 'hide'])->name('products.hide');
+        Route::patch('/products/{product}/unhide', [AdminProductController::class, 'unhide'])->name('products.unhide');
+        Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])->name('products.destroy');
+    });
 });

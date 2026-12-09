@@ -8,9 +8,6 @@
 
 @section('content')
     @php
-        $createUrl = \Illuminate\Support\Facades\Route::has('admin.products.create')
-            ? route('admin.products.create')
-            : url('/admin/products/create');
         $canFilterLocally = ($statusFilter === 'all' && ! $products->hasPages()) || $counts['all'] === 0;
     @endphp
 
@@ -21,7 +18,7 @@
                 <h1>Sản phẩm</h1>
                 <p class="muted">Quản lý mã hàng, tên, đơn giá và trạng thái bán trong cửa hàng.</p>
             </div>
-            <a class="button" href="{{ $createUrl }}" data-open-create>
+            <a class="button" href="{{ route('admin.products.create') }}">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14"/>
                     <path d="M5 12h14"/>
@@ -75,7 +72,7 @@
                     @if ($counts['all'] === 0)
                         <h2 data-empty-heading>Chưa có sản phẩm nào</h2>
                         <p class="muted" data-empty-description>Thêm sản phẩm đầu tiên để hiển thị và quản lý trên gian hàng.</p>
-                        <a class="button" href="{{ $createUrl }}" data-open-create>Thêm sản phẩm</a>
+                        <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                     @else
                         <h2 data-empty-heading>Không có sản phẩm phù hợp</h2>
                         <p class="muted" data-empty-description>Chưa có sản phẩm nào ở trạng thái {{ $statusFilter === 'active' ? 'Đang bán' : 'Đã ẩn' }}.</p>
@@ -96,20 +93,6 @@
                         </thead>
                         <tbody>
                             @foreach ($products as $product)
-                                @php
-                                    $editUrl = \Illuminate\Support\Facades\Route::has('admin.products.edit')
-                                        ? route('admin.products.edit', $product)
-                                        : url('/admin/products/'.$product->id.'/edit');
-                                    $hideUrl = \Illuminate\Support\Facades\Route::has('admin.products.hide')
-                                        ? route('admin.products.hide', $product)
-                                        : url('/admin/products/'.$product->id.'/hide');
-                                    $unhideUrl = \Illuminate\Support\Facades\Route::has('admin.products.unhide')
-                                        ? route('admin.products.unhide', $product)
-                                        : url('/admin/products/'.$product->id.'/unhide');
-                                    $destroyUrl = \Illuminate\Support\Facades\Route::has('admin.products.destroy')
-                                        ? route('admin.products.destroy', $product)
-                                        : url('/admin/products/'.$product->id);
-                                @endphp
                                 <tr
                                     @class(['row-hidden' => ! $product->is_active])
                                     data-product-status="{{ $product->is_active ? 'active' : 'hidden' }}"
@@ -120,7 +103,7 @@
                                     <td class="col-name">
                                         <strong>{{ $product->name }}</strong>
                                     </td>
-                                    <td class="col-num">{{ $product->formattedUnitPrice() }}</td>
+                                    <td class="col-num" data-unit-price="{{ $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
                                     <td class="col-status">
                                         <span @class([
                                             'status-badge',
@@ -135,29 +118,23 @@
                                         <div class="row-actions">
                                             <a
                                                 class="button button-outline button-sm"
-                                                href="{{ $editUrl }}"
+                                                href="{{ route('admin.products.edit', $product) }}"
                                                 aria-label="Sửa {{ $product->name }}"
-                                                data-open-edit
-                                                data-product-id="{{ $product->id }}"
-                                                data-update-action="{{ route('admin.products.update', $product) }}"
-                                                data-stock-code="{{ $product->stock_code }}"
-                                                data-name="{{ $product->name }}"
-                                                data-unit-price="{{ $product->editableUnitPrice() }}"
                                             >Sửa</a>
                                             @if ($product->is_active)
-                                                <form class="inline-action" method="POST" action="{{ $hideUrl }}">
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button class="button button-outline button-sm" type="submit" aria-label="Ẩn {{ $product->name }}">Ẩn</button>
                                                 </form>
                                             @else
-                                                <form class="inline-action" method="POST" action="{{ $unhideUrl }}">
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button class="button button-outline button-sm" type="submit" aria-label="Bỏ ẩn {{ $product->name }}">Bỏ ẩn</button>
                                                 </form>
                                             @endif
-                                            <form class="inline-action" method="POST" action="{{ $destroyUrl }}" data-delete-form>
+                                            <form class="inline-action" method="POST" action="{{ route('admin.products.destroy', $product) }}" data-delete-form>
                                                 @csrf
                                                 @method('DELETE')
                                                 <button
@@ -207,12 +184,6 @@
                 @endif
             @endif
         </section>
-
-        @include('admin.products._drawer', [
-            'drawerMode' => $drawerMode ?? null,
-            'drawerProduct' => $drawerProduct ?? null,
-            'stallGroups' => $stallGroups ?? \App\Models\Product::stallGroupsFromDatabase(),
-        ])
 
         <div class="drawer-backdrop" data-delete-modal hidden>
             <div class="drawer-scrim" data-delete-cancel></div>

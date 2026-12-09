@@ -8,67 +8,6 @@
         return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     }
 
-    function parseNextCodes(form) {
-        try {
-            return JSON.parse(form.dataset.nextCodes || '{}');
-        } catch {
-            return {};
-        }
-    }
-
-    function bindStallPreview(form) {
-        const stallSelect = form.querySelector('[data-stall-select]');
-        const newStallGroup = form.querySelector('[data-new-stall-group]');
-        const newStallInput = form.querySelector('[data-new-stall-input]');
-        const stockCodeText = form.querySelector('[data-stock-code-text]');
-        if (!stallSelect || !stockCodeText) {
-            return;
-        }
-
-        const nextCodes = parseNextCodes(form);
-        const updatePreview = () => {
-            if (stallSelect.disabled) {
-                return;
-            }
-
-            const stall = stallSelect.value;
-            const isNew = stall === '__new__';
-
-            if (newStallGroup) {
-                newStallGroup.hidden = !isNew;
-            }
-            if (newStallInput) {
-                newStallInput.disabled = !isNew;
-            }
-
-            if (isNew) {
-                const rawPrefix = newStallInput ? newStallInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
-                if (!rawPrefix) {
-                    stockCodeText.textContent = 'NHOM-01';
-                } else {
-                    stockCodeText.textContent = nextCodes[rawPrefix] || `${rawPrefix}-01`;
-                }
-            } else {
-                stockCodeText.textContent = nextCodes[stall] || `${stall}-01`;
-            }
-        };
-
-        stallSelect.addEventListener('change', () => {
-            updatePreview();
-            if (stallSelect.value === '__new__' && newStallInput) {
-                newStallInput.focus();
-            }
-        });
-
-        if (newStallInput) {
-            newStallInput.addEventListener('input', updatePreview);
-        }
-
-        form._updateStallPreview = updatePreview;
-    }
-
-    document.querySelectorAll('[data-product-form]').forEach(bindStallPreview);
-
     // 1. Zero-reload status filter tabs & pagination on /admin/products
     const panel = document.querySelector('[data-products-panel]');
     if (panel) {
@@ -172,7 +111,8 @@
                     return;
                 }
 
-                panel.innerHTML = incomingPanel.innerHTML;
+                const incomingNodes = Array.from(incomingPanel.childNodes).map((node) => document.importNode(node, true));
+                panel.replaceChildren(...incomingNodes);
                 panel.dataset.canFilterLocally = incomingPanel.dataset.canFilterLocally || 'false';
                 panel.dataset.currentFilter = incomingPanel.dataset.currentFilter || 'all';
                 panel.dataset.totalCount = incomingPanel.dataset.totalCount || '0';
@@ -248,292 +188,7 @@
         });
     }
 
-    function openOverlay(overlay, focusTarget, onTimerClear) {
-        if (onTimerClear) {
-            onTimerClear();
-        }
-        overlay.hidden = false;
-        document.body.classList.add('drawer-open');
-        requestAnimationFrame(() => {
-            overlay.classList.add('is-open');
-            if (focusTarget) {
-                focusTarget.focus();
-            }
-        });
-    }
-
-    function closeOverlay(overlay, onAfterClose) {
-        overlay.classList.remove('is-open');
-        const anyOtherOpen = Array.from(document.querySelectorAll('.drawer-backdrop')).some(
-            (node) => node !== overlay && !node.hidden && node.classList.contains('is-open')
-        );
-        if (!anyOtherOpen) {
-            document.body.classList.remove('drawer-open');
-        }
-
-        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const finish = () => {
-            overlay.hidden = true;
-            if (onAfterClose) {
-                onAfterClose();
-            }
-        };
-
-        if (prefersReduced) {
-            finish();
-            return null;
-        }
-
-        return setTimeout(finish, 180);
-    }
-
-    // 2. Centered Modal for Create & Edit product form
-    const drawer = document.querySelector('[data-product-drawer]');
-    const form = drawer ? drawer.querySelector('[data-product-form]') : null;
-
-    if (drawer && form) {
-        const eyebrow = drawer.querySelector('[data-drawer-eyebrow]');
-        const title = drawer.querySelector('[data-drawer-title]');
-        const subtitle = drawer.querySelector('[data-drawer-subtitle]');
-        const methodInput = form.querySelector('[data-form-method]');
-        const modeInput = form.querySelector('[data-form-mode]');
-        const editingIdInput = form.querySelector('[data-editing-product-id]');
-        const stallGroup = form.querySelector('[data-stall-group]');
-        const stallSelect = form.querySelector('[data-stall-select]');
-        const newStallGroup = form.querySelector('[data-new-stall-group]');
-        const newStallInput = form.querySelector('[data-new-stall-input]');
-        const stockCodeText = form.querySelector('[data-stock-code-text]');
-        const stockCodeBadge = form.querySelector('[data-stock-code-badge]');
-        const stockCodeNote = form.querySelector('[data-stock-code-note]');
-        const nameInput = form.querySelector('[data-name-input]');
-        const unitPriceInput = form.querySelector('[data-unit-price-input]');
-        const submitButton = form.querySelector('[data-form-submit]');
-
-        let lastTrigger = null;
-        let closeTimer = null;
-        let isSubmitting = false;
-
-        function clearValidationErrors() {
-            form.querySelectorAll('[data-field-error]').forEach((node) => node.remove());
-            form.querySelectorAll('[aria-invalid="true"]').forEach((input) => {
-                input.removeAttribute('aria-invalid');
-            });
-        }
-
-        function closeProductModal() {
-            closeTimer = closeOverlay(drawer, () => {
-                closeTimer = null;
-                if (lastTrigger && typeof lastTrigger.focus === 'function') {
-                    lastTrigger.focus();
-                    lastTrigger = null;
-                }
-            });
-        }
-
-        function openCreateModal(trigger) {
-            lastTrigger = trigger;
-            clearValidationErrors();
-
-            form.action = form.dataset.storeAction;
-            if (methodInput) {
-                methodInput.disabled = true;
-            }
-            if (modeInput) {
-                modeInput.value = 'create';
-            }
-            if (editingIdInput) {
-                editingIdInput.value = '';
-            }
-
-            if (eyebrow) {
-                eyebrow.textContent = 'Sản phẩm mới';
-            }
-            if (title) {
-                title.textContent = 'Thêm sản phẩm';
-            }
-            if (subtitle) {
-                subtitle.textContent = 'Chọn gian hàng để tự cấp mã, sau đó nhập tên và đơn giá. Sản phẩm mới mặc định Đang bán.';
-            }
-            isSubmitting = false;
-            if (submitButton) {
-                submitButton.disabled = false;
-                submitButton.removeAttribute('aria-disabled');
-                submitButton.textContent = 'Thêm sản phẩm';
-            }
-
-            if (stallGroup) {
-                stallGroup.hidden = false;
-            }
-            if (stallSelect) {
-                stallSelect.disabled = false;
-                stallSelect.value = form.dataset.defaultStall || stallSelect.options[0]?.value || '__new__';
-            }
-            if (newStallInput) {
-                newStallInput.value = '';
-            }
-            if (stockCodeBadge) {
-                stockCodeBadge.textContent = 'Tự động cộng dồn';
-            }
-            if (stockCodeNote) {
-                stockCodeNote.textContent = 'Mã hàng tự động cộng dồn từ dữ liệu database, không thể gõ thủ công.';
-            }
-            if (typeof form._updateStallPreview === 'function') {
-                form._updateStallPreview();
-            }
-
-            if (nameInput) {
-                nameInput.value = '';
-            }
-            if (unitPriceInput) {
-                unitPriceInput.value = '';
-            }
-
-            openOverlay(drawer, stallSelect || nameInput, () => {
-                if (closeTimer !== null) {
-                    clearTimeout(closeTimer);
-                    closeTimer = null;
-                }
-            });
-        }
-
-        function openEditModal(trigger) {
-            lastTrigger = trigger;
-            clearValidationErrors();
-
-            form.action = trigger.dataset.updateAction || trigger.href;
-            if (methodInput) {
-                methodInput.disabled = false;
-            }
-            if (modeInput) {
-                modeInput.value = 'edit';
-            }
-            if (editingIdInput) {
-                editingIdInput.value = trigger.dataset.productId || '';
-            }
-
-            if (eyebrow) {
-                eyebrow.textContent = 'Chỉnh sửa thông tin';
-            }
-            if (title) {
-                title.textContent = 'Sửa sản phẩm';
-            }
-            if (subtitle) {
-                subtitle.textContent = 'Cập nhật tên và đơn giá. Mã hàng giữ cố định sau khi tạo.';
-            }
-            isSubmitting = false;
-            if (submitButton) {
-                submitButton.disabled = false;
-                submitButton.removeAttribute('aria-disabled');
-                submitButton.textContent = 'Lưu thay đổi';
-            }
-
-            if (stallGroup) {
-                stallGroup.hidden = true;
-            }
-            if (stallSelect) {
-                stallSelect.disabled = true;
-            }
-            if (newStallGroup) {
-                newStallGroup.hidden = true;
-            }
-            if (newStallInput) {
-                newStallInput.disabled = true;
-            }
-            if (stockCodeText) {
-                stockCodeText.textContent = trigger.dataset.stockCode || '';
-            }
-            if (stockCodeBadge) {
-                stockCodeBadge.textContent = 'Chỉ xem';
-            }
-            if (stockCodeNote) {
-                stockCodeNote.textContent = 'Mã hàng cố định sau khi tạo. Chủ cửa hàng chỉ chỉnh sửa tên và đơn giá.';
-            }
-
-            if (nameInput) {
-                nameInput.value = trigger.dataset.name || '';
-            }
-            if (unitPriceInput) {
-                unitPriceInput.value = trigger.dataset.unitPrice || '';
-            }
-
-            openOverlay(drawer, nameInput, () => {
-                if (closeTimer !== null) {
-                    clearTimeout(closeTimer);
-                    closeTimer = null;
-                }
-            });
-        }
-
-        document.addEventListener('click', (event) => {
-            if (!isPlainLeftClick(event)) {
-                return;
-            }
-
-            const createTrigger = event.target.closest('[data-open-create]');
-            if (createTrigger) {
-                event.preventDefault();
-                openCreateModal(createTrigger);
-                return;
-            }
-
-            const editTrigger = event.target.closest('[data-open-edit]');
-            if (editTrigger) {
-                event.preventDefault();
-                openEditModal(editTrigger);
-                return;
-            }
-
-            const closeTrigger = event.target.closest('[data-drawer-close]');
-            if (closeTrigger && drawer.contains(closeTrigger)) {
-                event.preventDefault();
-                closeProductModal();
-            }
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && !drawer.hidden) {
-                event.preventDefault();
-                closeProductModal();
-            }
-        });
-
-        form.addEventListener('submit', (event) => {
-            if (isSubmitting) {
-                event.preventDefault();
-                return;
-            }
-            isSubmitting = true;
-            if (submitButton) {
-                submitButton.dataset.originalLabel = submitButton.textContent.trim();
-                submitButton.setAttribute('aria-disabled', 'true');
-                submitButton.textContent = 'Đang lưu...';
-            }
-        });
-
-        window.addEventListener('pageshow', () => {
-            isSubmitting = false;
-            if (submitButton) {
-                submitButton.removeAttribute('aria-disabled');
-                if (submitButton.dataset.originalLabel) {
-                    submitButton.textContent = submitButton.dataset.originalLabel;
-                }
-            }
-        });
-
-        if (!drawer.hidden) {
-            document.body.classList.add('drawer-open');
-            requestAnimationFrame(() => {
-                drawer.classList.add('is-open');
-                const firstInvalid = form.querySelector('[aria-invalid="true"]');
-                if (firstInvalid) {
-                    firstInvalid.scrollIntoView({ block: 'center', behavior: 'instant' });
-                    firstInvalid.focus();
-                }
-            });
-        }
-    }
-
-    // 3. Centered Confirmation Modal for Delete Product
+    // 2. Centered Confirmation Modal for Delete Product
     const deleteModal = document.querySelector('[data-delete-modal]');
     if (deleteModal) {
         const messageNode = deleteModal.querySelector('[data-delete-message]');
@@ -546,17 +201,28 @@
 
         function closeDeleteModal() {
             pendingDeleteForm = null;
+            deleteModal.classList.remove('is-open');
+            document.body.classList.remove('drawer-open');
             if (confirmButton) {
                 confirmButton.disabled = false;
                 confirmButton.textContent = 'Xóa sản phẩm';
             }
-            deleteCloseTimer = closeOverlay(deleteModal, () => {
+
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const finish = () => {
+                deleteModal.hidden = true;
                 deleteCloseTimer = null;
                 if (lastDeleteTrigger && typeof lastDeleteTrigger.focus === 'function') {
                     lastDeleteTrigger.focus();
                     lastDeleteTrigger = null;
                 }
-            });
+            };
+
+            if (prefersReduced) {
+                finish();
+            } else {
+                deleteCloseTimer = setTimeout(finish, 180);
+            }
         }
 
         document.addEventListener('click', (event) => {
@@ -572,6 +238,11 @@
                 }
 
                 event.preventDefault();
+                if (deleteCloseTimer !== null) {
+                    clearTimeout(deleteCloseTimer);
+                    deleteCloseTimer = null;
+                }
+
                 pendingDeleteForm = targetForm;
                 lastDeleteTrigger = deleteTrigger;
 
@@ -587,10 +258,12 @@
                     confirmButton.textContent = 'Xóa sản phẩm';
                 }
 
-                openOverlay(deleteModal, cancelButton || confirmButton, () => {
-                    if (deleteCloseTimer !== null) {
-                        clearTimeout(deleteCloseTimer);
-                        deleteCloseTimer = null;
+                deleteModal.hidden = false;
+                document.body.classList.add('drawer-open');
+                requestAnimationFrame(() => {
+                    deleteModal.classList.add('is-open');
+                    if (cancelButton) {
+                        cancelButton.focus();
                     }
                 });
                 return;

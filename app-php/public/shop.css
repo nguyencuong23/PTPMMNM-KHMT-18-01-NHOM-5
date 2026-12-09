@@ -597,6 +597,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     border: 1px solid var(--color-divider);
     border-radius: 8px;
     background: var(--color-bg);
+    font-weight: 600;
 }
 .field-static-note {
     font-size: .8125rem;

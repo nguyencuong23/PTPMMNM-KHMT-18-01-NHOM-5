@@ -2,17 +2,7 @@
 
 @section('title', 'Quản trị cửa hàng')
 
-@pushOnce('scripts')
-    <script src="{{ asset('admin-products.js') }}?v={{ filemtime(public_path('admin-products.js')) }}" defer></script>
-@endPushOnce
-
 @section('content')
-    @php
-        $createUrl = \Illuminate\Support\Facades\Route::has('admin.products.create')
-            ? route('admin.products.create')
-            : url('/admin/products/create');
-    @endphp
-
     <x-admin-shell :product-count="$counts['all']">
         <div class="admin-header">
             <div>
@@ -22,7 +12,7 @@
             </div>
             <div class="admin-header-actions">
                 <a class="button button-outline" href="{{ route('admin.products.index') }}">Quản lý sản phẩm</a>
-                <a class="button" href="{{ $createUrl }}" data-open-create>
+                <a class="button" href="{{ route('admin.products.create') }}">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 5v14"/>
                         <path d="M5 12h14"/>
@@ -92,7 +82,7 @@
                     <div class="empty-state empty-state-compact">
                         <p class="empty-title">Chưa có sản phẩm nào trong gian hàng</p>
                         <p class="muted">Thêm sản phẩm đầu tiên để bắt đầu bán và theo dõi thống kê.</p>
-                        <a class="button" href="{{ $createUrl }}" data-open-create>Thêm sản phẩm</a>
+                        <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                     </div>
                 @else
                     <div class="table-scroll">
@@ -177,11 +167,5 @@
                 </div>
             </section>
         </div>
-
-        @include('admin.products._drawer', [
-            'drawerMode' => $drawerMode ?? null,
-            'drawerProduct' => null,
-            'stallGroups' => $stallGroups ?? \App\Models\Product::stallGroupsFromDatabase(),
-        ])
     </x-admin-shell>
 @endsection
