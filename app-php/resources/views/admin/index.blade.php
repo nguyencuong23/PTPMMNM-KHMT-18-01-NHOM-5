@@ -6,9 +6,8 @@
     <x-admin-shell :product-count="$counts['all']">
         <div class="admin-header">
             <div>
-                <p class="admin-eyebrow">Tổng quan gian hàng</p>
                 <h1>Quản trị cửa hàng</h1>
-                <p class="muted">Xin chào, {{ auth()->user()->name }}. Theo dõi danh mục mặt hàng và trạng thái hoạt động tại đây.</p>
+                <p class="muted">Xin chào, {{ auth()->user()->name }}.</p>
             </div>
             <div class="admin-header-actions">
                 <a class="button button-outline" href="{{ route('admin.products.index') }}">Quản lý sản phẩm</a>
@@ -22,7 +21,7 @@
             </div>
         </div>
 
-        <section class="kpi-grid" aria-label="Thống kê nhanh sản phẩm">
+        <section class="kpi-grid" aria-label="Thống kê sản phẩm">
             <a class="kpi-card" href="{{ route('admin.products.index') }}">
                 <div class="kpi-head">
                     <span class="kpi-label">Tổng sản phẩm</span>
@@ -35,7 +34,6 @@
                     </span>
                 </div>
                 <p class="kpi-value">{{ $counts['all'] }}</p>
-                <p class="kpi-meta">Tất cả mặt hàng đang lưu</p>
             </a>
 
             <a class="kpi-card" href="{{ route('admin.products.index', ['status' => 'active']) }}">
@@ -48,7 +46,6 @@
                     </span>
                 </div>
                 <p class="kpi-value">{{ $counts['active'] }}</p>
-                <p class="kpi-meta">Hiển thị trên gian hàng khách</p>
             </a>
 
             <a class="kpi-card" href="{{ route('admin.products.index', ['status' => 'hidden']) }}">
@@ -64,24 +61,19 @@
                     </span>
                 </div>
                 <p class="kpi-value">{{ $counts['hidden'] }}</p>
-                <p class="kpi-meta">Vẫn giữ lại cho hóa đơn cũ</p>
             </a>
         </section>
 
         <div class="dashboard-grid">
             <section class="admin-panel dashboard-card" aria-label="Sản phẩm mới cập nhật">
                 <div class="panel-head">
-                    <div>
-                        <h2>Sản phẩm mới cập nhật</h2>
-                        <p class="muted">Các mặt hàng vừa được thêm hoặc chỉnh sửa gần đây.</p>
-                    </div>
+                    <h2>Sản phẩm mới cập nhật</h2>
                     <a class="panel-link" href="{{ route('admin.products.index') }}">Xem tất cả</a>
                 </div>
 
                 @if ($recentProducts->isEmpty())
                     <div class="empty-state empty-state-compact">
-                        <p class="empty-title">Chưa có sản phẩm nào trong gian hàng</p>
-                        <p class="muted">Thêm sản phẩm đầu tiên để bắt đầu bán và theo dõi thống kê.</p>
+                        <p class="empty-title">Chưa có sản phẩm nào</p>
                         <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                     </div>
                 @else
@@ -125,20 +117,14 @@
 
             <section class="admin-panel dashboard-card" aria-label="Khu vực quản lý">
                 <div class="panel-head">
-                    <div>
-                        <h2>Khu vực quản lý</h2>
-                        <p class="muted">Lối vào nhanh các phân hệ của cửa hàng.</p>
-                    </div>
+                    <h2>Khu vực quản lý</h2>
                 </div>
 
                 <div class="module-list">
                     <a class="module-item module-item-interactive" href="{{ route('admin.products.index') }}">
                         <div class="module-body">
-                            <div class="module-title-row">
-                                <strong>Sản phẩm</strong>
-                                <span class="status-badge status-active">Đang mở</span>
-                            </div>
-                            <p class="muted">Danh mục, mã hàng, đơn giá và trạng thái hiển thị.</p>
+                            <strong>Sản phẩm</strong>
+                            <p class="muted">Danh mục và trạng thái bán</p>
                         </div>
                         <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m9 18 6-6-6-6"/>
@@ -147,21 +133,15 @@
 
                     <div class="module-item module-item-upcoming" aria-disabled="true">
                         <div class="module-body">
-                            <div class="module-title-row">
-                                <strong>Hóa đơn</strong>
-                                <span class="status-badge status-hidden">Sắp mở</span>
-                            </div>
-                            <p class="muted">Nhập lịch sử bán CSV, theo dõi đơn hàng và chi tiết hóa đơn.</p>
+                            <strong>Hóa đơn</strong>
+                            <p class="muted">Đơn hàng và lịch sử bán</p>
                         </div>
                     </div>
 
                     <div class="module-item module-item-upcoming" aria-disabled="true">
                         <div class="module-body">
-                            <div class="module-title-row">
-                                <strong>Gợi ý mua cùng</strong>
-                                <span class="status-badge status-hidden">Sắp mở</span>
-                            </div>
-                            <p class="muted">Đối chiếu các cặp mặt hàng và danh sách hóa đơn căn cứ.</p>
+                            <strong>Gợi ý mua cùng</strong>
+                            <p class="muted">Cặp mặt hàng và hóa đơn liên quan</p>
                         </div>
                     </div>
                 </div>

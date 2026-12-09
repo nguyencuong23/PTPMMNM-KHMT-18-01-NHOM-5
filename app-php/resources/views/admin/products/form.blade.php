@@ -8,6 +8,15 @@
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
     $focusField = collect($isEditing ? ['name', 'unit_price'] : ['stock_code', 'name', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
+
+    $returnParams = $returnParams ?? [];
+    if ($isEditing && $hasOldInput) {
+        $returnParams = array_filter([
+            'status' => in_array(old('return_status'), ['active', 'hidden'], true) ? old('return_status') : null,
+            'q' => is_string(old('return_q')) && trim(old('return_q')) !== '' ? trim(old('return_q')) : null,
+            'page' => is_numeric(old('return_page')) && (int) old('return_page') > 1 ? (int) old('return_page') : null,
+        ], fn ($value): bool => $value !== null);
+    }
 @endphp
 
 @section('title', $isEditing ? 'Sửa sản phẩm' : 'Thêm sản phẩm')
@@ -26,6 +35,15 @@
                 @csrf
                 @if ($isEditing)
                     @method('PUT')
+                    @if (isset($returnParams['status']))
+                        <input type="hidden" name="return_status" value="{{ $returnParams['status'] }}">
+                    @endif
+                    @if (isset($returnParams['q']))
+                        <input type="hidden" name="return_q" value="{{ $returnParams['q'] }}">
+                    @endif
+                    @if (isset($returnParams['page']))
+                        <input type="hidden" name="return_page" value="{{ $returnParams['page'] }}">
+                    @endif
                 @endif
 
                 @if ($isEditing)
@@ -86,7 +104,7 @@
                 <button class="button" type="submit">{{ $isEditing ? 'Lưu thay đổi' : 'Thêm sản phẩm' }}</button>
             </form>
 
-            <p class="auth-switch"><a href="{{ route('admin.products.index') }}">Quay lại danh sách sản phẩm</a></p>
+            <p class="auth-switch"><a href="{{ route('admin.products.index', $returnParams) }}">Quay lại danh sách sản phẩm</a></p>
         </div>
     </section>
 @endsection
