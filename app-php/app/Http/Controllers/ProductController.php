@@ -8,17 +8,11 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
-    public function index(): View
-    {
-        return view('admin.products.index', [
-            'products' => Product::query()->orderByDesc('id')->get(),
-        ]);
-    }
-
     public function create(): View
     {
         return view('admin.products.form');
@@ -52,10 +46,15 @@ class ProductController extends Controller
             ->with('status', 'Đã thêm sản phẩm thành công.');
     }
 
-    public function edit(Product $product): View
+    public function edit(Request $request, Product $product): View
     {
         return view('admin.products.form', [
             'product' => $product,
+            'returnParams' => $this->extractListParams(
+                $request->query('status'),
+                $request->query('q'),
+                $request->query('page'),
+            ),
         ]);
     }
 
@@ -69,8 +68,35 @@ class ProductController extends Controller
             return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
         }
 
+        $returnParams = $this->extractListParams(
+            $request->input('return_status'),
+            $request->input('return_q'),
+            $request->input('return_page'),
+        );
+
         return redirect()
-            ->route('admin.products.index')
+            ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã cập nhật sản phẩm thành công.');
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function extractListParams(mixed $status, mixed $search, mixed $page): array
+    {
+        $params = [];
+
+        if (in_array($status, ['active', 'hidden'], true)) {
+            $params['status'] = (string) $status;
+        }
+        if (is_string($search) && trim($search) !== '') {
+            $params['q'] = trim($search);
+        }
+        $parsedPage = is_scalar($page) ? filter_var($page, FILTER_VALIDATE_INT) : false;
+        if ($parsedPage !== false && $parsedPage > 1) {
+            $params['page'] = $parsedPage;
+        }
+
+        return $params;
     }
 }
