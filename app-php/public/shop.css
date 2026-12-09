@@ -180,9 +180,39 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .password-toggle[aria-pressed="false"] .password-toggle-slash { display: none; }
 .field small { color: var(--color-muted); }
 .field .error { color: var(--color-error); }
+.field-label { font-weight: 600; }
+.field-static {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-divider);
+    border-radius: 8px;
+    background: var(--color-bg);
+    font-weight: 600;
+}
 .auth-switch { margin-top: 12px; }
 .auth-switch a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.admin-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
 .admin-panel { margin-top: 28px; padding: clamp(20px, 5vw, 40px); }
+.admin-panel > p:first-child { margin-top: 0; }
+.table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th, .admin-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-divider);
+    vertical-align: middle;
+}
+.admin-table th { color: var(--color-muted); font-weight: 600; }
+.admin-table .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.admin-table a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
 
 @media (min-width: 768px) {
     .wrap { width: min(1200px, calc(100% - 64px)); }
