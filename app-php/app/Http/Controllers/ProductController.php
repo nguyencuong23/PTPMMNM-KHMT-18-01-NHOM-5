@@ -52,6 +52,7 @@ class ProductController extends Controller
             'product' => $product,
             'returnParams' => $this->extractListParams(
                 $request->query('status'),
+                $request->query('group'),
                 $request->query('q'),
                 $request->query('page'),
             ),
@@ -70,6 +71,7 @@ class ProductController extends Controller
 
         $returnParams = $this->extractListParams(
             $request->input('return_status'),
+            $request->input('return_group'),
             $request->input('return_q'),
             $request->input('return_page'),
         );
@@ -82,12 +84,18 @@ class ProductController extends Controller
     /**
      * @return array<string, int|string>
      */
-    private function extractListParams(mixed $status, mixed $search, mixed $page): array
+    private function extractListParams(mixed $status, mixed $group, mixed $search, mixed $page): array
     {
         $params = [];
 
         if (in_array($status, ['active', 'hidden'], true)) {
             $params['status'] = (string) $status;
+        }
+        if (is_string($group)) {
+            $normalizedGroup = strtoupper(trim($group));
+            if (preg_match('/^[A-Z0-9]+$/', $normalizedGroup) === 1) {
+                $params['group'] = $normalizedGroup;
+            }
         }
         if (is_string($search) && trim($search) !== '') {
             $params['q'] = trim($search);

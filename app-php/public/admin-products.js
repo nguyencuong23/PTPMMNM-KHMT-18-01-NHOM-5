@@ -19,6 +19,26 @@
         return value === 'active' || value === 'hidden' ? value : 'all';
     }
 
+    function buildFilterUrl(form) {
+        const url = new URL(form.action, window.location.origin);
+        const formData = new FormData(form);
+        const status = normalizeFilter(formData.get('status'));
+        const group = String(formData.get('group') || '').trim();
+        const query = String(formData.get('q') || '').trim();
+
+        if (status !== 'all') {
+            url.searchParams.set('status', status);
+        }
+        if (group !== '') {
+            url.searchParams.set('group', group);
+        }
+        if (query !== '') {
+            url.searchParams.set('q', query);
+        }
+
+        return url.toString();
+    }
+
     function syncLocalStateLinks(filter) {
         const querySuffix = filter === 'all' ? '' : `?status=${encodeURIComponent(filter)}`;
 
@@ -202,6 +222,13 @@
             return;
         }
 
+        const clearLink = event.target.closest('[data-clear-filters]');
+        if (clearLink && panel.contains(clearLink)) {
+            event.preventDefault();
+            fetchAndSwap(clearLink.href, true);
+            return;
+        }
+
         const pageLink = event.target.closest('[data-pagination-link]');
         if (pageLink && panel.contains(pageLink)) {
             event.preventDefault();
@@ -209,11 +236,33 @@
         }
     });
 
+    panel.addEventListener('change', (event) => {
+        const groupSelect = event.target.closest('[data-group-filter]');
+        if (!groupSelect || !panel.contains(groupSelect)) {
+            return;
+        }
+
+        const form = groupSelect.closest('[data-search-form]');
+        if (form) {
+            fetchAndSwap(buildFilterUrl(form), true);
+        }
+    });
+
+    panel.addEventListener('submit', (event) => {
+        const form = event.target.closest('[data-search-form]');
+        if (!form || !panel.contains(form)) {
+            return;
+        }
+
+        event.preventDefault();
+        fetchAndSwap(buildFilterUrl(form), true);
+    });
+
     window.addEventListener('popstate', () => {
         const params = new URLSearchParams(window.location.search);
         const filter = normalizeFilter(params.get('status'));
 
-        if (panel.dataset.canFilterLocally === 'true' && !params.has('page') && !params.has('q')) {
+        if (panel.dataset.canFilterLocally === 'true' && !params.has('page') && !params.has('q') && !params.has('group')) {
             applyLocalFilter(filter);
         } else {
             fetchAndSwap(window.location.href, false);

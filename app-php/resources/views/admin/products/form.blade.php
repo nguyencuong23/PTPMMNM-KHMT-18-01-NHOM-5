@@ -11,8 +11,10 @@
 
     $returnParams = $returnParams ?? [];
     if ($isEditing && $hasOldInput) {
+        $oldGroup = is_string(old('return_group')) ? strtoupper(trim(old('return_group'))) : '';
         $returnParams = array_filter([
             'status' => in_array(old('return_status'), ['active', 'hidden'], true) ? old('return_status') : null,
+            'group' => preg_match('/^[A-Z0-9]+$/', $oldGroup) === 1 ? $oldGroup : null,
             'q' => is_string(old('return_q')) && trim(old('return_q')) !== '' ? trim(old('return_q')) : null,
             'page' => is_numeric(old('return_page')) && (int) old('return_page') > 1 ? (int) old('return_page') : null,
         ], fn ($value): bool => $value !== null);
@@ -37,6 +39,9 @@
                     @method('PUT')
                     @if (isset($returnParams['status']))
                         <input type="hidden" name="return_status" value="{{ $returnParams['status'] }}">
+                    @endif
+                    @if (isset($returnParams['group']))
+                        <input type="hidden" name="return_group" value="{{ $returnParams['group'] }}">
                     @endif
                     @if (isset($returnParams['q']))
                         <input type="hidden" name="return_q" value="{{ $returnParams['q'] }}">
