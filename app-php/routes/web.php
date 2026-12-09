@@ -42,6 +42,5 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('/products/{product}/hide', [AdminProductController::class, 'hide'])->name('products.hide');
         Route::patch('/products/{product}/unhide', [AdminProductController::class, 'unhide'])->name('products.unhide');
-        Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])->name('products.destroy');
     });
 });
