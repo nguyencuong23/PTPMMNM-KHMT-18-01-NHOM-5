@@ -138,12 +138,14 @@ class ProductController extends Controller
     private function availableGroups(): array
     {
         $codes = Product::query()
-            ->whereRaw("stock_code LIKE '%-%' OR stock_code LIKE '%!_%' ESCAPE '!'")
-            ->pluck('stock_code');
+            ->toBase()
+            ->whereRaw("(stock_code LIKE '%-%' OR stock_code LIKE '%!_%' ESCAPE '!')")
+            ->select(['id', 'stock_code'])
+            ->lazyById();
 
         $groups = [];
-        foreach ($codes as $code) {
-            if (preg_match('/^([A-Za-z0-9]+)[-_]/', (string) $code, $matches) === 1) {
+        foreach ($codes as $product) {
+            if (preg_match('/^([A-Za-z0-9]+)[-_]/', $product->stock_code, $matches) === 1) {
                 $prefix = strtoupper($matches[1]);
                 $groups[$prefix] = ($groups[$prefix] ?? 0) + 1;
             }
@@ -163,11 +165,9 @@ class ProductController extends Controller
             return;
         }
 
-        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $group);
-
-        $query->where(function (Builder $builder) use ($escaped): void {
-            $builder->whereRaw("stock_code LIKE ? ESCAPE '!'", [$escaped.'-%'])
-                ->orWhereRaw("stock_code LIKE ? ESCAPE '!'", [$escaped.'!_%']);
+        $query->where(function (Builder $builder) use ($group): void {
+            $builder->whereRaw("UPPER(stock_code) LIKE ? ESCAPE '!'", [$group.'-%'])
+                ->orWhereRaw("UPPER(stock_code) LIKE ? ESCAPE '!'", [$group.'!_%']);
         });
     }
 
