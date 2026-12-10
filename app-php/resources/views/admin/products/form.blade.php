@@ -2,7 +2,8 @@
 
 @php
     $isEditing = isset($product);
-    $hasOldInput = session()->hasOldInput();
+    $hasOldInput = $replayProductForm && session()->hasOldInput();
+    $errors = $replayProductForm ? $errors : new \Illuminate\Support\ViewErrorBag;
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);

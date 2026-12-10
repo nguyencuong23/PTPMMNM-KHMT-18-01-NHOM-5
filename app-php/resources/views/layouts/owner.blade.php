@@ -31,7 +31,7 @@
         </div>
     </header>
 
-    @if (! request()->routeIs('login', 'register') && (session('error') || $errors->any()))
+    @if (($replayProductForm ?? true) && ! request()->routeIs('login', 'register') && (session('error') || $errors->any()))
         @php
             $formError = session('error') ?: $errors->first('mail') ?: $errors->first('token');
         @endphp

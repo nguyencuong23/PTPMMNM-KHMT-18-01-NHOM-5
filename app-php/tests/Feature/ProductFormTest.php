@@ -301,6 +301,46 @@ class ProductFormTest extends TestCase
             ->assertSee('value="'.e('Kem <script>alert(1)</script>').'"', false);
     }
 
+    public function test_invalid_edit_input_stays_with_the_product_and_form_that_submitted_it(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $first = Product::factory()->create(['stock_code' => 'BC-01']);
+        $second = Product::factory()->create([
+            'stock_code' => 'XP-01',
+            'name' => 'Xà phòng',
+            'unit_price' => '12000',
+        ]);
+        $firstEdit = route('admin.products.edit', ['product' => $first, 'group' => 'BC']);
+        $secondEdit = route('admin.products.edit', ['product' => $second, 'group' => 'XP']);
+
+        $this->actingAs($owner)->from($firstEdit)->put(route('admin.products.update', $first), [
+            'name' => 'Bàn chải chưa lưu',
+            'unit_price' => '0',
+            'return_group' => 'BC',
+        ])->assertRedirect($firstEdit)->assertSessionHasErrors('unit_price');
+
+        $this->get($secondEdit)
+            ->assertOk()
+            ->assertSee('value="Xà phòng"', false)
+            ->assertSee('value="12000.00"', false)
+            ->assertSee('name="return_group" value="XP"', false)
+            ->assertDontSee('Bàn chải chưa lưu')
+            ->assertDontSee('Đơn giá phải lớn hơn 0.')
+            ->assertDontSee('Vui lòng kiểm tra các trường được báo lỗi.');
+
+        $this->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertDontSee('Bàn chải chưa lưu')
+            ->assertDontSee('Đơn giá phải lớn hơn 0.');
+
+        $this->get($firstEdit)
+            ->assertOk()
+            ->assertSee('value="Bàn chải chưa lưu"', false)
+            ->assertSee('name="return_group" value="BC"', false)
+            ->assertSee('Đơn giá phải lớn hơn 0.')
+            ->assertSee('Vui lòng kiểm tra các trường được báo lỗi.');
+    }
+
     public function test_edit_form_preserves_valid_return_params_across_validation_failure_and_ignores_invalid_values(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
