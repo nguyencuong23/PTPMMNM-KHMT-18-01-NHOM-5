@@ -2,10 +2,27 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ProductRequest extends FormRequest
 {
+    public const FORM_CONTEXT = 'product_form_context';
+
+    public function flashFormContext(): void
+    {
+        $this->session()->flash(self::FORM_CONTEXT, $this->route('product')?->getKey() ?? 'create');
+    }
+
+    protected function failedValidation(Validator $validator)
+    {
+        if (! $this->expectsJson()) {
+            $this->flashFormContext();
+        }
+
+        parent::failedValidation($validator);
+    }
+
     public function rules(): array
     {
         $rules = [

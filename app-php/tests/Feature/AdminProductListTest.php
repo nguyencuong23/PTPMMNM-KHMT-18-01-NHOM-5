@@ -322,6 +322,43 @@ class AdminProductListTest extends TestCase
             ->assertSessionHas('status', 'Đã cập nhật sản phẩm thành công.');
     }
 
+    public function test_group_filter_keeps_numeric_prefix_selected_and_matches_mixed_case_codes(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        foreach (['123-01', 'xp-01', 'Xp_02', 'XPK-01'] as $code) {
+            Product::factory()->create(['stock_code' => $code]);
+        }
+
+        $this->actingAs($owner)->get(route('admin.products.index', ['group' => '123']))
+            ->assertOk()
+            ->assertSee('<option value="123" selected>', false)
+            ->assertSee('123-01')
+            ->assertDontSee('xp-01');
+
+        $this->get(route('admin.products.index', ['group' => 'XP']))
+            ->assertOk()
+            ->assertSee('Gian hàng XP (2)')
+            ->assertSee('xp-01')
+            ->assertSee('Xp_02')
+            ->assertDontSee('XPK-01');
+    }
+
+    public function test_group_counts_include_codes_beyond_the_first_batch(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        foreach (array_chunk(range(1, 1001), 100) as $batch) {
+            Product::insert(array_map(fn (int $id) => [
+                'stock_code' => "BC-{$id}",
+                'name' => 'Bàn chải',
+                'unit_price' => '12000',
+            ], $batch));
+        }
+
+        $this->actingAs($owner)->get(route('admin.products.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Gian hàng BC (1001)');
+    }
+
     public function test_admin_product_list_redirects_out_of_range_or_invalid_page_preserving_filters(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);

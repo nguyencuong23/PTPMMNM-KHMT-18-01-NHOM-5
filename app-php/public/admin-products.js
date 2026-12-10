@@ -85,6 +85,8 @@
     }
 
     function applyLocalFilter(filter) {
+        activeRequest?.abort();
+
         const normalized = normalizeFilter(filter);
         setActiveTab(normalized);
         syncLocalStateLinks(normalized);
@@ -149,12 +151,20 @@
                 signal: controller.signal,
             });
 
+            if (controller.signal.aborted) {
+                return;
+            }
+
             if (!response.ok) {
                 window.location.href = url;
                 return;
             }
 
             const html = await response.text();
+            if (controller.signal.aborted) {
+                return;
+            }
+
             const doc = new DOMParser().parseFromString(html, 'text/html');
             const incomingPanel = doc.querySelector('[data-products-panel]');
 
@@ -173,8 +183,8 @@
             if (pushHistory) {
                 window.history.pushState({ url: finalUrl }, '', finalUrl);
             }
-        } catch (error) {
-            if (error && error.name === 'AbortError') {
+        } catch {
+            if (controller.signal.aborted) {
                 return;
             }
             window.location.href = url;

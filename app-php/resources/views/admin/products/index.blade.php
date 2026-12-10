@@ -94,7 +94,7 @@
                             <select id="product-group" name="group" class="filter-select" data-group-filter aria-label="Lọc theo gian hàng">
                                 <option value="">Tất cả gian hàng</option>
                                 @foreach ($groups as $groupCode => $groupCount)
-                                    <option value="{{ $groupCode }}" @selected($groupFilter === $groupCode)>
+                                    <option value="{{ $groupCode }}" @selected($groupFilter === (string) $groupCode)>
                                         Gian hàng {{ $groupCode }} ({{ $groupCount }})
                                     </option>
                                 @endforeach

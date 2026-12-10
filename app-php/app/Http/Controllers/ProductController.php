@@ -13,9 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('admin.products.form');
+        return view('admin.products.form', [
+            'replayProductForm' => $this->replaysForm($request, 'create'),
+        ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
@@ -26,6 +28,8 @@ class ProductController extends Controller
         try {
             $product->save();
         } catch (UniqueConstraintViolationException $exception) {
+            $request->flashFormContext();
+
             if (Product::where('stock_code', $product->stock_code)->exists()) {
                 throw ValidationException::withMessages([
                     'stock_code' => 'Mã hàng đã được sử dụng.',
@@ -36,6 +40,7 @@ class ProductController extends Controller
 
             return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
         } catch (QueryException $exception) {
+            $request->flashFormContext();
             report($exception);
 
             return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
@@ -48,11 +53,12 @@ class ProductController extends Controller
 
     public function edit(Request $request, Product $product): View
     {
-        $hasOldInput = $request->session()->hasOldInput();
+        $replayProductForm = $this->replaysForm($request, $product->getKey());
 
         return view('admin.products.form', [
             'product' => $product,
-            'returnParams' => $hasOldInput
+            'replayProductForm' => $replayProductForm,
+            'returnParams' => $replayProductForm
                 ? $this->extractListParams(
                     $request->old('return_status'),
                     $request->old('return_group'),
@@ -73,6 +79,7 @@ class ProductController extends Controller
         try {
             $product->update($request->safe()->only(['name', 'unit_price']));
         } catch (QueryException $exception) {
+            $request->flashFormContext();
             report($exception);
 
             return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
@@ -88,6 +95,18 @@ class ProductController extends Controller
         return redirect()
             ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã cập nhật sản phẩm thành công.');
+    }
+
+    private function replaysForm(Request $request, int|string $formContext): bool
+    {
+        $session = $request->session();
+        $previousForm = $session->get(ProductRequest::FORM_CONTEXT);
+
+        if ($previousForm !== null && $previousForm !== $formContext) {
+            $session->keep([ProductRequest::FORM_CONTEXT, '_old_input', 'errors', 'error']);
+        }
+
+        return $previousForm === $formContext;
     }
 
     /**
