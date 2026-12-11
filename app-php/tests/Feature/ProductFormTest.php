@@ -396,4 +396,28 @@ class ProductFormTest extends TestCase
             'page' => 2,
         ]));
     }
+
+    public function test_create_rejects_duplicate_stock_code_case_insensitively(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        Product::create([
+            'stock_code' => 'BC-01',
+            'name' => 'Bàn chải đánh răng lông mềm',
+            'unit_price' => '20000',
+        ]);
+        $createUrl = route('admin.products.create');
+
+        foreach (['bc-01', 'Bc-01'] as $duplicateCode) {
+            $this->actingAs($owner)->from($createUrl)->post(route('admin.products.store'), [
+                'stock_code' => $duplicateCode,
+                'name' => 'Bàn chải chữ thường',
+                'unit_price' => '15000',
+            ])->assertRedirect($createUrl)
+                ->assertSessionHasErrors([
+                    'stock_code' => 'Mã hàng đã được sử dụng.',
+                ]);
+        }
+
+        $this->assertDatabaseCount('products', 1);
+    }
 }
