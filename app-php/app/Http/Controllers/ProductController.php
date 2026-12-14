@@ -48,14 +48,23 @@ class ProductController extends Controller
 
     public function edit(Request $request, Product $product): View
     {
+        $hasOldInput = $request->session()->hasOldInput();
+
         return view('admin.products.form', [
             'product' => $product,
-            'returnParams' => $this->extractListParams(
-                $request->query('status'),
-                $request->query('group'),
-                $request->query('q'),
-                $request->query('page'),
-            ),
+            'returnParams' => $hasOldInput
+                ? $this->extractListParams(
+                    $request->old('return_status'),
+                    $request->old('return_group'),
+                    $request->old('return_q'),
+                    $request->old('return_page'),
+                )
+                : $this->extractListParams(
+                    $request->query('status'),
+                    $request->query('group'),
+                    $request->query('q'),
+                    $request->query('page'),
+                ),
         ]);
     }
 
