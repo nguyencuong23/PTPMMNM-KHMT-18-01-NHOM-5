@@ -414,4 +414,27 @@ class ProductFormTest extends TestCase
 
         $this->assertDatabaseCount('products', 1);
     }
+
+    public function test_create_normalizes_stock_code_to_uppercase(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertSee('autocapitalize="characters"', false);
+
+        $this->actingAs($owner)
+            ->post(route('admin.products.store'), [
+                'stock_code' => 'bc-99',
+                'name' => 'Bàn chải chuẩn hoa',
+                'unit_price' => '18000',
+            ])
+            ->assertRedirect(route('admin.products.index'));
+
+        $this->assertDatabaseHas('products', [
+            'stock_code' => 'BC-99',
+            'name' => 'Bàn chải chuẩn hoa',
+        ]);
+    }
 }
