@@ -15,12 +15,17 @@
         </section>
 
         <section class="collection" id="san-pham">
-            <h2>Sản phẩm mẫu</h2>
-            <p class="muted">Danh mục minh họa cho bản demo.</p>
+            <h2>Sản phẩm đang bán</h2>
             <ul class="product-list">
-                <li><strong>Bàn chải đánh răng</strong><span>Lông mềm</span></li>
-                <li><strong>Kem đánh răng</strong><span>Vị bạc hà</span></li>
+                @forelse ($products as $product)
+                    <li><a href="{{ route('products.show', $product) }}"><strong>{{ $product->name }}</strong></a>
+                        <span>{{ $product->formattedUnitPrice() }} đ</span></li>
+                @empty
+                    <li>Hiện chưa có sản phẩm đang bán.</li>
+                @endforelse
             </ul>
+            @if ($products->previousPageUrl()) <a href="{{ $products->previousPageUrl() }}#san-pham">Trang trước</a> @endif
+            @if ($products->nextPageUrl()) <a href="{{ $products->nextPageUrl() }}#san-pham">Trang sau</a> @endif
         </section>
     </div>
 @endsection
