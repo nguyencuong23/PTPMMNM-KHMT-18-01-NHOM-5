@@ -8,7 +8,7 @@
   - `<prefix>/fix/<tên-lỗi>`: sửa lỗi, ví dụ `cuongnm/fix/quan-tri-san-pham`.
   - `<prefix>/chore/<tên-việc>`: khởi tạo dự án, cấu hình, dữ liệu mẫu, dọn dẹp, ví dụ `cuongnm/chore/dataset`.
   - `<prefix>/docs/<tên>`: cập nhật tài liệu, ví dụ `cuongnm/docs/cap-nhat-contributing`.
-- Tiền tố thành viên: `cuongnm`, `tuanla`, `vietdt`, `chucpth` (chi tiết phân công và màu sơ đồ kiến trúc xem tại [QUY_TAC_NHANH_VA_DONG_GOP.md](./chi-tiet-minh-chung/QUY_TAC_NHANH_VA_DONG_GOP.md)).
+- Tiền tố thành viên: Cường (`cuongnm`), Chúc (`chucpth`), Tuấn (`tuanla`), Việt (`vietdt`) — chi tiết phân công và màu sơ đồ kiến trúc xem tại [QUY_TAC_NHANH_VA_DONG_GOP.md](./chi-tiet-minh-chung/QUY_TAC_NHANH_VA_DONG_GOP.md).
 
 Không push thẳng lên `main` hay `dev`.
 
