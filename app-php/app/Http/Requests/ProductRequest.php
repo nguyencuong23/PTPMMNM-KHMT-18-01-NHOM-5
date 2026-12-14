@@ -25,6 +25,15 @@ class ProductRequest extends FormRequest
         parent::failedValidation($validator);
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->isMethod('POST') && is_string($this->input('stock_code'))) {
+            $this->merge([
+                'stock_code' => strtoupper(trim($this->input('stock_code'))),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         $rules = [
@@ -54,7 +63,6 @@ class ProductRequest extends FormRequest
     {
         return [
             'stock_code.required' => 'Nhập mã hàng.',
-            'stock_code.unique' => 'Mã hàng đã được sử dụng.',
             'stock_code.string' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'stock_code.max' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'stock_code.alpha_dash' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',

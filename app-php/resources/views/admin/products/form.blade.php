@@ -47,7 +47,7 @@
                         <label for="stock_code">Mã hàng</label>
                         <div class="field-control">
                             <input id="stock_code" name="stock_code" type="text" autocomplete="off"
-                                autocapitalize="none" maxlength="32"
+                                autocapitalize="characters" maxlength="32"
                                 @if (is_string($stockCodeValue)) value="{{ $stockCodeValue }}" @endif
                                 @if ($errors->has('stock_code')) aria-invalid="true" @endif
                                 aria-describedby="{{ trim('stock_code-hint '.($errors->has('stock_code') ? 'stock_code-error' : '')) }}"
@@ -101,6 +101,14 @@
 
     <script>
         (() => {
+            const codeInput = document.getElementById('stock_code');
+            if (codeInput) {
+                codeInput.addEventListener('input', () => {
+                    const upper = codeInput.value.toUpperCase();
+                    if (upper !== codeInput.value) codeInput.value = upper;
+                });
+            }
+
             const input = document.getElementById('unit_price');
             if (!input) return;
             input.addEventListener('input', () => {
