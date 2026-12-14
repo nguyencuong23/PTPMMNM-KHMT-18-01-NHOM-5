@@ -98,18 +98,71 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function createImport(): View
+    public function createImport(Request $request, SalesCsvImportService $service): View|RedirectResponse
     {
+        if ($request->query('upload_error') === 'too_large') {
+            return redirect()
+                ->route('admin.invoices.import')
+                ->with('error', 'Tệp tải lên vượt quá giới hạn dung lượng cho phép của máy chủ.');
+        }
+
+        $preview = null;
+        $previewToken = null;
+        $originalName = null;
+        $errorPaginator = null;
+        $invoicePaginator = null;
+        $activeTab = 'invoices';
+
+        $sessionData = $request->session()->get(self::PREVIEW_SESSION_KEY);
+        if (is_array($sessionData) && is_string($sessionData['token'] ?? null)) {
+            $cached = $service->loadPreviewCache($sessionData['token']);
+            if ($cached !== null) {
+                $preview = $cached;
+                $previewToken = $sessionData['token'];
+                $originalName = (string) ($sessionData['original_name'] ?? '');
+                $perPage = (int) ($cached['preview_page_size'] ?? SalesCsvImportService::PREVIEW_PAGE_SIZE);
+
+                $requestedTab = $request->query('tab');
+                $defaultTab = ((int) ($cached['new_invoices_count'] ?? 0) > 0 || (int) ($cached['error_count'] ?? 0) === 0)
+                    ? 'invoices'
+                    : 'errors';
+                $activeTab = in_array($requestedTab, ['invoices', 'errors'], true)
+                    ? (string) $requestedTab
+                    : $defaultTab;
+
+                $errorPaginator = $this->paginatePreviewList(
+                    $cached['errors'] ?? [],
+                    $this->parsePositivePage($request->query('error_page')),
+                    $perPage,
+                    'error_page',
+                    'preview-tabs'
+                );
+
+                $invoicePaginator = $this->paginatePreviewList(
+                    $cached['preview_invoices'] ?? [],
+                    $this->parsePositivePage($request->query('invoice_page')),
+                    $perPage,
+                    'invoice_page',
+                    'preview-tabs'
+                );
+            } else {
+                $request->session()->forget(self::PREVIEW_SESSION_KEY);
+            }
+        }
+
         return view('admin.invoices.import', [
-            'preview' => null,
-            'previewToken' => null,
-            'originalName' => null,
+            'preview' => $preview,
+            'previewToken' => $previewToken,
+            'originalName' => $originalName,
+            'activeTab' => $activeTab,
+            'errorPaginator' => $errorPaginator,
+            'invoicePaginator' => $invoicePaginator,
             'productCount' => Product::count(),
             'invoiceCount' => Invoice::count(),
         ]);
     }
 
-    public function previewImport(InvoiceImportPreviewRequest $request, SalesCsvImportService $service): View
+    public function previewImport(InvoiceImportPreviewRequest $request, SalesCsvImportService $service): RedirectResponse
     {
         $this->cleanupPreviousPreview($request, $service);
 
@@ -117,12 +170,15 @@ class InvoiceController extends Controller
 
         try {
             $preview = $service->previewFromPath($uploaded['path'], $uploaded['extension']);
+            $service->savePreviewCache($uploaded['token'], $preview);
         } catch (ValidationException $exception) {
             $service->deleteTemporaryFile($uploaded['path']);
+            $service->deletePreviewCache($uploaded['token']);
 
             throw $exception;
         } catch (Throwable $exception) {
             $service->deleteTemporaryFile($uploaded['path']);
+            $service->deletePreviewCache($uploaded['token']);
             report($exception);
 
             throw ValidationException::withMessages([
@@ -136,13 +192,14 @@ class InvoiceController extends Controller
             'original_name' => $uploaded['original_name'],
         ]);
 
-        return view('admin.invoices.import', [
-            'preview' => $preview,
-            'previewToken' => $uploaded['token'],
-            'originalName' => $uploaded['original_name'],
-            'productCount' => Product::count(),
-            'invoiceCount' => Invoice::count(),
-        ]);
+        return redirect()->route('admin.invoices.import');
+    }
+
+    public function resetImport(Request $request, SalesCsvImportService $service): RedirectResponse
+    {
+        $this->cleanupPreviousPreview($request, $service);
+
+        return redirect()->route('admin.invoices.import');
     }
 
     public function confirmImport(Request $request, SalesCsvImportService $service): RedirectResponse
@@ -158,7 +215,7 @@ class InvoiceController extends Controller
                 ->with('error', 'Phiên xem trước đã hết hạn hoặc không hợp lệ. Vui lòng tải lại tệp.');
         }
 
-        $lock = Cache::lock('invoice-import:'.$submittedToken, 300);
+        $lock = Cache::lock('invoice-import:global', 300);
         if (! $lock->get()) {
             return redirect()
                 ->route('admin.invoices.index')
@@ -186,9 +243,10 @@ class InvoiceController extends Controller
 
             return redirect()
                 ->route('admin.invoices.import')
-                ->with('error', 'Không thể nhập hóa đơn. Đã giữ nguyên dữ liệu cũ, vui lòng thử lại.');
+                ->with('error', 'Quá trình nhập hóa đơn bị gián đoạn. Một phần hóa đơn có thể đã được lưu; bạn có thể tải lại tệp để tiếp tục (hóa đơn trùng sẽ tự bỏ qua).');
         } finally {
             $service->deleteTemporaryFile($path);
+            $service->deletePreviewCache($submittedToken);
             $lock->release();
         }
 
@@ -229,12 +287,49 @@ class InvoiceController extends Controller
     {
         $previous = $request->session()->pull(self::PREVIEW_SESSION_KEY);
         if (is_array($previous)) {
+            $oldToken = isset($previous['token']) ? (string) $previous['token'] : null;
             $oldPath = $service->resolveTemporaryPath(
-                isset($previous['token']) ? (string) $previous['token'] : null,
+                $oldToken,
                 isset($previous['extension']) ? (string) $previous['extension'] : null,
             );
             $service->deleteTemporaryFile($oldPath);
+            $service->deletePreviewCache($oldToken);
         }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    private function paginatePreviewList(
+        array $rows,
+        int $requestedPage,
+        int $perPage,
+        string $pageName,
+        string $fragment
+    ): LengthAwarePaginator {
+        $total = count($rows);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($requestedPage, $lastPage));
+        $slice = $total > 0 ? array_slice($rows, ($page - 1) * $perPage, $perPage) : [];
+
+        return (new LengthAwarePaginator(
+            $slice,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path' => Paginator::resolveCurrentPath(),
+                'pageName' => $pageName,
+            ]
+        ))->withQueryString()->fragment($fragment);
+    }
+
+    private function parsePositivePage(mixed $rawPage): int
+    {
+        $parsed = is_scalar($rawPage) ? filter_var($rawPage, FILTER_VALIDATE_INT) : false;
+
+        return $parsed !== false && $parsed >= 1 ? (int) $parsed : 1;
     }
 
     /**

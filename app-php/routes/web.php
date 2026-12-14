@@ -47,6 +47,7 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::get('/invoices/import', [InvoiceController::class, 'createImport'])->name('invoices.import');
         Route::post('/invoices/import/preview', [InvoiceController::class, 'previewImport'])->name('invoices.import.preview');
         Route::post('/invoices/import/confirm', [InvoiceController::class, 'confirmImport'])->name('invoices.import.confirm');
+        Route::post('/invoices/import/reset', [InvoiceController::class, 'resetImport'])->name('invoices.import.reset');
         Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     });
 });

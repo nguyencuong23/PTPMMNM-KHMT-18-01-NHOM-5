@@ -15,7 +15,7 @@ class ServeCommand extends BaseServeCommand
 
         array_splice($command, 1, 0, [
             '-d', 'upload_max_filesize=40M',
-            '-d', 'post_max_size=40M',
+            '-d', 'post_max_size=42M',
             '-d', 'memory_limit=512M',
         ]);
 

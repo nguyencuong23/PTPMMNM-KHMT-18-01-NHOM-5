@@ -110,72 +110,116 @@
                             @if (! $canConfirm) disabled aria-disabled="true" @endif
                         >Xác nhận nhập</button>
                     </form>
-                    <a class="button button-outline" href="{{ route('admin.invoices.import') }}">Chọn tệp khác</a>
+                    <form method="POST" action="{{ route('admin.invoices.import.reset') }}">
+                        @csrf
+                        <button class="button button-outline" type="submit">Chọn tệp khác</button>
+                    </form>
                 </div>
 
-                @if ($preview['error_count'] > 0)
-                    <div class="preview-section">
-                        <h3>Danh sách dòng lỗi ({{ $preview['error_count'] }})</h3>
-                        @if ($preview['error_count'] > $preview['preview_error_limit'])
-                            <p class="muted">Đang hiển thị {{ $preview['preview_error_limit'] }} dòng lỗi đầu tiên.</p>
-                        @endif
-                        <div class="table-scroll">
-                            <table class="data-table data-table-compact">
-                                <thead>
-                                    <tr>
-                                        <th scope="col" class="col-code">Dòng trong tệp</th>
-                                        <th scope="col">Mã hóa đơn</th>
-                                        <th scope="col">Mã hàng</th>
-                                        <th scope="col">Lý do lỗi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($preview['errors'] as $errorRow)
-                                        <tr>
-                                            <td class="col-code"><span class="error-row-badge">Dòng {{ $errorRow['line'] }}</span></td>
-                                            <td>{{ $errorRow['invoice_no'] !== '' ? $errorRow['invoice_no'] : '—' }}</td>
-                                            <td>{{ $errorRow['stock_code'] !== '' ? $errorRow['stock_code'] : '—' }}</td>
-                                            <td>{{ $errorRow['reason'] }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
+                @php
+                    $invoicesTabQuery = array_filter([
+                        'tab' => 'invoices',
+                        'invoice_page' => request()->query('invoice_page'),
+                        'error_page' => request()->query('error_page'),
+                    ], fn ($value): bool => $value !== null && $value !== '');
+                    $errorsTabQuery = array_filter([
+                        'tab' => 'errors',
+                        'invoice_page' => request()->query('invoice_page'),
+                        'error_page' => request()->query('error_page'),
+                    ], fn ($value): bool => $value !== null && $value !== '');
+                @endphp
 
-                @if ($preview['new_invoices_count'] > 0)
-                    <div class="preview-section">
-                        <h3>Hóa đơn hợp lệ sẽ nhập ({{ $preview['new_invoices_count'] }})</h3>
-                        @if ($preview['new_invoices_count'] > $preview['preview_invoice_limit'])
-                            <p class="muted">Đang hiển thị {{ $preview['preview_invoice_limit'] }} hóa đơn đầu tiên.</p>
-                        @endif
-                        <div class="table-scroll">
-                            <table class="data-table data-table-compact">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">Mã hóa đơn</th>
-                                        <th scope="col">Ngày hóa đơn</th>
-                                        <th scope="col" class="col-num">Số dòng hợp lệ</th>
-                                        <th scope="col" class="col-num">Tổng số lượng</th>
-                                        <th scope="col" class="col-num">Tổng tiền</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($preview['preview_invoices'] as $item)
-                                        <tr>
-                                            <td class="col-code"><span class="stock-code">{{ $item['invoice_no'] }}</span></td>
-                                            <td>{{ $item['invoice_date']->format('d/m/Y H:i') }}</td>
-                                            <td class="col-num">{{ $item['items_count'] }}</td>
-                                            <td class="col-num">{{ $item['total_quantity'] }}</td>
-                                            <td class="col-num">{{ \App\Models\InvoiceItem::formatMoney($item['total_amount']) }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                <div class="preview-section preview-tabs-wrap" id="preview-tabs">
+                    <div class="preview-tabs-bar">
+                        <nav class="filter-tabs" aria-label="Chuyển danh sách xem trước">
+                            <a
+                                class="filter-tab"
+                                href="{{ route('admin.invoices.import', $invoicesTabQuery) }}#preview-tabs"
+                                @if ($activeTab === 'invoices') aria-current="page" @endif
+                            >
+                                <span>Hóa đơn hợp lệ sẽ nhập</span>
+                                <span class="filter-count">{{ $preview['new_invoices_count'] }}</span>
+                            </a>
+                            <a
+                                class="filter-tab"
+                                href="{{ route('admin.invoices.import', $errorsTabQuery) }}#preview-tabs"
+                                @if ($activeTab === 'errors') aria-current="page" @endif
+                            >
+                                <span>Danh sách dòng lỗi</span>
+                                <span @class(['filter-count', 'filter-count-error' => $preview['error_count'] > 0])>{{ $preview['error_count'] }}</span>
+                            </a>
+                        </nav>
                     </div>
-                @endif
+
+                    @if ($activeTab === 'errors')
+                        @if ($preview['error_count'] > 0 && $errorPaginator !== null)
+                            @if ($preview['error_count'] > count($preview['errors']))
+                                <p class="muted">Đang hiển thị {{ count($preview['errors']) }} dòng lỗi đầu tiên trên tổng {{ $preview['error_count'] }} dòng lỗi.</p>
+                            @endif
+                            <div class="table-scroll">
+                                <table class="data-table data-table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="col-code">Dòng trong tệp</th>
+                                            <th scope="col">Mã hóa đơn</th>
+                                            <th scope="col">Mã hàng</th>
+                                            <th scope="col">Lý do lỗi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($errorPaginator as $errorRow)
+                                            <tr>
+                                                <td class="col-code"><span class="error-row-badge">Dòng {{ $errorRow['line'] }}</span></td>
+                                                <td>{{ $errorRow['invoice_no'] !== '' ? $errorRow['invoice_no'] : '—' }}</td>
+                                                <td>{{ $errorRow['stock_code'] !== '' ? $errorRow['stock_code'] : '—' }}</td>
+                                                <td>{{ $errorRow['reason'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <x-pagination :paginator="$errorPaginator" label="Phân trang danh sách dòng lỗi" unit="dòng lỗi" />
+                        @else
+                            <div class="empty-state empty-state-compact">
+                                <p class="empty-title">Không có dòng lỗi nào</p>
+                                <p class="muted">Tất cả dòng hợp lệ đã sẵn sàng để xác nhận nhập.</p>
+                            </div>
+                        @endif
+                    @else
+                        @if ($preview['new_invoices_count'] > 0 && $invoicePaginator !== null)
+                            <div class="table-scroll">
+                                <table class="data-table data-table-compact">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Mã hóa đơn</th>
+                                            <th scope="col">Ngày hóa đơn</th>
+                                            <th scope="col" class="col-num">Số dòng hợp lệ</th>
+                                            <th scope="col" class="col-num">Tổng số lượng</th>
+                                            <th scope="col" class="col-num">Tổng tiền (GBP)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($invoicePaginator as $item)
+                                            <tr>
+                                                <td class="col-code"><span class="stock-code">{{ $item['invoice_no'] }}</span></td>
+                                                <td>{{ $item['invoice_date'] }}</td>
+                                                <td class="col-num">{{ $item['items_count'] }}</td>
+                                                <td class="col-num">{{ $item['total_quantity'] }}</td>
+                                                <td class="col-num">{{ \App\Models\InvoiceItem::formatMoney($item['total_amount']) }} GBP</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            <x-pagination :paginator="$invoicePaginator" label="Phân trang hóa đơn xem trước" unit="hóa đơn" />
+                        @else
+                            <div class="empty-state empty-state-compact">
+                                <p class="empty-title">Không có hóa đơn mới nào để nhập</p>
+                                <p class="muted">Kiểm tra tab Danh sách dòng lỗi hoặc hóa đơn trùng đã tồn tại.</p>
+                            </div>
+                        @endif
+                    @endif
+                </div>
             </section>
         @endif
     </x-admin-shell>

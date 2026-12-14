@@ -25,10 +25,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['message' => $message], 413);
             }
 
-            $target = $request->is('admin/invoices/*')
-                ? route('admin.invoices.import')
-                : url()->previous();
+            if ($request->is('admin/invoices/*')) {
+                return redirect()->route('admin.invoices.import', ['upload_error' => 'too_large']);
+            }
 
-            return redirect($target)->with('error', $message);
+            $previous = url()->previous();
+            $parts = parse_url($previous);
+            $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+            $host = strtolower((string) ($parts['host'] ?? ''));
+            $port = $parts['port'] ?? null;
+
+            $isSameOrigin = in_array($scheme, ['http', 'https'], true)
+                && $host === strtolower($request->getHost())
+                && ($port === null || (int) $port === $request->getPort());
+
+            return redirect($isSameOrigin ? $previous : route('home'));
         });
     })->create();

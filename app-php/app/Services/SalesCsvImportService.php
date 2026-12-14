@@ -20,9 +20,11 @@ class SalesCsvImportService
 
     public const REQUIRED_COLUMNS = ['invoiceno', 'stockcode', 'quantity', 'invoicedate', 'unitprice'];
 
-    public const PREVIEW_INVOICE_LIMIT = 50;
+    public const PREVIEW_PAGE_SIZE = 50;
 
-    public const PREVIEW_ERROR_LIMIT = 50;
+    public const MAX_PREVIEW_ERRORS = 5000;
+
+    private const MAX_XLSX_UNCOMPRESSED_BYTES = 350 * 1024 * 1024;
 
     private const TEMP_SUBDIR = 'app/private/csv-imports';
 
@@ -96,12 +98,62 @@ class SalesCsvImportService
     }
 
     /**
+     * @param  array<string, mixed>  $preview
+     */
+    public function savePreviewCache(string $token, array $preview): void
+    {
+        $path = $this->resolvePreviewCachePath($token);
+        if ($path === null) {
+            return;
+        }
+
+        file_put_contents($path, json_encode($preview, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function loadPreviewCache(?string $token): ?array
+    {
+        $path = $this->resolvePreviewCachePath($token);
+        if ($path === null || ! is_file($path)) {
+            return null;
+        }
+
+        $raw = @file_get_contents($path);
+        if (! is_string($raw) || $raw === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    public function deletePreviewCache(?string $token): void
+    {
+        $path = $this->resolvePreviewCachePath($token);
+        if ($path !== null && is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    private function resolvePreviewCachePath(?string $token): ?string
+    {
+        if (! is_string($token) || ! preg_match('/\A[a-f0-9]{40}\z/', $token)) {
+            return null;
+        }
+
+        return storage_path(self::TEMP_SUBDIR.DIRECTORY_SEPARATOR.$token.'.preview.json');
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function previewFromPath(string $path, string $extension): array
     {
         // shortcut: synchronous parse for large 30MB XLSX; move to queue job if multi-user
-        @set_time_limit(0);
+        @set_time_limit(300);
         @ini_set('memory_limit', '512M');
 
         $parsed = $this->parseFile($path, $extension, collectItemsForAllInvoices: false);
@@ -130,15 +182,13 @@ class SalesCsvImportService
             $newInvoicesCount++;
             $validRowsCount += $invoiceData['items_count'];
 
-            if (count($previewInvoices) < self::PREVIEW_INVOICE_LIMIT) {
-                $previewInvoices[] = [
-                    'invoice_no' => $invoiceData['invoice_no'],
-                    'invoice_date' => $invoiceData['invoice_date'],
-                    'items_count' => $invoiceData['items_count'],
-                    'total_quantity' => $invoiceData['total_quantity'],
-                    'total_amount' => $invoiceData['total_amount'],
-                ];
-            }
+            $previewInvoices[] = [
+                'invoice_no' => $invoiceData['invoice_no'],
+                'invoice_date' => $invoiceData['invoice_date']->format('d/m/Y H:i'),
+                'items_count' => $invoiceData['items_count'],
+                'total_quantity' => $invoiceData['total_quantity'],
+                'total_amount' => $invoiceData['total_amount'],
+            ];
         }
 
         return [
@@ -151,8 +201,7 @@ class SalesCsvImportService
             'error_count' => $parsed['error_count'],
             'total_data_rows' => $parsed['total_data_rows'],
             'preview_invoices' => $previewInvoices,
-            'preview_invoice_limit' => self::PREVIEW_INVOICE_LIMIT,
-            'preview_error_limit' => self::PREVIEW_ERROR_LIMIT,
+            'preview_page_size' => self::PREVIEW_PAGE_SIZE,
         ];
     }
 
@@ -162,7 +211,7 @@ class SalesCsvImportService
     public function importFromPath(string $path, string $extension): array
     {
         // shortcut: synchronous import for large 30MB XLSX; move to queue job if multi-user
-        @set_time_limit(0);
+        @set_time_limit(300);
         @ini_set('memory_limit', '512M');
 
         $parsed = $this->parseFile($path, $extension, collectItemsForAllInvoices: true);
@@ -242,12 +291,12 @@ class SalesCsvImportService
                         continue;
                     }
 
-                    foreach ($items as $item) {
+                    foreach ($items as [$stockCode, $quantity, $unitPrice]) {
                         $itemRecords[] = [
                             'invoice_id' => $invoiceId,
-                            'stock_code' => $item['stock_code'],
-                            'quantity' => $item['quantity'],
-                            'unit_price' => $item['unit_price'],
+                            'stock_code' => $stockCode,
+                            'quantity' => $quantity,
+                            'unit_price' => $unitPrice,
                             'created_at' => $now,
                             'updated_at' => $now,
                         ];
@@ -355,7 +404,7 @@ class SalesCsvImportService
 
             if (isset($parsedRow['error'])) {
                 $errorCount++;
-                if (count($errors) < self::PREVIEW_ERROR_LIMIT) {
+                if (! $collectItemsForAllInvoices && count($errors) < self::MAX_PREVIEW_ERRORS) {
                     $errors[] = [
                         'line' => $rowNumber,
                         'invoice_no' => $invoiceNo,
@@ -389,9 +438,9 @@ class SalesCsvImportService
 
             if ($collectItemsForAllInvoices) {
                 $invoices[$key]['items'][] = [
-                    'stock_code' => $upperStockCode,
-                    'quantity' => $parsedRow['quantity'],
-                    'unit_price' => $parsedRow['unit_price'],
+                    $upperStockCode,
+                    $parsedRow['quantity'],
+                    $parsedRow['unit_price'],
                 ];
             }
         }
@@ -417,6 +466,8 @@ class SalesCsvImportService
     private function iterateRows(string $path, string $extension): Generator
     {
         if ($extension === 'xlsx') {
+            $this->assertSafeXlsxArchive($path);
+
             $reader = new Reader;
 
             try {
@@ -465,6 +516,39 @@ class SalesCsvImportService
             }
         } finally {
             fclose($handle);
+        }
+    }
+
+    private function assertSafeXlsxArchive(string $path): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return;
+        }
+
+        $zip = new \ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw ValidationException::withMessages([
+                'import_file' => 'Không thể đọc tệp Excel. Kiểm tra định dạng .xlsx và thử lại.',
+            ]);
+        }
+
+        try {
+            $totalBytes = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                if (! is_array($stat)) {
+                    continue;
+                }
+
+                $totalBytes += (int) ($stat['size'] ?? 0);
+                if ($totalBytes > self::MAX_XLSX_UNCOMPRESSED_BYTES) {
+                    throw ValidationException::withMessages([
+                        'import_file' => 'Tệp Excel sau khi giải nén vượt quá giới hạn dung lượng cho phép.',
+                    ]);
+                }
+            }
+        } finally {
+            $zip->close();
         }
     }
 
@@ -622,7 +706,7 @@ class SalesCsvImportService
                 return null;
             }
 
-            if (round($floatVal, 2) !== $floatVal) {
+            if (abs(round($floatVal, 2) - $floatVal) > 1e-9) {
                 return null;
             }
 
