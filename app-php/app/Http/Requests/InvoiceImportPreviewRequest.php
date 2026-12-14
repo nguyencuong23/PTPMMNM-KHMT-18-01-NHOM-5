@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class InvoiceImportPreviewRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->is_owner;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function rules(): array
+    {
+        return [
+            'import_file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:30720'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'import_file.required' => 'Chọn tệp CSV hoặc XLSX để xem trước.',
+            'import_file.file' => 'Tệp tải lên không hợp lệ.',
+            'import_file.mimes' => 'Chỉ hỗ trợ tệp định dạng .csv, .txt hoặc .xlsx.',
+            'import_file.max' => 'Dung lượng tệp tối đa là 30 MB.',
+        ];
+    }
+}

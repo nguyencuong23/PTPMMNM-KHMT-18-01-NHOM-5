@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
@@ -41,5 +42,11 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('/products/{product}/hide', [ProductController::class, 'hide'])->name('products.hide');
         Route::patch('/products/{product}/unhide', [ProductController::class, 'unhide'])->name('products.unhide');
+
+        Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/import', [InvoiceController::class, 'createImport'])->name('invoices.import');
+        Route::post('/invoices/import/preview', [InvoiceController::class, 'previewImport'])->name('invoices.import.preview');
+        Route::post('/invoices/import/confirm', [InvoiceController::class, 'confirmImport'])->name('invoices.import.confirm');
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     });
 });

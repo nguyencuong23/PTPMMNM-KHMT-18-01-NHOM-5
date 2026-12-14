@@ -1,4 +1,4 @@
-@props(['productCount' => null])
+@props(['productCount' => null, 'invoiceCount' => null])
 
 <div class="wrap wrap-admin admin">
     <div class="admin-shell">
@@ -27,7 +27,7 @@
                     @endif
                 </a>
 
-                <span class="sidebar-link sidebar-link-disabled" aria-disabled="true">
+                <a class="sidebar-link" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.*')) aria-current="page" @endif>
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
                         <path d="M8 7h8"/>
@@ -35,7 +35,10 @@
                         <path d="M8 15h5"/>
                     </svg>
                     <span>Hóa đơn</span>
-                </span>
+                    @if ($invoiceCount !== null)
+                        <span class="sidebar-count">{{ $invoiceCount }}</span>
+                    @endif
+                </a>
 
                 <span class="sidebar-link sidebar-link-disabled" aria-disabled="true">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -52,7 +55,7 @@
                         <path d="m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"/>
                         <path d="M12 3v6"/>
                     </svg>
-                    <span>Xem gian hàng</span>
+                    <span>Xem trang sản phẩm</span>
                 </a>
             </div>
         </aside>
