@@ -28,7 +28,7 @@ class PasswordResetTest extends TestCase
         config(['app.url' => 'https://shop.example.test']);
         $user = User::factory()->create(['is_owner' => true, 'remember_token' => 'previous-token']);
         $requestPage = route('password.request');
-        $message = 'Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.';
+        $message = 'Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu. Hãy kiểm tra hộp thư đến hoặc thư rác.';
 
         $this->get('/login')->assertSee($requestPage)->assertSee('Quên mật khẩu?');
         $this->get($requestPage)->assertOk()->assertSee('novalidate');
@@ -36,8 +36,8 @@ class PasswordResetTest extends TestCase
             ->assertRedirect($requestPage)->assertSessionHas('status', $message)
             ->assertSessionHasInput('email', 'missing@example.test');
         $this->get($requestPage)
-            ->assertSeeInOrder(['<div class="auth-panel">', 'role="status"', $message, 'Hãy kiểm tra hộp thư đến hoặc thư rác.'], false)
-            ->assertDontSee('flash-status')
+            ->assertSeeInOrder(['data-toast>', '<p role="status">'.$message.'</p>', '<div class="auth-panel">'], false)
+            ->assertSee('aria-label="Đóng thông báo"', false)
             ->assertSee('value="missing@example.test"', false);
         Notification::assertNothingSent();
 
@@ -70,6 +70,9 @@ class PasswordResetTest extends TestCase
 
         $this->from($link)->post(route('password.update'), $credentials)
             ->assertSessionHasErrors('token')->assertSessionMissing('_old_input.token');
+        $this->get($link)
+            ->assertSee('<p role="alert">Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.</p>', false)
+            ->assertSee('Gửi lại liên kết');
         $this->post('/login', ['login' => $user->email, 'password' => 'new-password'])
             ->assertRedirect(route('admin'));
     }
@@ -112,7 +115,7 @@ class PasswordResetTest extends TestCase
             ->assertSessionHasErrors('mail')->assertSessionDoesntHaveErrors('email');
 
         $this->get(route('password.request'))
-            ->assertSee('<p class="form-error" role="alert">Hiện chưa thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau.</p>', false)
+            ->assertSee('<p role="alert">Hiện chưa thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau.</p>', false)
             ->assertSee('value="'.e($user->email).'"', false)
             ->assertDontSee('autofocus')
             ->assertDontSee('aria-invalid');
@@ -128,7 +131,9 @@ class PasswordResetTest extends TestCase
         $this->from($page)->post($page, ['email' => 'invalid-email'])
             ->assertRedirect($page)->assertSessionHasErrors('email');
 
-        $response = $this->get($page)->assertSee('id="email-error"', false);
+        $response = $this->get($page)
+            ->assertSee('<p role="alert">Vui lòng kiểm tra các trường được báo lỗi.</p>', false)
+            ->assertSee('id="email-error"', false);
         $this->assertMatchesRegularExpression('/<input id="email"[^>]*\bautofocus\b/', $response->getContent());
     }
 

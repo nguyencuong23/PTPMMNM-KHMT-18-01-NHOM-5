@@ -31,14 +31,16 @@
         </div>
     </header>
 
+    @if (! request()->routeIs('login', 'register') && (session('error') || $errors->any()))
+        @php
+            $formError = session('error') ?: $errors->first('mail') ?: $errors->first('token');
+        @endphp
+        <x-toast :message="$formError ?: 'Vui lòng kiểm tra các trường được báo lỗi.'" error />
+    @elseif (session('status'))
+        <x-toast :message="session('status')" />
+    @endif
+
     <main id="main" tabindex="-1">
-        @section('page-status')
-            @if (session('status'))
-                <div class="wrap flash-status">
-                    <p class="notice" role="status">{{ session('status') }}</p>
-                </div>
-            @endif
-        @show
         @yield('content')
     </main>
 

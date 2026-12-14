@@ -9,9 +9,6 @@
             <form class="auth-form" method="POST" action="{{ route('password.update') }}" novalidate>
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
-                @error('token')
-                    <p class="form-error" role="alert">{{ $message }}</p>
-                @enderror
                 <x-auth-field name="email" label="Email" type="email" autocomplete="email" maxlength="255" :value="$email" />
                 <x-auth-field name="password" label="Mật khẩu mới" type="password" autocomplete="new-password" hint="Ít nhất 8 ký tự." />
                 <x-auth-field name="password_confirmation" label="Nhập lại mật khẩu" type="password" autocomplete="new-password" />
