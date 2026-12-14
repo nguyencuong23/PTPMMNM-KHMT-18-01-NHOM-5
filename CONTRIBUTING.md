@@ -3,18 +3,21 @@
 ## Các nhánh
 - `main`: bản ổn định, chỉ nhận PR từ `dev`. Release (tag) lấy từ đây.
 - `dev`: nhánh tích hợp, nơi review và gộp các thay đổi.
-- `feature/<tên-tính-năng>`: làm tính năng mới, ví dụ `feature/gio-hang`.
-- `fix/<tên-lỗi>`: sửa lỗi, ví dụ `fix/tong-tien-sai`.
-- `docs/<tên>`: chỉ sửa tài liệu.
+- Nhánh cá nhân (bắt buộc dùng tiền tố định danh `<prefix>`):
+  - `<prefix>/feat/<tên-tính-năng>`: phát triển tính năng mới, ví dụ `cuongnm/feat/bang-san-pham`.
+  - `<prefix>/fix/<tên-lỗi>`: sửa lỗi, ví dụ `cuongnm/fix/quan-tri-san-pham`.
+  - `<prefix>/chore/<tên-việc>`: khởi tạo dự án, cấu hình, dữ liệu mẫu, dọn dẹp, ví dụ `cuongnm/chore/dataset`.
+  - `<prefix>/docs/<tên>`: cập nhật tài liệu, ví dụ `cuongnm/docs/cap-nhat-contributing`.
+- Tiền tố thành viên: Cường (`cuongnm`), Chúc (`chucpth`), Tuấn (`tuanla`), Việt (`vietdt`) — chi tiết phân công và màu sơ đồ kiến trúc xem tại [QUY_TAC_NHANH_VA_DONG_GOP.md](./chi-tiet-minh-chung/QUY_TAC_NHANH_VA_DONG_GOP.md).
 
 Không push thẳng lên `main` hay `dev`.
 
 ## Quy trình một thay đổi
 1. Tạo issue mô tả việc cần làm (không bắt buộc với thay đổi nhỏ, nhưng nên có để làm minh chứng).
-2. Tạo nhánh từ `dev` mới nhất:
+2. Tạo nhánh từ `dev` mới nhất theo đúng `<prefix>`:
    ```bash
    git fetch origin
-   git switch -c feature/ten-tinh-nang origin/dev     # hoặc fix/ten-loi
+   git switch -c <prefix>/feat/ten-tinh-nang origin/dev   # hoặc <prefix>/fix/ten-loi, <prefix>/chore/..., <prefix>/docs/...
    ```
 3. Sửa mã, thêm hoặc cập nhật test, chạy test trước khi đẩy.
 4. Commit nhỏ, mô tả rõ:
@@ -24,7 +27,7 @@ Không push thẳng lên `main` hay `dev`.
    ```
 5. Đẩy nhánh lên GitHub:
    ```bash
-   git push origin feature/ten-tinh-nang
+   git push origin <prefix>/feat/ten-tinh-nang
    ```
 6. Mở pull request **vào `dev`**. Mô tả thay đổi và cách chạy test. Nếu có issue liên quan thì ghi `Closes #n`.
 7. Một bạn khác review ở tab *Files changed* và thử lại ca liên quan. Xử lý góp ý xong mới merge.
@@ -46,4 +49,6 @@ Khi `dev` đã chạy ổn và qua kiểm thử, mở PR từ `dev` vào `main`,
 - Không đưa trường khách hàng (`CustomerID`) vào dữ liệu mẫu hay bản phát hành.
 
 ## Chạy kiểm thử
-Ghi lệnh thật vào đây khi đã có: PHPUnit (`app-php/`), pytest (`service-python/`), script gộp trong `scripts/`.
+- PHP (Laravel / PHPUnit): `cd app-php` rồi chạy `php artisan test`
+- JavaScript (Node test runner): `cd app-php` rồi chạy `node --test tests/JavaScript/admin-products.test.mjs`
+- Python (khi có `service-python/`): `pytest`
