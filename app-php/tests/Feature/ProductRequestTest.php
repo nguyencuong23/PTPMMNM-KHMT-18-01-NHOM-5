@@ -49,4 +49,26 @@ class ProductRequestTest extends TestCase
             $this->assertSame('Đơn giá phải là số.', $invalid->errors()->first('unit_price'));
         }
     }
+
+    public function test_unit_price_rejects_scientific_notation_and_non_standard_numeric_formats(): void
+    {
+        $request = ProductRequest::create('/admin/products', 'POST');
+        $base = ['stock_code' => 'BC-01', 'name' => 'Bàn chải'];
+
+        foreach (['1e5', '+20000', '20000.', '.5', '20,5'] as $invalidNumber) {
+            $validator = Validator::make($base + ['unit_price' => $invalidNumber], $request->rules(), $request->messages());
+            $this->assertSame('Đơn giá phải là số.', $validator->errors()->first('unit_price'), "Failed for: {$invalidNumber}");
+        }
+
+        foreach (['0', '-50'] as $nonPositive) {
+            $validator = Validator::make($base + ['unit_price' => $nonPositive], $request->rules(), $request->messages());
+            $this->assertSame('Đơn giá phải lớn hơn 0.', $validator->errors()->first('unit_price'), "Failed for: {$nonPositive}");
+        }
+
+        $tooManyDecimals = Validator::make($base + ['unit_price' => '15000.125'], $request->rules(), $request->messages());
+        $this->assertSame(
+            'Đơn giá có tối đa 2 chữ số thập phân, dùng dấu chấm để ngăn phần thập phân.',
+            $tooManyDecimals->errors()->first('unit_price')
+        );
+    }
 }

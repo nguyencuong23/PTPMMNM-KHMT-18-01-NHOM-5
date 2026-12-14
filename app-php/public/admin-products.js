@@ -95,12 +95,6 @@
         const serverEmpty = panel.querySelector('[data-server-empty]');
 
         if (totalCount === 0 && serverEmpty) {
-            const heading = serverEmpty.querySelector('[data-empty-heading]');
-            if (heading) {
-                heading.textContent = normalized === 'all'
-                    ? 'Chưa có sản phẩm nào'
-                    : `Chưa có sản phẩm ${STATUS_LABELS[normalized].toLowerCase()}`;
-            }
             return;
         }
 

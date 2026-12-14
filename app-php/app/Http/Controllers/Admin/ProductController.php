@@ -182,9 +182,10 @@ class ProductController extends Controller
 
         $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
         $like = '%'.$escaped.'%';
+        $lowerLike = '%'.mb_strtolower($escaped, 'UTF-8').'%';
 
-        $query->where(function (Builder $builder) use ($like): void {
-            $builder->whereRaw("stock_code LIKE ? ESCAPE '!'", [$like])
+        $query->where(function (Builder $builder) use ($like, $lowerLike): void {
+            $builder->whereRaw("LOWER(stock_code) LIKE ? ESCAPE '!'", [$lowerLike])
                 ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like]);
         });
     }

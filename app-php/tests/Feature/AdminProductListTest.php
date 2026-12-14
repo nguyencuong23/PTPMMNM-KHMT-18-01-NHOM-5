@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminProductListTest extends TestCase
@@ -210,6 +211,18 @@ class AdminProductListTest extends TestCase
             'name' => 'Sữa tắm AXB',
             'is_active' => true,
         ]);
+
+        DB::enableQueryLog();
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['q' => 'vs-01']))
+            ->assertOk()
+            ->assertSee('VS-01')
+            ->assertDontSee('VS-02');
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertTrue(collect($queries)->contains(fn (array $q): bool => str_contains($q['query'], "LOWER(stock_code) LIKE ? ESCAPE '!'")
+            && in_array('%vs-01%', $q['bindings'], true)));
 
         $this->actingAs($owner)
             ->get(route('admin.products.index', ['q' => 'VS-']))

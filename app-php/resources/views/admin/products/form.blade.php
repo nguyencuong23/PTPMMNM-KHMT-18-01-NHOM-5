@@ -101,4 +101,17 @@
             <p class="auth-switch"><a href="{{ route('admin.products.index', $returnParams) }}">Quay lại danh sách sản phẩm</a></p>
         </div>
     </section>
+
+    <script>
+        (() => {
+            const input = document.getElementById('unit_price');
+            if (!input) return;
+            input.addEventListener('input', () => {
+                const cleaned = input.value.replace(/[^0-9.]/g, '');
+                const dot = cleaned.indexOf('.');
+                const next = dot === -1 ? cleaned : cleaned.slice(0, dot + 1) + cleaned.slice(dot + 1).replace(/\./g, '');
+                if (next !== input.value) input.value = next;
+            });
+        })();
+    </script>
 @endsection
