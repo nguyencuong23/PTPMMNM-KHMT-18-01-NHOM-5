@@ -77,7 +77,7 @@
                                 <th scope="col">Ngày hóa đơn</th>
                                 <th scope="col" class="col-num">Số dòng hàng</th>
                                 <th scope="col" class="col-num">Tổng số lượng</th>
-                                <th scope="col" class="col-num">Tổng tiền</th>
+                                <th scope="col" class="col-num">Tổng tiền (GBP)</th>
                                 <th scope="col" class="col-actions">Thao tác</th>
                             </tr>
                         </thead>
@@ -106,28 +106,7 @@
                     </table>
                 </div>
 
-                @if ($invoices->hasPages())
-                    <nav class="table-pagination" aria-label="Phân trang hóa đơn">
-                        <p class="muted pagination-summary">
-                            Hiển thị {{ $invoices->firstItem() }}–{{ $invoices->lastItem() }} / {{ $invoices->total() }} hóa đơn
-                        </p>
-                        <div class="pagination-controls">
-                            @if ($invoices->onFirstPage())
-                                <span class="button button-outline button-sm button-disabled" aria-disabled="true">Trang trước</span>
-                            @else
-                                <a class="button button-outline button-sm" href="{{ $invoices->previousPageUrl() }}" rel="prev">Trang trước</a>
-                            @endif
-
-                            <span class="pagination-page">Trang {{ $invoices->currentPage() }} / {{ $invoices->lastPage() }}</span>
-
-                            @if ($invoices->hasMorePages())
-                                <a class="button button-outline button-sm" href="{{ $invoices->nextPageUrl() }}" rel="next">Trang sau</a>
-                            @else
-                                <span class="button button-outline button-sm button-disabled" aria-disabled="true">Trang sau</span>
-                            @endif
-                        </div>
-                    </nav>
-                @endif
+                <x-pagination :paginator="$invoices" label="Phân trang hóa đơn" unit="hóa đơn" />
             @endif
         </section>
     </x-admin-shell>

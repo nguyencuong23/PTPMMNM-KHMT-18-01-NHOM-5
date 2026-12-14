@@ -1,5 +1,10 @@
 @props(['productCount' => null, 'invoiceCount' => null])
 
+@php
+    $productCount ??= \App\Models\Product::count();
+    $invoiceCount ??= \App\Models\Invoice::count();
+@endphp
+
 <div class="wrap wrap-admin admin">
     <div class="admin-shell">
         <aside class="admin-sidebar" aria-label="Điều hướng khu vực quản trị">
