@@ -23,14 +23,10 @@
         const url = new URL(form.action, window.location.origin);
         const formData = new FormData(form);
         const status = normalizeFilter(formData.get('status'));
-        const group = String(formData.get('group') || '').trim();
         const query = String(formData.get('q') || '').trim();
 
         if (status !== 'all') {
             url.searchParams.set('status', status);
-        }
-        if (group !== '') {
-            url.searchParams.set('group', group);
         }
         if (query !== '') {
             url.searchParams.set('q', query);
@@ -246,18 +242,6 @@
         }
     });
 
-    panel.addEventListener('change', (event) => {
-        const groupSelect = event.target.closest('[data-group-filter]');
-        if (!groupSelect || !panel.contains(groupSelect)) {
-            return;
-        }
-
-        const form = groupSelect.closest('[data-search-form]');
-        if (form) {
-            fetchAndSwap(buildFilterUrl(form), true);
-        }
-    });
-
     panel.addEventListener('submit', (event) => {
         const form = event.target.closest('[data-search-form]');
         if (!form || !panel.contains(form)) {
@@ -272,7 +256,7 @@
         const params = new URLSearchParams(window.location.search);
         const filter = normalizeFilter(params.get('status'));
 
-        if (panel.dataset.canFilterLocally === 'true' && !params.has('page') && !params.has('q') && !params.has('group')) {
+        if (panel.dataset.canFilterLocally === 'true' && !params.has('page') && !params.has('q')) {
             applyLocalFilter(filter);
         } else {
             fetchAndSwap(window.location.href, false);

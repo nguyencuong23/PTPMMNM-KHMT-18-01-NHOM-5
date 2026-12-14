@@ -29,9 +29,6 @@
                     @if (isset($returnParams['status']))
                         <input type="hidden" name="return_status" value="{{ $returnParams['status'] }}">
                     @endif
-                    @if (isset($returnParams['group']))
-                        <input type="hidden" name="return_group" value="{{ $returnParams['group'] }}">
-                    @endif
                     @if (isset($returnParams['q']))
                         <input type="hidden" name="return_q" value="{{ $returnParams['q'] }}">
                     @endif

@@ -310,20 +310,20 @@ class ProductFormTest extends TestCase
             'name' => 'Xà phòng',
             'unit_price' => '12000',
         ]);
-        $firstEdit = route('admin.products.edit', ['product' => $first, 'group' => 'BC']);
-        $secondEdit = route('admin.products.edit', ['product' => $second, 'group' => 'XP']);
+        $firstEdit = route('admin.products.edit', ['product' => $first, 'q' => 'BC']);
+        $secondEdit = route('admin.products.edit', ['product' => $second, 'q' => 'XP']);
 
         $this->actingAs($owner)->from($firstEdit)->put(route('admin.products.update', $first), [
             'name' => 'Bàn chải chưa lưu',
             'unit_price' => '0',
-            'return_group' => 'BC',
+            'return_q' => 'BC',
         ])->assertRedirect($firstEdit)->assertSessionHasErrors('unit_price');
 
         $this->get($secondEdit)
             ->assertOk()
             ->assertSee('value="Xà phòng"', false)
             ->assertSee('value="12000.00"', false)
-            ->assertSee('name="return_group" value="XP"', false)
+            ->assertSee('name="return_q" value="XP"', false)
             ->assertDontSee('Bàn chải chưa lưu')
             ->assertDontSee('Đơn giá phải lớn hơn 0.')
             ->assertDontSee('Vui lòng kiểm tra các trường được báo lỗi.');
@@ -336,7 +336,7 @@ class ProductFormTest extends TestCase
         $this->get($firstEdit)
             ->assertOk()
             ->assertSee('value="Bàn chải chưa lưu"', false)
-            ->assertSee('name="return_group" value="BC"', false)
+            ->assertSee('name="return_q" value="BC"', false)
             ->assertSee('Đơn giá phải lớn hơn 0.')
             ->assertSee('Vui lòng kiểm tra các trường được báo lỗi.');
     }
@@ -353,7 +353,6 @@ class ProductFormTest extends TestCase
         $editUrl = route('admin.products.edit', [
             'product' => $product,
             'status' => 'active',
-            'group' => 'bc',
             'q' => '  Bàn chải  ',
             'page' => 2,
         ]);
@@ -361,7 +360,6 @@ class ProductFormTest extends TestCase
         $this->actingAs($owner)->get($editUrl)
             ->assertOk()
             ->assertSee('name="return_status" value="active"', false)
-            ->assertSee('name="return_group" value="BC"', false)
             ->assertSee('name="return_q" value="Bàn chải"', false)
             ->assertSee('name="return_page" value="2"', false);
 
@@ -369,7 +367,6 @@ class ProductFormTest extends TestCase
             'name' => '',
             'unit_price' => '0',
             'return_status' => 'invalid',
-            'return_group' => 'BC-01!',
             'return_q' => '   ',
             'return_page' => '2.5',
         ])->assertRedirect($editUrl)
@@ -378,7 +375,6 @@ class ProductFormTest extends TestCase
         $this->actingAs($owner)->get(route('admin.products.edit', $product))
             ->assertOk()
             ->assertDontSee('name="return_status"', false)
-            ->assertDontSee('name="return_group"', false)
             ->assertDontSee('name="return_q"', false)
             ->assertDontSee('name="return_page"', false);
 
@@ -386,12 +382,10 @@ class ProductFormTest extends TestCase
             'name' => 'Bàn chải mềm mới',
             'unit_price' => '23000',
             'return_status' => 'active',
-            'return_group' => 'bc',
             'return_q' => 'Bàn chải',
             'return_page' => '2',
         ])->assertRedirect(route('admin.products.index', [
             'status' => 'active',
-            'group' => 'BC',
             'q' => 'Bàn chải',
             'page' => 2,
         ]));
