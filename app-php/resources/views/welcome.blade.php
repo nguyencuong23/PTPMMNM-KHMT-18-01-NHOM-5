@@ -15,12 +15,21 @@
         </section>
 
         <section class="collection" id="san-pham">
-            <h2>Sản phẩm mẫu</h2>
-            <p class="muted">Danh mục minh họa cho bản demo.</p>
-            <ul class="product-list">
-                <li><strong>Bàn chải đánh răng</strong><span>Lông mềm</span></li>
-                <li><strong>Kem đánh răng</strong><span>Vị bạc hà</span></li>
-            </ul>
+            <h2>Sản phẩm đang bán</h2>
+            @if ($products->isEmpty())
+                <p class="muted">Hiện chưa có sản phẩm nào đang mở bán.</p>
+            @else
+                <p class="muted">Danh sách các mặt hàng hiện có tại cửa hàng.</p>
+                <ul class="store-grid">
+                    @foreach ($products as $product)
+                        <li class="store-card">
+                            <span class="store-card-code">{{ $product->stock_code }}</span>
+                            <h3 class="store-card-name">{{ $product->name }}</h3>
+                            <p class="store-card-price">{{ $product->formattedUnitPrice() }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </section>
     </div>
 @endsection
