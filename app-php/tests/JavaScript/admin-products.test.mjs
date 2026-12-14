@@ -54,3 +54,39 @@ test('a search response cannot replace a status tab selected while its body is l
     assert.equal(location.search, '');
     assert.equal(panel.classList.has('is-loading'), false);
 });
+
+test('switching tabs locally when there are zero products keeps the unified empty heading', () => {
+    const source = readFileSync(new URL('../../public/admin-products.js', import.meta.url), 'utf8');
+    const handlers = {};
+    const location = new URL('https://shop.test/admin/products');
+    const activeTab = { dataset: { filterTab: 'active' }, href: location.href + '?status=active' };
+    const heading = { textContent: 'Chưa có sản phẩm nào' };
+    const serverEmpty = { querySelector: (selector) => (selector === '[data-empty-heading]' ? heading : null) };
+    const panel = {
+        dataset: { canFilterLocally: 'true', totalCount: '0' },
+        classList: new Set(),
+        addEventListener: (type, handler) => { handlers[type] = handler; },
+        contains: () => true,
+        querySelector: (selector) => (selector === '[data-server-empty]' ? serverEmpty : null),
+        querySelectorAll: () => [],
+        setAttribute() {},
+        removeAttribute() {},
+    };
+
+    runInNewContext(source, {
+        AbortController,
+        URL,
+        FormData: class { get() { return 'all'; } },
+        document: { querySelector: () => panel },
+        window: {
+            addEventListener() {},
+            location,
+            history: { pushState() {} },
+        },
+    });
+
+    handlers.click({ button: 0, target: { closest: () => activeTab }, preventDefault() {} });
+
+    assert.equal(heading.textContent, 'Chưa có sản phẩm nào');
+    assert.equal(panel.dataset.currentFilter, 'active');
+});

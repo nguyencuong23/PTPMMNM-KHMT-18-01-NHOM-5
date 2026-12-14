@@ -29,7 +29,7 @@ class ProductRequest extends FormRequest
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'unit_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'unit_price' => ['bail', 'required', 'numeric', 'regex:/\A-?\d+(?:\.\d+)?\z/', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
         ];
 
         if ($this->isMethod('POST')) {
@@ -61,6 +61,7 @@ class ProductRequest extends FormRequest
             'name.*' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
             'unit_price.required' => 'Nhập đơn giá sản phẩm.',
             'unit_price.numeric' => 'Đơn giá phải là số.',
+            'unit_price.regex' => 'Đơn giá phải là số.',
             'unit_price.decimal' => 'Đơn giá có tối đa 2 chữ số thập phân, dùng dấu chấm để ngăn phần thập phân.',
             'unit_price.gt' => 'Đơn giá phải lớn hơn 0.',
             'unit_price.max' => 'Đơn giá không được vượt quá 9.999.999.999,99.',
