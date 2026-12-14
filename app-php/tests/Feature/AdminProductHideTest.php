@@ -173,4 +173,79 @@ class AdminProductHideTest extends TestCase
             ->assertRedirect(route('admin.products.index'))
             ->assertSessionHas('status', 'Sản phẩm đã ở trạng thái Đang bán.');
     }
+
+    public function test_hiding_last_product_on_page_two_redirects_to_page_one_keeping_filter_and_toast(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $oldest = Product::factory()->create([
+            'stock_code' => 'LAST-P2',
+            'name' => 'Món cuối trang hai',
+            'is_active' => true,
+        ]);
+        Product::factory()->count(25)->create(['is_active' => true]);
+
+        $pageTwoUrl = route('admin.products.index', ['status' => 'active', 'page' => 2]);
+        $pageOneUrl = route('admin.products.index', ['status' => 'active']);
+
+        $this->actingAs($owner)
+            ->get($pageTwoUrl)
+            ->assertOk()
+            ->assertSee('LAST-P2');
+
+        $this->actingAs($owner)
+            ->patch(route('admin.products.hide', $oldest), [
+                'status' => 'active',
+                'page' => '2',
+            ])
+            ->assertRedirect($pageTwoUrl)
+            ->assertSessionHas('status', 'Đã ẩn sản phẩm "Món cuối trang hai".');
+
+        // Re-visiting page 2 now exceeds lastPage (1) and redirects cleanly to page 1 keeping the toast
+        $this->actingAs($owner)
+            ->get($pageTwoUrl)
+            ->assertRedirect($pageOneUrl);
+
+        $this->actingAs($owner)
+            ->get($pageOneUrl)
+            ->assertOk()
+            ->assertSee('Đã ẩn sản phẩm &quot;Món cuối trang hai&quot;.', false)
+            ->assertSee('data-products-table', false)
+            ->assertDontSee('data-server-empty', false)
+            ->assertDontSee('Không có sản phẩm phù hợp')
+            ->assertDontSee('LAST-P2');
+    }
+
+    public function test_hiding_one_of_multiple_products_on_page_two_stays_on_page_two(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $firstOnPageTwo = Product::factory()->create([
+            'stock_code' => 'STAY-P2',
+            'name' => 'Món ở lại trang hai',
+            'is_active' => true,
+        ]);
+        $secondOnPageTwo = Product::factory()->create([
+            'stock_code' => 'HIDE-P2',
+            'name' => 'Món bị ẩn trang hai',
+            'is_active' => true,
+        ]);
+        Product::factory()->count(25)->create(['is_active' => true]);
+
+        $pageTwoUrl = route('admin.products.index', ['status' => 'active', 'page' => 2]);
+
+        $this->actingAs($owner)
+            ->patch(route('admin.products.hide', $secondOnPageTwo), [
+                'status' => 'active',
+                'page' => '2',
+            ])
+            ->assertRedirect($pageTwoUrl)
+            ->assertSessionHas('status', 'Đã ẩn sản phẩm "Món bị ẩn trang hai".');
+
+        $this->actingAs($owner)
+            ->get($pageTwoUrl)
+            ->assertOk()
+            ->assertSee('Đã ẩn sản phẩm &quot;Món bị ẩn trang hai&quot;.', false)
+            ->assertSee('STAY-P2')
+            ->assertDontSee('HIDE-P2')
+            ->assertSee('Trang 2 / 2');
+    }
 }

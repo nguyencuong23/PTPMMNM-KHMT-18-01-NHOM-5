@@ -3,7 +3,7 @@
 <div class="wrap wrap-admin admin">
     <div class="admin-shell">
         <aside class="admin-sidebar" aria-label="Điều hướng khu vực quản trị">
-            <p class="sidebar-label">Khu vực quản trị</p>
+            <p class="sidebar-label">Quản trị</p>
             <nav class="sidebar-nav">
                 <a class="sidebar-link" href="{{ route('admin') }}" @if (request()->routeIs('admin')) aria-current="page" @endif>
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -35,7 +35,6 @@
                         <path d="M8 15h5"/>
                     </svg>
                     <span>Hóa đơn</span>
-                    <span class="sidebar-tag">Sắp mở</span>
                 </span>
 
                 <span class="sidebar-link sidebar-link-disabled" aria-disabled="true">
@@ -43,7 +42,6 @@
                         <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
                     </svg>
                     <span>Gợi ý mua cùng</span>
-                    <span class="sidebar-tag">Sắp mở</span>
                 </span>
             </nav>
 

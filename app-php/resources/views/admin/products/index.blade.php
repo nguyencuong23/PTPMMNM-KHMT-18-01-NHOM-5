@@ -8,16 +8,28 @@
 
 @section('content')
     @php
-        $canFilterLocally = ($statusFilter === 'all' && ! $products->hasPages()) || $counts['all'] === 0;
+        $search = $search ?? '';
+        $groupFilter = $groupFilter ?? '';
+        $groups = $groups ?? [];
+        $storeTotal = $storeTotal ?? $counts['all'];
+        $hasActiveFilters = $search !== '' || $groupFilter !== '';
+        $canFilterLocally = ($statusFilter === 'all' && ! $products->hasPages() && ! $hasActiveFilters)
+            || ($counts['all'] === 0 && ! $hasActiveFilters);
+        $filterQuery = array_filter([
+            'group' => $groupFilter !== '' ? $groupFilter : null,
+            'q' => $search !== '' ? $search : null,
+        ], fn ($value): bool => $value !== null);
+        $listState = array_filter([
+            'status' => $statusFilter !== 'all' ? $statusFilter : null,
+            'group' => $groupFilter !== '' ? $groupFilter : null,
+            'q' => $search !== '' ? $search : null,
+            'page' => $products->currentPage() > 1 ? $products->currentPage() : null,
+        ], fn ($value): bool => $value !== null);
     @endphp
 
-    <x-admin-shell :product-count="$counts['all']">
+    <x-admin-shell :product-count="$storeTotal">
         <div class="admin-header">
-            <div>
-                <p class="admin-eyebrow">Quản lý gian hàng</p>
-                <h1>Sản phẩm</h1>
-                <p class="muted">Quản lý mã hàng, tên, đơn giá và trạng thái bán trong cửa hàng.</p>
-            </div>
+            <h1>Sản phẩm</h1>
             <a class="button" href="{{ route('admin.products.create') }}">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14"/>
@@ -39,7 +51,7 @@
                 <nav class="filter-tabs" aria-label="Lọc theo trạng thái bán">
                     <a
                         class="filter-tab"
-                        href="{{ route('admin.products.index') }}"
+                        href="{{ route('admin.products.index', $filterQuery) }}"
                         data-filter-tab="all"
                         @if ($statusFilter === 'all') aria-current="page" @endif
                     >
@@ -48,7 +60,7 @@
                     </a>
                     <a
                         class="filter-tab"
-                        href="{{ route('admin.products.index', ['status' => 'active']) }}"
+                        href="{{ route('admin.products.index', array_merge($filterQuery, ['status' => 'active'])) }}"
                         data-filter-tab="active"
                         @if ($statusFilter === 'active') aria-current="page" @endif
                     >
@@ -57,7 +69,7 @@
                     </a>
                     <a
                         class="filter-tab"
-                        href="{{ route('admin.products.index', ['status' => 'hidden']) }}"
+                        href="{{ route('admin.products.index', array_merge($filterQuery, ['status' => 'hidden'])) }}"
                         data-filter-tab="hidden"
                         @if ($statusFilter === 'hidden') aria-current="page" @endif
                     >
@@ -65,18 +77,83 @@
                         <span class="filter-count">{{ $counts['hidden'] }}</span>
                     </a>
                 </nav>
+
+                <form class="admin-filters" method="GET" action="{{ route('admin.products.index') }}" role="search" data-search-form>
+                    @if ($statusFilter !== 'all')
+                        <input type="hidden" name="status" value="{{ $statusFilter }}" data-search-status>
+                    @endif
+
+                    @if (! empty($groups))
+                        <div class="filter-select-wrap">
+                            <label class="sr-only" for="product-group">Lọc theo gian hàng</label>
+                            <svg class="filter-select-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 6h18"/>
+                                <path d="M7 12h10"/>
+                                <path d="M10 18h4"/>
+                            </svg>
+                            <select id="product-group" name="group" class="filter-select" data-group-filter aria-label="Lọc theo gian hàng">
+                                <option value="">Tất cả gian hàng</option>
+                                @foreach ($groups as $groupCode => $groupCount)
+                                    <option value="{{ $groupCode }}" @selected($groupFilter === $groupCode)>
+                                        Gian hàng {{ $groupCode }} ({{ $groupCount }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+
+                    <div class="search-group">
+                        <label class="sr-only" for="product-search">Tìm mã hàng hoặc tên sản phẩm</label>
+                        <svg class="search-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input
+                            id="product-search"
+                            name="q"
+                            type="search"
+                            value="{{ $search }}"
+                            placeholder="Tìm mã hàng hoặc tên..."
+                            autocomplete="off"
+                        >
+                        <button class="search-submit" type="submit">Tìm</button>
+                    </div>
+
+                    @if ($hasActiveFilters)
+                        <a
+                            class="button button-outline button-sm filter-clear"
+                            href="{{ route('admin.products.index', $statusFilter !== 'all' ? ['status' => $statusFilter] : []) }}"
+                            data-clear-filters
+                        >Xóa lọc</a>
+                    @endif
+                </form>
             </div>
 
             @if ($products->isEmpty())
                 <div class="empty-state" data-server-empty>
-                    @if ($counts['all'] === 0)
+                    @if ($storeTotal === 0)
                         <h2 data-empty-heading>Chưa có sản phẩm nào</h2>
-                        <p class="muted" data-empty-description>Thêm sản phẩm đầu tiên để hiển thị và quản lý trên gian hàng.</p>
                         <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
+                    @elseif ($hasActiveFilters)
+                        <h2 data-empty-heading>Không tìm thấy sản phẩm phù hợp</h2>
+                        <p class="muted" data-empty-description>
+                            @if ($search !== '' && $groupFilter !== '')
+                                Không có sản phẩm nào khớp với "{{ $search }}" trong gian hàng {{ $groupFilter }}.
+                            @elseif ($search !== '')
+                                Không có sản phẩm nào khớp với "{{ $search }}".
+                            @elseif ($statusFilter === 'active')
+                                Chưa có sản phẩm nào đang bán trong gian hàng {{ $groupFilter }}.
+                            @elseif ($statusFilter === 'hidden')
+                                Chưa có sản phẩm nào đã ẩn trong gian hàng {{ $groupFilter }}.
+                            @else
+                                Chưa có sản phẩm nào trong gian hàng {{ $groupFilter }}.
+                            @endif
+                        </p>
+                        <a class="button button-outline" href="{{ route('admin.products.index') }}" data-clear-filters>Xem tất cả</a>
                     @else
                         <h2 data-empty-heading>Không có sản phẩm phù hợp</h2>
                         <p class="muted" data-empty-description>Chưa có sản phẩm nào ở trạng thái {{ $statusFilter === 'active' ? 'Đang bán' : 'Đã ẩn' }}.</p>
-                        <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả sản phẩm</a>
+                        <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả</a>
                     @endif
                 </div>
             @else
@@ -118,34 +195,44 @@
                                         <div class="row-actions">
                                             <a
                                                 class="button button-outline button-sm"
-                                                href="{{ route('admin.products.edit', $product) }}"
+                                                href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
+                                                data-edit-link
+                                                data-base-href="{{ route('admin.products.edit', $product) }}"
                                                 aria-label="Sửa {{ $product->name }}"
                                             >Sửa</a>
                                             @if ($product->is_active)
-                                                <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}" data-status-form>
                                                     @csrf
                                                     @method('PATCH')
+                                                    <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
+                                                    @if ($groupFilter !== '')
+                                                        <input type="hidden" name="group" value="{{ $groupFilter }}">
+                                                    @endif
+                                                    @if ($search !== '')
+                                                        <input type="hidden" name="q" value="{{ $search }}">
+                                                    @endif
+                                                    @if ($products->currentPage() > 1)
+                                                        <input type="hidden" name="page" value="{{ $products->currentPage() }}">
+                                                    @endif
                                                     <button class="button button-outline button-sm" type="submit" aria-label="Ẩn {{ $product->name }}">Ẩn</button>
                                                 </form>
                                             @else
-                                                <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}" data-status-form>
                                                     @csrf
                                                     @method('PATCH')
+                                                    <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
+                                                    @if ($groupFilter !== '')
+                                                        <input type="hidden" name="group" value="{{ $groupFilter }}">
+                                                    @endif
+                                                    @if ($search !== '')
+                                                        <input type="hidden" name="q" value="{{ $search }}">
+                                                    @endif
+                                                    @if ($products->currentPage() > 1)
+                                                        <input type="hidden" name="page" value="{{ $products->currentPage() }}">
+                                                    @endif
                                                     <button class="button button-outline button-sm" type="submit" aria-label="Bỏ ẩn {{ $product->name }}">Bỏ ẩn</button>
                                                 </form>
                                             @endif
-                                            <form class="inline-action" method="POST" action="{{ route('admin.products.destroy', $product) }}" data-delete-form>
-                                                @csrf
-                                                @method('DELETE')
-                                                <button
-                                                    class="button button-outline button-sm button-danger-outline"
-                                                    type="submit"
-                                                    aria-label="Xóa {{ $product->name }}"
-                                                    data-delete-trigger
-                                                    data-product-name="{{ $product->name }}"
-                                                    data-product-code="{{ $product->stock_code }}"
-                                                >Xóa</button>
-                                            </form>
                                         </div>
                                     </td>
                                 </tr>
@@ -154,11 +241,13 @@
                     </table>
                 </div>
 
-                <div class="empty-state" data-filter-empty hidden>
-                    <h2>Không có sản phẩm phù hợp</h2>
-                    <p class="muted" data-filter-empty-message>Chưa có sản phẩm nào ở trạng thái này.</p>
-                    <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả sản phẩm</a>
-                </div>
+                @if ($canFilterLocally)
+                    <div class="empty-state" data-filter-empty hidden>
+                        <h2>Không có sản phẩm phù hợp</h2>
+                        <p class="muted" data-filter-empty-message>Chưa có sản phẩm nào ở trạng thái này.</p>
+                        <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả</a>
+                    </div>
+                @endif
 
                 @if ($products->hasPages())
                     <nav class="table-pagination" aria-label="Phân trang sản phẩm">
@@ -184,41 +273,5 @@
                 @endif
             @endif
         </section>
-
-        <div class="drawer-backdrop" data-delete-modal hidden>
-            <div class="drawer-scrim" data-delete-cancel></div>
-            <div
-                class="drawer-panel confirm-panel"
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="delete-modal-title"
-                aria-describedby="delete-modal-message"
-            >
-                <div class="drawer-head">
-                    <div>
-                        <p class="drawer-eyebrow drawer-eyebrow-danger">Xác nhận xóa</p>
-                        <h2 id="delete-modal-title">Xóa sản phẩm này?</h2>
-                    </div>
-                    <button class="drawer-close" type="button" aria-label="Đóng hộp thoại" data-delete-cancel>
-                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M18 6 6 18"/>
-                            <path d="m6 6 12 12"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="drawer-body">
-                    <p id="delete-modal-message" class="confirm-message" data-delete-message>
-                        Bạn có chắc muốn xóa vĩnh viễn sản phẩm này? Thao tác không thể hoàn tác.
-                    </p>
-                    <p class="muted confirm-hint">
-                        Nếu chỉ muốn ngừng bán nhưng vẫn giữ lại lịch sử hóa đơn cũ, hãy dùng nút <strong>Ẩn</strong> thay vì xóa.
-                    </p>
-                    <div class="form-actions">
-                        <button class="button button-danger" type="button" data-delete-confirm>Xóa sản phẩm</button>
-                        <button class="button button-outline" type="button" data-delete-cancel>Hủy</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     </x-admin-shell>
 @endsection
