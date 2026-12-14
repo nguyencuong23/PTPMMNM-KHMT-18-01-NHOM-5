@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Invoice;
 use App\Models\Product;
 use Illuminate\View\View;
 
@@ -30,6 +31,7 @@ class DashboardController extends Controller
                 'active' => $activeCount,
                 'hidden' => $hiddenCount,
             ],
+            'invoiceCount' => Invoice::count(),
             'recentProducts' => $recentProducts,
         ]);
     }

@@ -156,9 +156,9 @@ class AdminProductListTest extends TestCase
         $decimal = Product::factory()->create(['unit_price' => '2.55', 'is_active' => true]);
         $max = Product::factory()->hidden()->create(['unit_price' => '9999999999.99']);
 
-        $this->assertSame('20.000', $whole->formattedUnitPrice());
-        $this->assertSame('2,55', $decimal->formattedUnitPrice());
-        $this->assertSame('9.999.999.999,99', $max->formattedUnitPrice());
+        $this->assertSame('20.000 VNĐ', $whole->formattedUnitPrice());
+        $this->assertSame('2,55 VNĐ', $decimal->formattedUnitPrice());
+        $this->assertSame('9.999.999.999,99 VNĐ', $max->formattedUnitPrice());
         $this->assertSame(2, Product::active()->count());
         $this->assertSame(3, Product::count());
     }
@@ -266,7 +266,8 @@ class AdminProductListTest extends TestCase
         $this->actingAs($owner)
             ->get(route('admin.products.index', ['status' => 'active', 'page' => 2]))
             ->assertOk()
-            ->assertSee('Trang 2 / 2')
+            ->assertSee('Hiển thị 26–26 / 26 sản phẩm')
+            ->assertSee('aria-current="page">2<', false)
             ->assertSee('Trang trước');
 
         $this->actingAs($owner)

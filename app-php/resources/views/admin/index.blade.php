@@ -3,7 +3,7 @@
 @section('title', 'Quản trị cửa hàng')
 
 @section('content')
-    <x-admin-shell :product-count="$counts['all']">
+    <x-admin-shell :product-count="$counts['all']" :invoice-count="$invoiceCount ?? null">
         <div class="admin-header">
             <div>
                 <h1>Quản trị cửa hàng</h1>
@@ -131,12 +131,15 @@
                         </svg>
                     </a>
 
-                    <div class="module-item module-item-upcoming" aria-disabled="true">
+                    <a class="module-item module-item-interactive" href="{{ route('admin.invoices.index') }}">
                         <div class="module-body">
                             <strong>Hóa đơn</strong>
-                            <p class="muted">Đơn hàng và lịch sử bán</p>
+                            <p class="muted">Nhập tệp bán và lịch sử bán</p>
                         </div>
-                    </div>
+                        <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </a>
 
                     <div class="module-item module-item-upcoming" aria-disabled="true">
                         <div class="module-body">
