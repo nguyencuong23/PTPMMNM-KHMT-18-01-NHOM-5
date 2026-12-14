@@ -7,6 +7,29 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Đăng ký khách hàng
+
+Khách tạo tài khoản tại `/register`. Form báo lỗi ngay dưới ô email nếu địa chỉ đã được sử dụng.
+
+## Cấu hình production
+
+```dotenv
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://shop.example.com
+SESSION_DRIVER=database
+SESSION_SECURE_COOKIE=true
+SESSION_HTTP_ONLY=true
+SESSION_SAME_SITE=lax
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+```
+
+- Dùng HTTPS tại máy chủ hoặc reverse proxy. Chuyển các lượt mở trang HTTP sang HTTPS và chỉ trỏ web root vào thư mục `public`.
+- Mọi instance dùng chung kho session và cache.
+- Thiết lập reverse proxy và công cụ giám sát để bỏ nội dung form xác thực và cookie khỏi log.
+- Sau khi cấu hình môi trường, chạy `php artisan config:cache`. Trên staging, kiểm tra cookie có `Secure` và `HttpOnly`, và form bị từ chối khi thiếu CSRF.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

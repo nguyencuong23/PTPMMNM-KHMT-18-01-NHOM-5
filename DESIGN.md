@@ -46,6 +46,8 @@ Giao diện bán đồ thiết yếu hằng ngày dùng nền kem, xanh lá đ�
 
 ## Áp dụng trong Laravel Blade
 
+Bản demo dùng tên hiển thị “Tiệm Thiết Yếu”. Ảnh mở đầu được tạo bằng ImageGen cho bản demo và lưu tại `app-php/public/images/essentials.jpg`.
+
 Đặt token chung trong stylesheet. Khi mẫu lặp lại giữa các trang, tách thẻ sản phẩm, nút và thông báo thành component Blade. Dùng ảnh WebP hoặc AVIF nếu có, khai báo kích thước ảnh và tải chậm ảnh dưới màn hình đầu. Trang HTML độc lập dùng lại cùng bố cục của khối gợi ý và hiển thị số hóa đơn theo dữ liệu API.
 
 Khi triển khai, kiểm tra ở 375 px và 1440 px, thêm một lượt ở 768 px để kiểm tra lúc bố cục đổi cột. Dùng bàn phím để duyệt danh mục, đăng nhập, đổi số lượng và thêm món gợi ý. Kiểm tra ca demo bàn chải → kem đánh răng → thêm vào giỏ, rồi đối chiếu số 6 hóa đơn ở màn hình quản trị và trang HTML độc lập.
