@@ -14,6 +14,7 @@
             <a class="brand" href="{{ route('home') }}">Tiệm Thiết Yếu<span aria-hidden="true">.</span></a>
             <nav class="nav" aria-label="Điều hướng chính">
                 <a href="{{ route('home') }}#san-pham">Sản phẩm</a>
+                <a href="{{ route('cart') }}">Giỏ hàng ({{ array_sum(session('cart', [])) }})</a>
                 @auth
                     @if (auth()->user()->is_owner)
                         <a href="{{ route('admin') }}" @if(request()->routeIs('admin')) aria-current="page" @endif>Quản trị</a>

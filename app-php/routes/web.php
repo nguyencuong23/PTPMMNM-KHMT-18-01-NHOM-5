@@ -33,3 +33,6 @@ Route::post('/logout', [SessionController::class, 'destroy'])
     ->middleware('auth')->name('logout');
 
 Route::view('/admin', 'admin.index')->middleware(['auth', 'owner'])->name('admin');
+
+Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
+Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');

@@ -21,6 +21,32 @@ class ShopController extends Controller
         }
         $request->session()->increment($key);
 
-        return back()->with('status', 'Đã thêm sản phẩm vào giỏ.');
+        return redirect()->route('cart')->with('status', 'Đã thêm sản phẩm vào giỏ.');
+    }
+
+    public function cart(Request $request)
+    {
+        return view('cart', \App\Cart::price($request->session()->get('cart', [])));
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $action = $request->validate(['action' => 'required|in:plus,minus,remove'])['action'];
+        $key = "cart.$id";
+        $quantity = $request->session()->get($key);
+        abort_if(!$quantity, 404);
+        if ($action === 'remove' || ($action === 'minus' && $quantity === 1)) {
+            $request->session()->forget($key);
+        } elseif ($action === 'minus') {
+            $request->session()->decrement($key);
+        } else {
+            Product::active()->findOrFail($id);
+            if ($quantity >= 999) {
+                return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
+            }
+            $request->session()->increment($key);
+        }
+
+        return redirect()->route('cart');
     }
 }
