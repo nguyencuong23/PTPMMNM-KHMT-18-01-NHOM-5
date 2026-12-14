@@ -1,10 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
-use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -35,12 +34,12 @@ Route::middleware(['auth', 'owner'])->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update'])->name('products.update');
-        Route::patch('/products/{product}/hide', [AdminProductController::class, 'hide'])->name('products.hide');
-        Route::patch('/products/{product}/unhide', [AdminProductController::class, 'unhide'])->name('products.unhide');
+        Route::patch('/products/{product}/hide', [ProductController::class, 'hide'])->name('products.hide');
+        Route::patch('/products/{product}/unhide', [ProductController::class, 'unhide'])->name('products.unhide');
     });
 });

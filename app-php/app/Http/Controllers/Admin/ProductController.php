@@ -3,10 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductRequest;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -30,30 +37,6 @@ class ProductController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::query();
-        $this->applySearch($query, $search);
-
-        if ($statusFilter === 'active') {
-            $query->where('is_active', true);
-        } elseif ($statusFilter === 'hidden') {
-            $query->where('is_active', false);
-        }
-
-        $products = $query
-            ->orderByDesc('is_active')
-            ->orderByDesc('id')
-            ->paginate(25)
-            ->withQueryString();
-
-        if ($requestedPage > $products->lastPage()) {
-            $request->session()->reflash();
-
-            return redirect()->route(
-                'admin.products.index',
-                $this->buildListParams($statusFilter, $search, $products->lastPage())
-            );
-        }
-
         $summaryQuery = Product::query();
         $this->applySearch($summaryQuery, $search);
 
@@ -64,6 +47,49 @@ class ProductController extends Controller
         $totalCount = (int) ($summary->total ?? 0);
         $activeCount = (int) ($summary->active ?? 0);
         $hiddenCount = $totalCount - $activeCount;
+        $filteredTotal = match ($statusFilter) {
+            'active' => $activeCount,
+            'hidden' => $hiddenCount,
+            default => $totalCount,
+        };
+
+        $perPage = 25;
+        $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
+
+        if ($requestedPage > $lastPage) {
+            $request->session()->reflash();
+
+            return redirect()->route(
+                'admin.products.index',
+                $this->buildListParams($statusFilter, $search, $lastPage)
+            );
+        }
+
+        $query = Product::query();
+        $this->applySearch($query, $search);
+
+        if ($statusFilter === 'active') {
+            $query->where('is_active', true);
+        } elseif ($statusFilter === 'hidden') {
+            $query->where('is_active', false);
+        }
+
+        $items = $filteredTotal > 0
+            ? $query
+                ->orderByDesc('is_active')
+                ->orderByDesc('id')
+                ->forPage($requestedPage, $perPage)
+                ->get()
+            : new Collection;
+
+        $products = (new LengthAwarePaginator(
+            $items,
+            $filteredTotal,
+            $perPage,
+            $requestedPage,
+            ['path' => Paginator::resolveCurrentPath()]
+        ))->withQueryString();
+
         $storeTotal = $search === '' ? $totalCount : Product::count();
 
         return view('admin.products.index', [
@@ -79,9 +105,94 @@ class ProductController extends Controller
         ]);
     }
 
+    public function create(Request $request): View
+    {
+        return view('admin.products.form', [
+            'replayProductForm' => $this->replaysForm($request, 'create'),
+        ]);
+    }
+
+    public function store(ProductRequest $request): RedirectResponse
+    {
+        $product = new Product($request->safe()->only(['stock_code', 'name', 'unit_price']));
+        $product->is_active = true;
+
+        try {
+            $product->save();
+        } catch (UniqueConstraintViolationException $exception) {
+            $request->flashFormContext();
+
+            if (Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
+                throw ValidationException::withMessages([
+                    'stock_code' => 'Mã hàng đã được sử dụng.',
+                ]);
+            }
+
+            report($exception);
+
+            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+        } catch (QueryException $exception) {
+            $request->flashFormContext();
+            report($exception);
+
+            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+        }
+
+        return redirect()
+            ->route('admin.products.index')
+            ->with('status', 'Đã thêm sản phẩm thành công.');
+    }
+
+    public function edit(Request $request, Product $product): View
+    {
+        $replayProductForm = $this->replaysForm($request, $product->getKey());
+
+        return view('admin.products.form', [
+            'product' => $product,
+            'replayProductForm' => $replayProductForm,
+            'returnParams' => $replayProductForm
+                ? $this->extractListParams(
+                    $request->old('return_status'),
+                    $request->old('return_q'),
+                    $request->old('return_page'),
+                )
+                : $this->extractListParams(
+                    $request->query('status'),
+                    $request->query('q'),
+                    $request->query('page'),
+                ),
+        ]);
+    }
+
+    public function update(ProductRequest $request, Product $product): RedirectResponse
+    {
+        try {
+            $product->update($request->safe()->only(['name', 'unit_price']));
+        } catch (QueryException $exception) {
+            $request->flashFormContext();
+            report($exception);
+
+            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+        }
+
+        $returnParams = $this->extractListParams(
+            $request->input('return_status'),
+            $request->input('return_q'),
+            $request->input('return_page'),
+        );
+
+        return redirect()
+            ->route('admin.products.index', $returnParams)
+            ->with('status', 'Đã cập nhật sản phẩm thành công.');
+    }
+
     public function hide(Request $request, Product $product): RedirectResponse
     {
-        $returnParams = $this->extractReturnParams($request);
+        $returnParams = $this->extractListParams(
+            $request->input('status'),
+            $request->input('q'),
+            $request->input('page'),
+        );
 
         if (! $product->is_active) {
             return redirect()
@@ -104,7 +215,11 @@ class ProductController extends Controller
 
     public function unhide(Request $request, Product $product): RedirectResponse
     {
-        $returnParams = $this->extractReturnParams($request);
+        $returnParams = $this->extractListParams(
+            $request->input('status'),
+            $request->input('q'),
+            $request->input('page'),
+        );
 
         if ($product->is_active) {
             return redirect()
@@ -123,6 +238,18 @@ class ProductController extends Controller
         return redirect()
             ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã bỏ ẩn sản phẩm "'.$product->name.'".');
+    }
+
+    private function replaysForm(Request $request, int|string $formContext): bool
+    {
+        $session = $request->session();
+        $previousForm = $session->get(ProductRequest::FORM_CONTEXT);
+
+        if ($previousForm !== null && $previousForm !== $formContext) {
+            $session->keep([ProductRequest::FORM_CONTEXT, '_old_input', 'errors', 'error']);
+        }
+
+        return $previousForm === $formContext;
     }
 
     /**
@@ -177,14 +304,14 @@ class ProductController extends Controller
     /**
      * @return array<string, int|string>
      */
-    private function extractReturnParams(Request $request): array
+    private function extractListParams(mixed $status, mixed $search, mixed $page): array
     {
-        $status = $this->normalizeStatus($request->input('status'));
-        $search = $this->normalizeSearch($request->input('q'));
-        $rawPage = $request->input('page');
-        $parsedPage = is_scalar($rawPage) ? filter_var($rawPage, FILTER_VALIDATE_INT) : false;
-        $page = $parsedPage !== false && $parsedPage > 1 ? $parsedPage : 1;
+        $parsedPage = is_scalar($page) ? filter_var($page, FILTER_VALIDATE_INT) : false;
 
-        return $this->buildListParams($status, $search, $page);
+        return $this->buildListParams(
+            $this->normalizeStatus($status),
+            $this->normalizeSearch($search),
+            $parsedPage !== false && $parsedPage > 1 ? $parsedPage : 1,
+        );
     }
 }

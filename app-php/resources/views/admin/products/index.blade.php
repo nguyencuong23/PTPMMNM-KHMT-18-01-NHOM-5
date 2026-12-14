@@ -113,11 +113,11 @@
                         <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                     @elseif ($hasActiveFilters)
                         <h2 data-empty-heading>Không tìm thấy sản phẩm phù hợp</h2>
-                        <p class="muted" data-empty-description>Không có sản phẩm nào khớp với "{{ $search }}".</p>
+                        <p class="muted">Không có sản phẩm nào khớp với "{{ $search }}".</p>
                         <a class="button button-outline" href="{{ route('admin.products.index') }}" data-clear-filters>Xem tất cả</a>
                     @else
                         <h2 data-empty-heading>Không có sản phẩm phù hợp</h2>
-                        <p class="muted" data-empty-description>Chưa có sản phẩm nào ở trạng thái {{ $statusFilter === 'active' ? 'Đang bán' : 'Đã ẩn' }}.</p>
+                        <p class="muted">Chưa có sản phẩm nào ở trạng thái {{ $statusFilter === 'active' ? 'Đang bán' : 'Đã ẩn' }}.</p>
                         <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả</a>
                     @endif
                 </div>
@@ -145,7 +145,7 @@
                                     <td class="col-name">
                                         <strong>{{ $product->name }}</strong>
                                     </td>
-                                    <td class="col-num" data-unit-price="{{ $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
+                                    <td class="col-num">{{ $product->formattedUnitPrice() }}</td>
                                     <td class="col-status">
                                         <span @class([
                                             'status-badge',
@@ -166,7 +166,7 @@
                                                 aria-label="Sửa {{ $product->name }}"
                                             >Sửa</a>
                                             @if ($product->is_active)
-                                                <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}" data-status-form>
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
@@ -179,7 +179,7 @@
                                                     <button class="button button-outline button-sm" type="submit" aria-label="Ẩn {{ $product->name }}">Ẩn</button>
                                                 </form>
                                             @else
-                                                <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}" data-status-form>
+                                                <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
