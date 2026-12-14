@@ -1,0 +1,22 @@
+PHẦN 4. GỢI Ý NGAY TRONG GIỎ HÀNG
+
+1. Làm chức năng trả gợi ý bên Python
+Dùng hóa đơn cũ từ phần 2 để tìm các cặp mặt hàng từng xuất hiện cùng nhau.
+Python nhận mã các món trong giỏ và trả về mã các món gợi ý.
+
+2. Nối giỏ hàng Laravel với Python
+Khi khách thêm, bớt hoặc đổi số lượng, Laravel gửi các mã hàng hiện có trong giỏ sang Python.
+Laravel đối chiếu kết quả với bảng products. Chỉ giữ tối đa 3 món đang bán, chưa có trong giỏ.
+
+3. Làm khối Thường mua cùng trên trang giỏ hàng
+Hiển thị tên, đơn giá và nút Thêm vào giỏ cho từng món gợi ý.
+Bấm Thêm vào giỏ thì cập nhật giỏ, tổng tiền và danh sách gợi ý ngay.
+
+4. Hiển thị trạng thái khi chưa có gợi ý
+Khi giỏ rỗng hoặc các mã trong giỏ chưa có lịch sử mua cùng, hiện Chưa có gợi ý.
+Nếu Python lỗi hoặc quá thời gian chờ, báo tạm thời chưa lấy được gợi ý và cho thử lại. Khách vẫn thao tác được với giỏ.
+
+CA CHẠY THỬ
+Dùng bộ 10 hóa đơn mẫu. Thêm bàn chải vào giỏ và kiểm tra có gợi ý kem đánh răng.
+Bấm Thêm vào giỏ ngay tại gợi ý. Kiểm tra tổng tiền cập nhật và kem đánh răng biến khỏi khối gợi ý.
+Thử thêm với giỏ rỗng, giỏ chỉ có một mã mới và trường hợp kem đánh răng đã bị ẩn.

@@ -1,0 +1,25 @@
+PHẦN 3. MUA HÀNG VÀ LẬP ĐƠN THỬ
+
+1. Nối danh sách sản phẩm với trang chi tiết
+Dùng lại danh sách sản phẩm đang bán trên trang chủ ở phần 1.
+Khách bấm vào một sản phẩm để xem tên, đơn giá và bấm Thêm vào giỏ.
+
+2. Làm trang giỏ hàng
+Hiển thị tên, đơn giá, số lượng, thành tiền từng món và tổng tiền của giỏ.
+Khách có thể tăng, giảm số lượng hoặc bỏ món khỏi giỏ. Có thể lưu giỏ bằng session Laravel.
+Mỗi lần giỏ thay đổi, Laravel lấy giá hiện hành từ bảng products để tính lại tổng tiền.
+
+3. Lưu đơn mô phỏng khi khách xác nhận
+Tạo bảng orders để lưu mã đơn, tổng tiền và thời điểm lập đơn.
+Tạo bảng order_items để lưu mặt hàng, số lượng và đơn giá tại thời điểm xác nhận.
+Khi khách bấm Xác nhận đơn, kiểm tra các món còn bán, tính lại tổng theo giá hiện hành và lưu đơn cùng các dòng hàng.
+Lưu thành công thì xóa giỏ và chuyển khách sang trang chi tiết đơn vừa tạo.
+
+4. Làm trang chi tiết đơn đã lưu
+Hiển thị mã đơn, các mặt hàng, số lượng, đơn giá lúc xác nhận và tổng tiền đã lưu.
+Khách có thể mở lại chi tiết theo mã đơn. Giá sản phẩm thay đổi sau đó vẫn giữ nguyên giá đã lưu trong đơn.
+
+CA CHẠY THỬ
+Mở chi tiết bàn chải, thêm vào giỏ rồi đổi số lượng từ 1 lên 2 và kiểm tra tổng tiền.
+Thêm kem đánh răng rồi bỏ món này khỏi giỏ. Kiểm tra tổng tiền cập nhật sau mỗi thao tác.
+Bấm Xác nhận đơn, nhận mã đơn và mở lại để kiểm tra đơn lưu đúng 2 bàn chải, đúng đơn giá và tổng tiền lúc xác nhận.

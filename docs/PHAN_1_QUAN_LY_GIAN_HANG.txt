@@ -1,0 +1,20 @@
+PHẦN 1. QUẢN LÝ GIAN HÀNG
+
+1. Tạo bảng sản phẩm
+Tạo bảng tên products để lưu mã hàng, tên, đơn giá và trạng thái bán.
+Mã hàng phải duy nhất. Sản phẩm mới mặc định ở trạng thái Đang bán.
+Tên các cột lần lượt là stock_code, name, unit_price và is_active.
+
+2. Làm trang danh sách sản phẩm trong khu vực quản trị
+Hiển thị mã hàng, tên, đơn giá và trạng thái bán của từng sản phẩm.
+Có nút Thêm sản phẩm và các nút Sửa, Ẩn ở từng dòng phù hợp.
+Chủ cửa hàng vẫn thấy sản phẩm đã ẩn trong danh sách này.
+
+3. Làm biểu mẫu thêm và sửa sản phẩm
+Dùng chung một biểu mẫu để nhập mã hàng, tên và đơn giá.
+Báo lỗi ngay dưới ô nhập nếu thiếu dữ liệu, trùng mã hoặc giá không hợp lệ.
+Lưu xong, quay về danh sách để xem kết quả.
+
+4. Nối thao tác ẩn với danh sách sản phẩm trên trang chủ
+Khi chủ cửa hàng bấm Ẩn, đổi trạng thái thành Đã ẩn và giữ lại sản phẩm trong cơ sở dữ liệu để hóa đơn cũ vẫn tra được.
+Trang chủ chỉ hiển thị sản phẩm đang bán. Khối gợi ý sau này cũng dùng điều kiện này.
