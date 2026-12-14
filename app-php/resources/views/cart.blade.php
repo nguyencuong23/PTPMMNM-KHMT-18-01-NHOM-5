@@ -28,5 +28,11 @@
     </ul>
     <h2>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
     @if ($items && !$available)<p>Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>@endif
+    @if ($available)
+        <form method="post" action="{{ route('checkout') }}">
+            @csrf
+            <button class="button">Xác nhận đơn</button>
+        </form>
+    @endif
 </section>
 @endsection

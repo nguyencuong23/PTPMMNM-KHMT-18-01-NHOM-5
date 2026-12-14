@@ -4,6 +4,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\OrderController;
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShopController;
@@ -36,3 +37,6 @@ Route::view('/admin', 'admin.index')->middleware(['auth', 'owner'])->name('admin
 
 Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
 Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
+
+Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
+Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
