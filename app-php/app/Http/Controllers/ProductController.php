@@ -30,7 +30,7 @@ class ProductController extends Controller
         } catch (UniqueConstraintViolationException $exception) {
             $request->flashFormContext();
 
-            if (Product::where('stock_code', $product->stock_code)->exists()) {
+            if (Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
                 throw ValidationException::withMessages([
                     'stock_code' => 'Mã hàng đã được sử dụng.',
                 ]);
