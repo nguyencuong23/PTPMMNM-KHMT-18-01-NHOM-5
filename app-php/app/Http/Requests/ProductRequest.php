@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Product;
+use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,7 +33,18 @@ class ProductRequest extends FormRequest
         ];
 
         if ($this->isMethod('POST')) {
-            $rules['stock_code'] = ['bail', 'required', 'string', 'max:32', 'alpha_dash:ascii', 'unique:products,stock_code'];
+            $rules['stock_code'] = [
+                'bail',
+                'required',
+                'string',
+                'max:32',
+                'alpha_dash:ascii',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && Product::query()->whereRaw('LOWER(stock_code) = ?', [strtolower($value)])->exists()) {
+                        $fail('Mã hàng đã được sử dụng.');
+                    }
+                },
+            ];
         }
 
         return $rules;
@@ -42,7 +55,9 @@ class ProductRequest extends FormRequest
         return [
             'stock_code.required' => 'Nhập mã hàng.',
             'stock_code.unique' => 'Mã hàng đã được sử dụng.',
-            'stock_code.*' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
+            'stock_code.string' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
+            'stock_code.max' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
+            'stock_code.alpha_dash' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'name.*' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
             'unit_price.required' => 'Nhập đơn giá sản phẩm.',
             'unit_price.numeric' => 'Đơn giá phải là số.',
