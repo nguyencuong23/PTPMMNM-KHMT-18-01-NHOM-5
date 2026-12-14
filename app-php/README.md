@@ -15,6 +15,26 @@ Khách tạo tài khoản tại `/register`. Form báo lỗi ngay dưới ô ema
 
 Link đặt lại mật khẩu được gửi qua email và dùng URL từ `APP_URL`. Để gửi email, cấu hình `MAIL_MAILER=smtp`, máy chủ SMTP và địa chỉ gửi trong `.env`. Khi chạy local, có thể dùng SMTP thử nghiệm để nhận thư nội bộ. Nếu đang dùng `MAIL_MAILER=log`, form báo tính năng chưa sẵn sàng để tránh ghi link đặt lại vào log.
 
+## Nhập sản phẩm Online Retail
+
+Trong thư mục `app-php`, chạy `composer install` nếu chưa cài các thư viện rồi chạy lệnh sau.
+
+```powershell
+php artisan products:import-online-retail
+```
+
+Lệnh sẽ hỏi username của chủ cửa hàng. Có thể truyền trực tiếp bằng `php artisan products:import-online-retail cuong`.
+
+Lệnh đọc `dataset/Online Retail.xlsx` và nhập vào danh mục chung của cơ sở dữ liệu đã cấu hình. Mỗi mã lấy tên và đơn giá GBP từ lần bán hợp lệ gần nhất. Sản phẩm mới ở trạng thái Đang bán.
+
+```powershell
+php artisan products:import-online-retail cuong --mode=append
+php artisan products:import-online-retail cuong --mode=overwrite
+```
+
+- `append` là chế độ mặc định, chỉ thêm mã mới.
+- `overwrite` thêm mã mới và cập nhật tên, đơn giá của mã trùng. Sản phẩm giữ trạng thái bán hiện tại và các mã ngoài Excel được giữ lại.
+
 ## Cấu hình production
 
 ```dotenv
