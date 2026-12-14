@@ -46,11 +46,11 @@ class Invoice extends Model
     public function formattedTotalAmount(): string
     {
         if (isset($this->total_amount)) {
-            return InvoiceItem::formatMoney((float) $this->total_amount);
+            return InvoiceItem::formatMoney((float) $this->total_amount).' GBP';
         }
 
         $total = $this->items->sum(fn (InvoiceItem $item): float => $item->lineTotal());
 
-        return InvoiceItem::formatMoney($total);
+        return InvoiceItem::formatMoney($total).' GBP';
     }
 }

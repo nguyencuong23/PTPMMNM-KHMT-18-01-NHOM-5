@@ -48,8 +48,8 @@
                                 <th scope="col">Mã hàng</th>
                                 <th scope="col">Mặt hàng</th>
                                 <th scope="col" class="col-num">Số lượng</th>
-                                <th scope="col" class="col-num">Đơn giá lúc bán</th>
-                                <th scope="col" class="col-num">Thành tiền</th>
+                                <th scope="col" class="col-num">Đơn giá lúc bán (GBP)</th>
+                                <th scope="col" class="col-num">Thành tiền (GBP)</th>
                             </tr>
                         </thead>
                         <tbody>

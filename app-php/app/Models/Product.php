@@ -51,7 +51,7 @@ class Product extends Model
 
     public function formattedUnitPrice(): string
     {
-        return InvoiceItem::formatMoney($this->unit_price);
+        return InvoiceItem::formatMoney($this->unit_price).' VNĐ';
     }
 
     public function statusLabel(): string

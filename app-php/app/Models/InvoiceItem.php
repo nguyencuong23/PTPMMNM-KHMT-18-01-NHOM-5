@@ -57,7 +57,7 @@ class InvoiceItem extends Model
 
     public function formattedUnitPrice(): string
     {
-        return self::formatMoney($this->unit_price);
+        return self::formatMoney($this->unit_price).' GBP';
     }
 
     public function lineTotal(): float
@@ -67,6 +67,6 @@ class InvoiceItem extends Model
 
     public function formattedLineTotal(): string
     {
-        return self::formatMoney($this->lineTotal());
+        return self::formatMoney($this->lineTotal()).' GBP';
     }
 }
