@@ -45,6 +45,16 @@ class OrderController extends Controller
         return redirect()->route('orders.show', $code);
     }
 
+    public function lookup(Request $request)
+    {
+        $code = $request->query('code');
+        if (!is_string($code) || !DB::table('orders')->where('code', strtoupper(trim($code)))->exists()) {
+            return redirect()->route('cart')->with('error', 'Không tìm thấy mã đơn hàng.');
+        }
+
+        return redirect()->route('orders.show', strtoupper(trim($code)));
+    }
+
     public function show(string $code)
     {
         $order = DB::table('orders')->where('code', $code)->firstOrFail();

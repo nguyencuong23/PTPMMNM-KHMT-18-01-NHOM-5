@@ -30,6 +30,6 @@ class Cart
 
     public static function display(string $amount): string
     {
-        return number_format((float) $amount, str_ends_with($amount, '.00') ? 0 : 2, ',', '.').' đ';
+        return number_format((float) $amount, floor((float) $amount) === (float) $amount ? 0 : 2, ',', '.').' đ';
     }
 }

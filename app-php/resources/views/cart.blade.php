@@ -34,5 +34,12 @@
             <button class="button">Xác nhận đơn</button>
         </form>
     @endif
+    <form action="{{ route('orders.lookup') }}" method="get" class="collection">
+        <div class="field">
+            <label for="code">Tra cứu đơn hàng</label>
+            <input id="code" name="code" placeholder="Nhập mã DH-…" maxlength="32" required>
+        </div>
+        <button class="button">Xem đơn hàng</button>
+    </form>
 </section>
 @endsection

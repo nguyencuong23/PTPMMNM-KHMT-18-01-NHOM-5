@@ -40,3 +40,4 @@ Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')
 
 Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
 Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
+Route::get('/orders', [OrderController::class, 'lookup'])->name('orders.lookup');
