@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class OwnerAuthenticationTest extends TestCase
@@ -21,7 +22,11 @@ class OwnerAuthenticationTest extends TestCase
     public function test_guests_are_sent_to_login(): void
     {
         $this->get('/admin')->assertRedirect(route('login'));
-        $this->get('/login')->assertOk()->assertSee('Đăng nhập');
+        $this->get('/login')->assertOk()->assertSee('Đăng nhập')->assertSee('novalidate');
+        $this->from('/login')->post('/login', [])->assertSessionHasErrors([
+            'login' => 'Nhập email hoặc username.',
+            'password' => 'Nhập mật khẩu.',
+        ]);
     }
 
     public function test_authenticated_non_owners_receive_forbidden(): void
@@ -47,7 +52,7 @@ class OwnerAuthenticationTest extends TestCase
         $this->post('/login', ['login' => 'Shop_Owner', 'password' => 'sample08'])
             ->assertRedirect(route('admin'));
         $this->assertAuthenticatedAs($owner);
-        $this->get('/admin')->assertOk()->assertSee($owner->name);
+        $this->get('/admin')->assertOk()->assertSee($owner->name)->assertSee('Bạn đã đăng nhập thành công.');
         $this->get('/logout')->assertMethodNotAllowed();
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
@@ -100,10 +105,32 @@ class OwnerAuthenticationTest extends TestCase
         ])->assertRedirect('/')->assertSessionMissing('url.intended');
 
         $this->assertAuthenticatedAs($customer);
+        $this->get('/')->assertOk()->assertSee('Đăng xuất')->assertDontSee('Quản trị')
+            ->assertSee('Bạn đã đăng nhập thành công.')
+            ->assertSee('<p class="nav-account">'.e($customer->name).'</p>', false);
         $this->get('/admin')->assertForbidden();
-        $this->get('/')->assertOk()->assertSee('Đăng xuất')->assertDontSee('Quản trị');
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_login_only_sets_remember_cookie_when_selected_and_logout_clears_it(): void
+    {
+        $user = User::factory()->create(['remember_token' => null]);
+        $cookie = Auth::guard()->getRecallerName();
+        $credentials = ['login' => $user->username, 'password' => 'password'];
+
+        $this->post('/login', $credentials)->assertRedirect(route('home'))->assertCookieMissing($cookie);
+        $this->assertNull($user->fresh()->remember_token);
+        $this->post('/logout');
+
+        $response = $this->post('/login', $credentials + ['remember' => '1'])
+            ->assertRedirect(route('home'))->assertCookie($cookie);
+        $token = $user->fresh()->getRememberToken();
+        $this->assertNotEmpty($token);
+
+        $this->withCookie($cookie, $response->getCookie($cookie)->getValue())
+            ->post('/logout')->assertCookieExpired($cookie);
+        $this->assertNotSame($token, $user->fresh()->getRememberToken());
     }
 
     public function test_login_limits_repeated_failed_attempts(): void

@@ -6,7 +6,7 @@
     <section class="wrap auth-wrap">
         <div class="auth-panel">
             <h1>Tạo tài khoản</h1>
-            <form class="auth-form" method="POST" action="{{ route('register.store') }}">
+            <form class="auth-form" method="POST" action="{{ route('register.store') }}" novalidate>
                 @csrf
                 <x-auth-field name="name" label="Họ và tên" autocomplete="name" maxlength="255" />
                 <x-auth-field name="username" label="Tên đăng nhập" autocomplete="username" autocapitalize="none" maxlength="32"

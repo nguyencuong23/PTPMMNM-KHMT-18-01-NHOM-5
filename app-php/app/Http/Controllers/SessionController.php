@@ -30,7 +30,7 @@ class SessionController extends Controller
         if (! Auth::attempt([
             $field => $login,
             'password' => $request->validated('password'),
-        ])) {
+        ], $request->boolean('remember'))) {
             RateLimiter::hit($key, 300);
 
             throw ValidationException::withMessages([
@@ -40,6 +40,7 @@ class SessionController extends Controller
 
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        $request->session()->flash('status', 'Bạn đã đăng nhập thành công.');
 
         if ($request->user()->is_owner) {
             return redirect()->intended(route('admin'));
@@ -47,7 +48,7 @@ class SessionController extends Controller
 
         $request->session()->forget('url.intended');
 
-        return redirect('/');
+        return redirect()->route('home');
     }
 
     public function destroy(Request $request): RedirectResponse

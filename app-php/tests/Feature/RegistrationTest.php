@@ -20,7 +20,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_creates_only_a_customer(): void
     {
-        $this->get('/register')->assertOk();
+        $this->get('/register')->assertOk()->assertSee('novalidate');
         $this->post('/register', $this->credentials() + ['is_owner' => true])
             ->assertRedirect(route('home'));
 
@@ -55,8 +55,28 @@ class RegistrationTest extends TestCase
         $credentials['password_confirmation'] = 'different08';
 
         $this->from('/register')->post('/register', $credentials)
-            ->assertRedirect('/register')->assertSessionHasErrors(['username', 'password']);
+            ->assertRedirect('/register')->assertSessionHasErrors([
+                'username',
+                'password' => 'Hai lần nhập mật khẩu không khớp.',
+                'password_confirmation' => 'Hai lần nhập mật khẩu không khớp.',
+            ]);
+        $page = $this->get('/register')->assertOk();
+        foreach (['password', 'password_confirmation'] as $field) {
+            $this->assertMatchesRegularExpression(
+                '/id="'.$field.'"[^>]*aria-invalid="true"[^>]*aria-describedby="[^"]*'.$field.'-error"/',
+                $page->getContent(),
+            );
+        }
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_empty_form_and_invalid_email_get_vietnamese_errors(): void
+    {
+        $this->from('/register')->post('/register', [])
+            ->assertSessionHasErrors(['name', 'username', 'email', 'password', 'password_confirmation']);
+
+        $this->post('/register', ['email' => 'bad-email'])
+            ->assertSessionHasErrors(['email' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.']);
     }
 
     private function credentials(): array

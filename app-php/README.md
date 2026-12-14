@@ -11,6 +11,10 @@
 
 Khách tạo tài khoản tại `/register`. Form báo lỗi ngay dưới ô email nếu địa chỉ đã được sử dụng.
 
+## Quên mật khẩu
+
+Link đặt lại mật khẩu được gửi qua email và dùng URL từ `APP_URL`. Để gửi email, cấu hình `MAIL_MAILER=smtp`, máy chủ SMTP và địa chỉ gửi trong `.env`. Khi chạy local, có thể dùng SMTP thử nghiệm để nhận thư nội bộ. Nếu đang dùng `MAIL_MAILER=log`, form báo tính năng chưa sẵn sàng để tránh ghi link đặt lại vào log.
+
 ## Cấu hình production
 
 ```dotenv
@@ -27,7 +31,7 @@ QUEUE_CONNECTION=database
 
 - Dùng HTTPS tại máy chủ hoặc reverse proxy. Chuyển các lượt mở trang HTTP sang HTTPS và chỉ trỏ web root vào thư mục `public`.
 - Mọi instance dùng chung kho session và cache.
-- Thiết lập reverse proxy và công cụ giám sát để bỏ nội dung form xác thực và cookie khỏi log.
+- Thiết lập reverse proxy và công cụ giám sát để bỏ nội dung form xác thực, cookie và địa chỉ URL của trang `/reset-password/{token}` khỏi log.
 - Sau khi cấu hình môi trường, chạy `php artisan config:cache`. Trên staging, kiểm tra cookie có `Secure` và `HttpOnly`, và form bị từ chối khi thiếu CSRF.
 
 ## About Laravel
