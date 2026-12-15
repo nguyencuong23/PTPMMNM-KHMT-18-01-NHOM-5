@@ -56,7 +56,7 @@ class ShoppingTest extends TestCase
         $this->get('/cart')->assertDontSee('Tra cứu đơn hàng');
         $this->get('/admin/orders')->assertRedirect(route('login'));
         $this->get("/orders/$order->order_code")->assertOk()->assertSee($order->order_code)
-            ->assertSee('Bàn chải')->assertSee('2 × 20.000 đ')->assertSee('Tổng tiền 40.000 đ');
+            ->assertSee('Bàn chải')->assertSeeInOrder(['2 × 20.000 đ', '40.000 đ', 'Tổng tiền', '40.000 đ']);
     }
 
     public function test_only_owner_can_look_up_other_orders(): void

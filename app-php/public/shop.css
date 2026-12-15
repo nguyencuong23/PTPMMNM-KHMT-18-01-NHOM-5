@@ -836,3 +836,62 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     .cart-info { grid-column: 1 / -1; }
     .cart-footer form, .cart-footer .button { width: 100%; }
 }
+.receipt {
+    max-width: 960px;
+    font-variant-numeric: tabular-nums;
+    --receipt-pad: clamp(16px, 3vw, 28px);
+}
+.receipt-heading, .receipt-meta, .receipt-summary, .receipt-summary h2, .receipt-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.receipt-heading h1 { font-size: clamp(1.625rem, 3vw, 2rem); }
+.receipt-status {
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--color-tint);
+    color: var(--color-primary);
+    font-size: .9375rem;
+    font-weight: 600;
+}
+.receipt-meta, .receipt-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.receipt-meta { margin: 24px 0 16px; padding: 18px var(--receipt-pad); }
+.receipt-meta dt, .receipt-row span, .receipt-summary > span { font-size: .9375rem; color: var(--color-muted); }
+.receipt-meta dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.receipt-meta > div:last-child { text-align: right; }
+.receipt-panel ul { margin: 0; padding: 0; list-style: none; }
+.receipt-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11rem 10rem;
+    gap: 20px;
+    align-items: center;
+    padding: 22px var(--receipt-pad);
+    border-bottom: 1px solid var(--color-divider);
+    overflow-wrap: anywhere;
+}
+.receipt-row > :not(:first-child) { text-align: right; }
+.receipt-row strong { font-weight: 600; }
+.receipt-labels { padding-block: 16px; }
+.receipt-labels h2 { font-size: 1.125rem; letter-spacing: normal; }
+.receipt-summary { padding: 22px var(--receipt-pad); background: #fafbf7; }
+.receipt-summary h2 { font-size: 1rem; letter-spacing: normal; font-weight: 500; line-height: 1.4; }
+.receipt-summary strong { font-size: 1.5rem; color: var(--color-primary); }
+.receipt-panel footer { padding: 16px var(--receipt-pad); border-top: 1px dashed var(--color-divider); text-align: right; }
+@media (max-width: 680px) {
+    .receipt-meta { display: grid; }
+    .receipt-meta > div:last-child { text-align: left; }
+    .receipt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-block: 16px; }
+    .receipt-row > :first-child { grid-column: 1 / -1; }
+    .receipt-row > span:nth-child(2) { text-align: left; }
+    .receipt-labels span { display: none; }
+    .receipt-summary h2, .receipt-panel .button { width: 100%; }
+}
