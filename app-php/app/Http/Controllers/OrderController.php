@@ -5,32 +5,45 @@ namespace App\Http\Controllers;
 use App\Cart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
+    private function codeColumn(): string
+    {
+        return Schema::hasColumn('orders', 'order_code') ? 'order_code' : 'code';
+    }
+
     public function store(Request $request)
     {
         $cart = $request->session()->get('cart', []);
-        $code = DB::transaction(function () use ($cart) {
+        $column = $this->codeColumn();
+        $legacy = $column === 'code';
+        $code = DB::transaction(function () use ($cart, $legacy) {
             $priced = Cart::price($cart, true);
             if (!$priced['available']) {
                 return null;
             }
 
             $code = 'DH-'.strtoupper(Str::random(16));
-            $orderId = DB::table('orders')->insertGetId([
+            $total = Cart::decimal($priced['total']);
+            $orderId = DB::table('orders')->insertGetId($legacy ? [
+                'code' => $code,
+                'total' => $total,
+                'created_at' => now(),
+            ] : [
                 'order_code' => $code,
                 'user_id' => auth()->id(),
                 'ordered_at' => now(),
-                'total_amount' => Cart::decimal($priced['total']),
+                'total_amount' => $total,
                 'created_at' => now(),
             ]);
             foreach ($priced['items'] as $item) {
                 DB::table('order_items')->insert([
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
-                    'stock_code' => $item['product']->stock_code,
+                    ...($legacy ? [] : ['stock_code' => $item['product']->stock_code]),
                     'product_name' => $item['product']->name,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['product']->unit_price,
@@ -44,7 +57,10 @@ class OrderController extends Controller
             return redirect()->route('cart')->with('error', 'Giỏ trống hoặc có món đã ngừng bán.');
         }
         $request->session()->forget('cart');
-        if (!$request->user()) {
+        if ($legacy) {
+            // Older orders have no user_id. Bind access to this session and account.
+            $request->session()->put("legacy_orders.$code", (string) (auth()->id() ?? 'guest'));
+        } elseif (!$request->user()) {
             $request->session()->push('guest_orders', $code);
         }
 
@@ -54,7 +70,7 @@ class OrderController extends Controller
     public function lookup(Request $request)
     {
         $code = $request->query('code');
-        if (!is_string($code) || !DB::table('orders')->where('order_code', strtoupper(trim($code)))->exists()) {
+        if (!is_string($code) || !DB::table('orders')->where($this->codeColumn(), strtoupper(trim($code)))->exists()) {
             return redirect()->route('admin')->with('error', 'Không tìm thấy mã đơn hàng.');
         }
 
@@ -63,11 +79,20 @@ class OrderController extends Controller
 
     public function show(Request $request, string $code)
     {
-        $order = DB::table('orders')->where('order_code', $code)->firstOrFail();
+        $column = $this->codeColumn();
+        $query = DB::table('orders')->where($column, $code);
+        if ($column === 'code') {
+            $query->select('id', 'code as order_code', 'created_at as ordered_at', 'total as total_amount');
+        }
+        $order = $query->firstOrFail();
         $user = $request->user();
-        $ownsOrder = $order->user_id !== null
-            ? $user && $user->id === (int) $order->user_id
-            : in_array($order->order_code, $request->session()->get('guest_orders', []), true);
+        if ($column === 'code') {
+            $ownsOrder = $request->session()->get("legacy_orders.$order->order_code") === (string) ($user?->id ?? 'guest');
+        } else {
+            $ownsOrder = $order->user_id !== null
+                ? $user && $user->id === (int) $order->user_id
+                : in_array($order->order_code, $request->session()->get('guest_orders', []), true);
+        }
         abort_unless($user?->is_owner || $ownsOrder, 404);
 
         $items = DB::table('order_items')->where('order_id', $order->id)->get();

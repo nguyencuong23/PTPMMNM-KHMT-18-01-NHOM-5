@@ -11,6 +11,27 @@ class ShoppingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_signed_in_checkout_with_legacy_order_tables(): void
+    {
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        (require database_path('migrations/2026_12_15_000000_create_cart_items_orders_and_order_items_tables.php'))->down();
+
+        $this->actingAs(\App\Models\User::factory()->create(['is_owner' => false]));
+        $product = Product::factory()->create(['unit_price' => 20000]);
+        $this->post("/cart/$product->id");
+        $this->patch("/cart/$product->id", ['action' => 'plus']);
+        $response = $this->post('/checkout')->assertSessionMissing('cart');
+        $order = DB::table('orders')->sole();
+        $response->assertRedirect("/orders/$order->code");
+        $this->assertEquals(40000, $order->total);
+        $this->assertDatabaseHas('order_items', ['order_id' => $order->id, 'quantity' => 2, 'unit_price' => 20000]);
+        $this->get("/orders/$order->code")->assertOk()->assertSee('2 × 20.000 đ');
+        $this->actingAs(\App\Models\User::factory()->create(['is_owner' => false]));
+        $this->get("/orders/$order->code")->assertNotFound();
+        $this->actingAs(\App\Models\User::factory()->create(['is_owner' => true]));
+        $this->get("/admin/orders?code=$order->code")->assertRedirect("/orders/$order->code");
+    }
+
     public function test_cart_and_receipt_keep_the_confirmed_price(): void
     {
         $brush = Product::factory()->create(['name' => 'Bàn chải', 'unit_price' => 20000]);
