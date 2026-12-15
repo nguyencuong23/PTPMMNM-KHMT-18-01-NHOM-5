@@ -11,6 +11,24 @@ class ShoppingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_order_history_is_private_and_paginated(): void
+    {
+        $this->get('/my-orders')->assertRedirect(route('login'));
+        $buyer = \App\Models\User::factory()->create();
+        $this->actingAs($buyer);
+        $product = Product::factory()->create(['name' => 'Bàn chải mềm']);
+        for ($i = 0; $i < 6; $i++) {
+            $this->post("/cart/$product->id");
+            $this->post('/checkout')->assertRedirect();
+        }
+        $codes = DB::table('orders')->orderByDesc('id')->pluck('order_code');
+        $this->get('/my-orders')->assertOk()->assertSee('Bàn chải mềm')
+            ->assertSeeInOrder($codes->take(5)->all())->assertDontSee($codes->last());
+        $this->get('/my-orders?page=2')->assertSee($codes->last());
+        $this->actingAs(\App\Models\User::factory()->create());
+        $this->get('/my-orders')->assertDontSee($codes->first())->assertSee('Bạn chưa có đơn mua nào.');
+    }
+
     public function test_signed_in_checkout_with_legacy_order_tables(): void
     {
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());

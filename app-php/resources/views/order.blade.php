@@ -40,7 +40,10 @@
             <span>{{ $items->sum('quantity') }} sản phẩm</span>
             <h2>Tổng tiền <strong>{{ App\Cart::display($order->total_amount) }}</strong></h2>
         </div>
-        <footer>
+        <footer class="receipt-actions">
+            @auth
+                <a href="{{ route('orders.index') }}">Đơn mua của tôi</a>
+            @endauth
             <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
         </footer>
     </div>

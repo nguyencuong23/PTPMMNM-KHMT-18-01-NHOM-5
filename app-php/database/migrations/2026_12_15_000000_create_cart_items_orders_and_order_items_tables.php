@@ -25,7 +25,9 @@ return new class extends Migration
             $table->renameColumn('total', 'total_amount');
         });
         Schema::table('orders', function (Blueprint $table) {
-            $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
+            if (!Schema::hasColumn('orders', 'user_id')) {
+                $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
+            }
             $table->dateTime('ordered_at')->nullable()->index();
             $table->timestamp('updated_at')->nullable();
             $table->index(['user_id', 'ordered_at']);
@@ -46,7 +48,7 @@ return new class extends Migration
         Schema::table('orders', function (Blueprint $table) {
             $table->dropIndex(['user_id', 'ordered_at']);
             $table->dropIndex(['ordered_at']);
-            $table->dropConstrainedForeignId('user_id');
+            // Keep the buyer association when reverting to legacy order columns.
             $table->dropColumn(['ordered_at', 'updated_at']);
         });
         Schema::table('orders', function (Blueprint $table) {

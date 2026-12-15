@@ -7,7 +7,7 @@
 
         <section class="hero">
             <div class="hero-copy">
-                <h1>Đồ thiết yếu<br>mỗi ngày.</h1>
+                <h1>Đồ thiết yếu<br>mỗi ngày</h1>
                 <p>Từ bàn chải đến kem đánh răng, tìm những món bạn dùng mỗi ngày ở cùng một nơi.</p>
                 <a class="button" href="#san-pham">Xem sản phẩm</a>
             </div>

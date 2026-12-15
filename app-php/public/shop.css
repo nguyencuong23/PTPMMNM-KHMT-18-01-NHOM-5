@@ -895,3 +895,15 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     .receipt-labels span { display: none; }
     .receipt-summary h2, .receipt-panel .button { width: 100%; }
 }
+.receipt-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
+.purchase { margin-block: 20px; }
+.purchase .receipt-heading { padding: 16px var(--receipt-pad); border-bottom: 1px solid var(--color-divider); }
+.purchase h2 { font-size: 1rem; letter-spacing: normal; overflow-wrap: anywhere; }
+.purchase .receipt-row { grid-template-columns: 1fr auto; }
+.purchase .receipt-row > :first-child { grid-column: auto; }
+.purchase .receipt-row > span:nth-child(2) { text-align: right; }
+.purchase .receipt-summary strong { font-size: 1.2rem; }
+@media (max-width: 480px) {
+    .purchase .receipt-row { grid-template-columns: 1fr; }
+    .purchase .receipt-row > span:nth-child(2) { text-align: left; }
+}

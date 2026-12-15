@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Cart;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -15,12 +16,24 @@ class OrderController extends Controller
         return Schema::hasColumn('orders', 'order_code') ? 'order_code' : 'code';
     }
 
+    public function index(Request $request)
+    {
+        $query = Order::query()->where('user_id', $request->user()->id)->with('items');
+        if ($this->codeColumn() === 'code') {
+            $query->select('id', 'code as order_code', 'total as total_amount', 'created_at as ordered_at');
+        }
+        $orders = $query->orderByDesc('ordered_at')->orderByDesc('id')->paginate(5);
+
+        return view('order-history', compact('orders'));
+    }
+
     public function store(Request $request)
     {
         $cart = $request->session()->get('cart', []);
         $column = $this->codeColumn();
         $legacy = $column === 'code';
-        $code = DB::transaction(function () use ($cart, $legacy) {
+        $hasOwner = !$legacy || Schema::hasColumn('orders', 'user_id');
+        $code = DB::transaction(function () use ($cart, $legacy, $hasOwner) {
             $priced = Cart::price($cart, true);
             if (!$priced['available']) {
                 return null;
@@ -30,6 +43,7 @@ class OrderController extends Controller
             $total = Cart::decimal($priced['total']);
             $orderId = DB::table('orders')->insertGetId($legacy ? [
                 'code' => $code,
+                ...($hasOwner ? ['user_id' => auth()->id()] : []),
                 'total' => $total,
                 'created_at' => now(),
             ] : [
@@ -57,7 +71,7 @@ class OrderController extends Controller
             return redirect()->route('cart')->with('error', 'Giỏ trống hoặc có món đã ngừng bán.');
         }
         $request->session()->forget('cart');
-        if ($legacy) {
+        if (!$hasOwner) {
             // Older orders have no user_id. Bind access to this session and account.
             $request->session()->put("legacy_orders.$code", (string) (auth()->id() ?? 'guest'));
         } elseif (!$request->user()) {
@@ -82,12 +96,13 @@ class OrderController extends Controller
         $column = $this->codeColumn();
         $query = DB::table('orders')->where($column, $code);
         if ($column === 'code') {
-            $query->select('id', 'code as order_code', 'created_at as ordered_at', 'total as total_amount');
+            $query->select('orders.*', 'code as order_code', 'created_at as ordered_at', 'total as total_amount');
         }
         $order = $query->firstOrFail();
         $user = $request->user();
-        if ($column === 'code') {
-            $ownsOrder = $request->session()->get("legacy_orders.$order->order_code") === (string) ($user?->id ?? 'guest');
+        if ($column === 'code' && !isset($order->user_id)) {
+            $ownsOrder = $request->session()->get("legacy_orders.$order->order_code") === (string) ($user?->id ?? 'guest')
+                || in_array($order->order_code, $request->session()->get('guest_orders', []), true);
         } else {
             $ownsOrder = $order->user_id !== null
                 ? $user && $user->id === (int) $order->user_id
