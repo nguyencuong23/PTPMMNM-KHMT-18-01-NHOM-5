@@ -384,7 +384,9 @@ class AdminProductListTest extends TestCase
             ->assertDontSee('ACT-03')
             ->assertDontSee('ACT-01')
             ->assertDontSee('HID-01')
-            ->assertSee('Trang 1 / 2')
+            ->assertSee('aria-current="page">1</span>', false)
+            ->assertSee('page=2#san-pham', false)
+            ->assertDontSee('rel="prev"', false)
             ->assertSee('Trang sau');
 
         $this->get(route('home', ['page' => 2]))
@@ -394,7 +396,9 @@ class AdminProductListTest extends TestCase
             ->assertSee('ACT-01')
             ->assertDontSee('ACT-15')
             ->assertDontSee('HID-01')
-            ->assertSee('Trang 2 / 2')
+            ->assertSee('aria-current="page">2</span>', false)
+            ->assertSee('page=1#san-pham', false)
+            ->assertDontSee('rel="next"', false)
             ->assertSee('Trang trước');
 
         $this->get(route('home', ['page' => 99]))
