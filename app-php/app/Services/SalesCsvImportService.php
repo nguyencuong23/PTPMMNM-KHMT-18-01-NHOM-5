@@ -22,8 +22,6 @@ class SalesCsvImportService
 
     public const PREVIEW_PAGE_SIZE = 50;
 
-    public const MAX_PREVIEW_ERRORS = 5000;
-
     private const MAX_XLSX_UNCOMPRESSED_BYTES = 350 * 1024 * 1024;
 
     private const TEMP_SUBDIR = 'app/private/csv-imports';
@@ -34,8 +32,6 @@ class SalesCsvImportService
         'Y-m-d H:i:s',
         'Y-m-d H:i',
         'Y-m-d',
-        'm/d/Y H:i:s',
-        'm/d/Y H:i',
         'd/m/Y H:i:s',
         'd/m/Y H:i',
         'd/m/Y',
@@ -404,7 +400,7 @@ class SalesCsvImportService
 
             if (isset($parsedRow['error'])) {
                 $errorCount++;
-                if (! $collectItemsForAllInvoices && count($errors) < self::MAX_PREVIEW_ERRORS) {
+                if (! $collectItemsForAllInvoices) {
                     $errors[] = [
                         'line' => $rowNumber,
                         'invoice_no' => $invoiceNo,
