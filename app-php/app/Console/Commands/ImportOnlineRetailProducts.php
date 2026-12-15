@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Services\SalesCsvImportService;
 use DateTimeInterface;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
@@ -20,7 +21,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
 
     protected $description = 'Nhập sản phẩm từ dataset Online Retail vào danh mục cửa hàng';
 
-    private const TRANSACTION_CODES = ['POST', 'C2', 'DOT', 'M', 'AMAZONFEE', 'S', 'B'];
+    private const GBP_TO_VND_RATE = 32000;
 
     protected function promptForMissingArgumentsUsing(): array
     {
@@ -85,7 +86,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
 
         $matched = count($products) - $inserted;
         $result = $overwrite ? "cập nhật {$matched} mã đã có" : "bỏ qua {$matched} mã đã có";
-        $this->info("Đã thêm {$inserted} sản phẩm, {$result}. Đơn giá nhập theo GBP.");
+        $this->info("Đã thêm {$inserted} sản phẩm, {$result}. Đơn giá quy đổi sang VNĐ (1 GBP ≈ 32.000 VNĐ).");
 
         return self::SUCCESS;
     }
@@ -112,25 +113,27 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 }
 
                 [$invoice, $code, $name, $quantity, $date, $price] = array_pad($cells, 6, null);
-                $code = is_scalar($code) ? trim((string) $code) : '';
+                $code = is_scalar($code) ? strtoupper(trim((string) $code)) : '';
                 $name = is_string($name) ? trim($name) : '';
 
                 if (! is_scalar($invoice) || str_starts_with(strtoupper((string) $invoice), 'C')
                     || ! is_numeric($quantity) || $quantity <= 0
+                    || in_array($code, SalesCsvImportService::FEE_CODES, true)
                     || ! preg_match('/\A[A-Za-z0-9_-]{1,32}\z/', $code)
-                    || in_array(strtoupper($code), self::TRANSACTION_CODES, true)
                     || $name === '' || mb_strlen($name) > 255
                     || ! is_numeric($price) || $price <= 0 || $price > 9999999999.99
-                    || round((float) $price, 2) !== (float) $price
+                    || abs(round((float) $price, 2) - (float) $price) > 1e-9
                     || ! $date instanceof DateTimeInterface || ($dates[$code] ?? $date) > $date) {
                     continue;
                 }
+
+                $vndPrice = min(9999999999, max(1000, (int) (round(((float) $price * self::GBP_TO_VND_RATE) / 1000) * 1000)));
 
                 $dates[$code] = $date;
                 $products[$code] = [
                     'stock_code' => $code,
                     'name' => $name,
-                    'unit_price' => number_format((float) $price, 2, '.', ''),
+                    'unit_price' => number_format($vndPrice, 2, '.', ''),
                 ];
             }
         } finally {

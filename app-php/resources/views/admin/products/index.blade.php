@@ -208,28 +208,7 @@
                     </div>
                 @endif
 
-                @if ($products->hasPages())
-                    <nav class="table-pagination" aria-label="Phân trang sản phẩm">
-                        <p class="muted pagination-summary">
-                            Hiển thị {{ $products->firstItem() }}–{{ $products->lastItem() }} / {{ $products->total() }} sản phẩm
-                        </p>
-                        <div class="pagination-controls">
-                            @if ($products->onFirstPage())
-                                <span class="button button-outline button-sm button-disabled" aria-disabled="true">Trang trước</span>
-                            @else
-                                <a class="button button-outline button-sm" href="{{ $products->previousPageUrl() }}" rel="prev" data-pagination-link>Trang trước</a>
-                            @endif
-
-                            <span class="pagination-page">Trang {{ $products->currentPage() }} / {{ $products->lastPage() }}</span>
-
-                            @if ($products->hasMorePages())
-                                <a class="button button-outline button-sm" href="{{ $products->nextPageUrl() }}" rel="next" data-pagination-link>Trang sau</a>
-                            @else
-                                <span class="button button-outline button-sm button-disabled" aria-disabled="true">Trang sau</span>
-                            @endif
-                        </div>
-                    </nav>
-                @endif
+                <x-pagination :paginator="$products" label="Phân trang sản phẩm" unit="sản phẩm" />
             @endif
         </section>
     </x-admin-shell>
