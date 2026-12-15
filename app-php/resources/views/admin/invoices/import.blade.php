@@ -153,9 +153,6 @@
 
                     @if ($activeTab === 'errors')
                         @if ($preview['error_count'] > 0 && $errorPaginator !== null)
-                            @if ($preview['error_count'] > count($preview['errors']))
-                                <p class="muted">Đang hiển thị {{ count($preview['errors']) }} dòng lỗi đầu tiên trên tổng {{ $preview['error_count'] }} dòng lỗi.</p>
-                            @endif
                             <div class="table-scroll">
                                 <table class="data-table data-table-compact">
                                     <thead>
