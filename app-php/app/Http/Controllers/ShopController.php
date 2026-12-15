@@ -35,8 +35,10 @@ class ShopController extends Controller
         $key = "cart.$id";
         $quantity = $request->session()->get($key);
         abort_if(!$quantity, 404);
-        if ($action === 'remove' || ($action === 'minus' && $quantity === 1)) {
+        if ($action === 'remove' && $quantity === 1) {
             $request->session()->forget($key);
+        } elseif ($action === 'remove' || ($action === 'minus' && $quantity === 1)) {
+            return redirect()->route('cart')->with('error', 'Vui lòng kiểm tra số lượng và xác nhận lại.');
         } elseif ($action === 'minus') {
             $request->session()->decrement($key);
         } else {

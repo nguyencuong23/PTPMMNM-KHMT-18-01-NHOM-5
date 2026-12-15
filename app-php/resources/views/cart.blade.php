@@ -11,14 +11,17 @@
                 <div><strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
                     @if ($product)<p>{{ $product->formattedUnitPrice() }} / sản phẩm</p>@endif
                 </div>
-                <form method="post" action="{{ route('cart.update', $item['id']) }}">
+                <form id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                     @csrf @method('PATCH')
-                    @if ($product)
+                    @if ($item['quantity'] === 1)
+                        <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog" aria-label="Giảm số lượng">−</button>
+                    @else
                         <button class="button button-outline" name="action" value="minus" aria-label="Giảm số lượng">−</button>
-                        <strong>{{ $item['quantity'] }}</strong>
+                    @endif
+                    <strong>{{ $item['quantity'] }}</strong>
+                    @if ($product)
                         <button class="button button-outline" name="action" value="plus" aria-label="Tăng số lượng">+</button>
                     @endif
-                    <button class="button button-outline" name="action" value="remove">Bỏ món</button>
                 </form>
                 @if ($product)<strong>{{ App\Cart::display(App\Cart::decimal($item['subtotal'])) }}</strong>@endif
             </li>
@@ -42,4 +45,22 @@
         <button class="button">Xem đơn hàng</button>
     </form>
 </section>
+<dialog id="remove-item" aria-labelledby="remove-question">
+    <strong id="remove-question">Bạn có chắc chắn muốn bỏ sản phẩm này?</strong>
+    <div class="confirm-bar">
+        <button type="button" class="button button-outline" autofocus>Không</button>
+        <button type="submit" class="button" name="action" value="remove">Đồng ý</button>
+    </div>
+</dialog>
+<script>
+    const removeDialog = document.getElementById('remove-item');
+    const confirmRemoval = removeDialog.querySelector('[value="remove"]');
+    document.querySelectorAll('[data-confirm-remove]').forEach(button => {
+        button.addEventListener('click', () => {
+            confirmRemoval.setAttribute('form', button.form.id);
+            removeDialog.showModal();
+        });
+    });
+    removeDialog.querySelector('[autofocus]').addEventListener('click', () => removeDialog.close());
+</script>
 @endsection
