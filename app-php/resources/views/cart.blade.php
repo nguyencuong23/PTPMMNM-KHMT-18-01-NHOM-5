@@ -9,7 +9,7 @@
             @php($product = $item['product'])
             <li style="flex-wrap:wrap;gap:1rem">
                 <div><strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
-                    @if ($product)<p>{{ $product->formattedUnitPrice() }} đ / sản phẩm</p>@endif
+                    @if ($product)<p>{{ $product->formattedUnitPrice() }} / sản phẩm</p>@endif
                 </div>
                 <form method="post" action="{{ route('cart.update', $item['id']) }}">
                     @csrf @method('PATCH')

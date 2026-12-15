@@ -16,7 +16,7 @@ class ShoppingTest extends TestCase
         $brush = Product::factory()->create(['name' => 'Bàn chải', 'unit_price' => 20000]);
         $paste = Product::factory()->create(['name' => 'Kem đánh răng', 'unit_price' => 35000]);
         $this->get('/')->assertSee(route('products.show', $brush));
-        $this->get("/products/$brush->id")->assertSee('Bàn chải')->assertSee('20.000 đ');
+        $this->get("/products/$brush->id")->assertSee('Bàn chải')->assertSee('20.000 VNĐ');
         $this->post("/cart/$brush->id")->assertRedirect('/cart');
         $this->get('/cart')->assertSee('Tổng tiền 20.000 đ');
         $this->patch("/cart/$brush->id", ['action' => 'plus']);
@@ -25,16 +25,29 @@ class ShoppingTest extends TestCase
         $this->get('/cart')->assertSee('Tổng tiền 75.000 đ');
         $this->patch("/cart/$paste->id", ['action' => 'remove']);
         $this->get('/cart')->assertSee('Tổng tiền 40.000 đ')->assertDontSee('Kem đánh răng');
-        $brush->update(['unit_price' => '21000.50']);
+
         $response = $this->post('/checkout')->assertSessionMissing('cart');
         $order = DB::table('orders')->sole();
-        $response->assertRedirect("/orders/$order->code");
+        $response->assertRedirect("/orders/$order->order_code");
         $this->assertDatabaseCount('order_items', 1);
-        $this->assertDatabaseHas('order_items', ['product_id' => $brush->id, 'quantity' => 2, 'unit_price' => 21000.50]);
+        $this->assertDatabaseHas('order_items', ['product_id' => $brush->id, 'quantity' => 2, 'unit_price' => 20000]);
         $brush->update(['unit_price' => 99999, 'is_active' => false]);
-        $this->get("/orders?code=$order->code")->assertRedirect("/orders/$order->code");
-        $this->get("/orders/$order->code")->assertOk()->assertSee($order->code)
-            ->assertSee('Bàn chải')->assertSee('2 × 21.000,50 đ')->assertSee('Tổng tiền 42.001 đ');
+        $this->get("/orders?code=$order->order_code")->assertRedirect("/orders/$order->order_code");
+        $this->get("/orders/$order->order_code")->assertOk()->assertSee($order->order_code)
+            ->assertSee('Bàn chải')->assertSee('2 × 20.000 đ')->assertSee('Tổng tiền 40.000 đ');
+    }
+
+    public function test_price_is_read_again_on_update_and_at_confirmation(): void
+    {
+        $product = Product::factory()->create(['unit_price' => 20000]);
+        $this->post("/cart/$product->id");
+        $product->update(['unit_price' => 21500]);
+        $this->patch("/cart/$product->id", ['action' => 'plus']);
+        $this->get('/cart')->assertSee('Tổng tiền 43.000 đ');
+        $product->update(['unit_price' => '21000.50']);
+        $this->post('/checkout')->assertRedirect();
+        $this->assertDatabaseHas('orders', ['total_amount' => 42001]);
+        $this->assertDatabaseHas('order_items', ['quantity' => 2, 'unit_price' => 21000.50]);
     }
 
     public function test_unavailable_item_blocks_checkout_without_losing_cart(): void

@@ -5,19 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Schema;
+
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
     {
-        if (! Schema::hasTable('products')) {
-            return view('welcome', [
-                'products' => new LengthAwarePaginator([], 0, 12),
-            ]);
-        }
 
         $rawPage = $request->query('page');
         $parsedPage = $rawPage === null

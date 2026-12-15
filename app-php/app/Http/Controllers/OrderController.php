@@ -20,14 +20,17 @@ class OrderController extends Controller
 
             $code = 'DH-'.strtoupper(Str::random(16));
             $orderId = DB::table('orders')->insertGetId([
-                'code' => $code,
-                'total' => Cart::decimal($priced['total']),
+                'order_code' => $code,
+                'user_id' => auth()->id(),
+                'ordered_at' => now(),
+                'total_amount' => Cart::decimal($priced['total']),
                 'created_at' => now(),
             ]);
             foreach ($priced['items'] as $item) {
                 DB::table('order_items')->insert([
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
+                    'stock_code' => $item['product']->stock_code,
                     'product_name' => $item['product']->name,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['product']->unit_price,
@@ -48,7 +51,7 @@ class OrderController extends Controller
     public function lookup(Request $request)
     {
         $code = $request->query('code');
-        if (!is_string($code) || !DB::table('orders')->where('code', strtoupper(trim($code)))->exists()) {
+        if (!is_string($code) || !DB::table('orders')->where('order_code', strtoupper(trim($code)))->exists()) {
             return redirect()->route('cart')->with('error', 'Không tìm thấy mã đơn hàng.');
         }
 
@@ -57,7 +60,7 @@ class OrderController extends Controller
 
     public function show(string $code)
     {
-        $order = DB::table('orders')->where('code', $code)->firstOrFail();
+        $order = DB::table('orders')->where('order_code', $code)->firstOrFail();
         $items = DB::table('order_items')->where('order_id', $order->id)->get();
 
         return view('order', compact('order', 'items'));

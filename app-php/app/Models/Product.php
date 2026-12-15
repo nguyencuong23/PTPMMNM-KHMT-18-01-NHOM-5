@@ -51,12 +51,8 @@ class Product extends Model
 
     public function formattedUnitPrice(): string
     {
-        [$whole, $fraction] = array_pad(explode('.', (string) $this->unit_price, 2), 2, '00');
-        $wholeFormatted = preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $whole) ?? $whole;
+        return InvoiceItem::formatMoney($this->unit_price).' VNĐ';
 
-        return $fraction === '00'
-            ? $wholeFormatted
-            : $wholeFormatted.','.$fraction;
     }
 
     public function statusLabel(): string

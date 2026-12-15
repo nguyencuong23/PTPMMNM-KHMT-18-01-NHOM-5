@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('orders')) {
+            return;
+        }
+
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->string('code', 32)->unique();
@@ -26,6 +30,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::hasColumn('orders', 'order_code')) {
+            return;
+        }
         Schema::dropIfExists('order_items');
         Schema::dropIfExists('orders');
     }

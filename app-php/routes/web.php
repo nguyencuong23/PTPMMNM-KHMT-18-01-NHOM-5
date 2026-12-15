@@ -1,17 +1,26 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OrderController;
-
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ShopController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
+Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
+Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
+Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
+Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
+Route::get('/orders', [OrderController::class, 'lookup'])->name('orders.lookup');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
@@ -33,11 +42,23 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [SessionController::class, 'destroy'])
     ->middleware('auth')->name('logout');
 
-Route::view('/admin', 'admin.index')->middleware(['auth', 'owner'])->name('admin');
+Route::middleware(['auth', 'owner'])->group(function () {
+    Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
 
-Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
-Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('/products/{product}/hide', [ProductController::class, 'hide'])->name('products.hide');
+        Route::patch('/products/{product}/unhide', [ProductController::class, 'unhide'])->name('products.unhide');
 
-Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
-Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
-Route::get('/orders', [OrderController::class, 'lookup'])->name('orders.lookup');
+        Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/import', [InvoiceController::class, 'createImport'])->name('invoices.import');
+        Route::post('/invoices/import/preview', [InvoiceController::class, 'previewImport'])->name('invoices.import.preview');
+        Route::post('/invoices/import/confirm', [InvoiceController::class, 'confirmImport'])->name('invoices.import.confirm');
+        Route::post('/invoices/import/reset', [InvoiceController::class, 'resetImport'])->name('invoices.import.reset');
+        Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    });
+});

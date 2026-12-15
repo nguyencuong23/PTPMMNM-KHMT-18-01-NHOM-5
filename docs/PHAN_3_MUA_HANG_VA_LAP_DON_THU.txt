@@ -6,7 +6,7 @@ Khách bấm vào một sản phẩm để xem tên, đơn giá và bấm Thêm 
 
 2. Làm trang giỏ hàng
 Hiển thị tên, đơn giá, số lượng, thành tiền từng món và tổng tiền của giỏ.
-Khách có thể tăng, giảm số lượng hoặc bỏ món khỏi giỏ. Có thể lưu giỏ bằng session Laravel.
+Khách có thể tăng, giảm số lượng hoặc bỏ món khỏi giỏ.
 Mỗi lần giỏ thay đổi, Laravel lấy giá hiện hành từ bảng products để tính lại tổng tiền.
 
 3. Lưu đơn mô phỏng khi khách xác nhận
