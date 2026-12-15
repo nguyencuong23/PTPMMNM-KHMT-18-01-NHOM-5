@@ -32,9 +32,27 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('order_items', 1);
         $this->assertDatabaseHas('order_items', ['product_id' => $brush->id, 'quantity' => 2, 'unit_price' => 20000]);
         $brush->update(['unit_price' => 99999, 'is_active' => false]);
-        $this->get("/orders?code=$order->order_code")->assertRedirect("/orders/$order->order_code");
+        $this->get('/cart')->assertDontSee('Tra cứu đơn hàng');
+        $this->get('/admin/orders')->assertRedirect(route('login'));
         $this->get("/orders/$order->order_code")->assertOk()->assertSee($order->order_code)
             ->assertSee('Bàn chải')->assertSee('2 × 20.000 đ')->assertSee('Tổng tiền 40.000 đ');
+    }
+
+    public function test_only_owner_can_look_up_other_orders(): void
+    {
+        $product = Product::factory()->create();
+        $this->post("/cart/$product->id");
+        $this->post('/checkout');
+        $code = DB::table('orders')->value('order_code');
+        $this->flushSession();
+        $this->get("/orders/$code")->assertNotFound();
+        $this->actingAs(\App\Models\User::factory()->create(['is_owner' => false]));
+        $this->get("/admin/orders?code=$code")->assertForbidden();
+        $this->get("/orders/$code")->assertNotFound();
+        $this->actingAs(\App\Models\User::factory()->create(['is_owner' => true]));
+        $this->get("/admin/orders?code=$code")->assertRedirect("/orders/$code");
+        $this->get("/orders/$code")->assertOk();
+        $this->get('/admin/orders?code=invalid')->assertSessionHas('error');
     }
 
     public function test_price_is_read_again_on_update_and_at_confirmation(): void
@@ -62,6 +80,6 @@ class ShoppingTest extends TestCase
         $this->post("/cart/$product->id")->assertNotFound();
         $this->post('/checkout')->assertSessionHas('error')->assertSessionHas("cart.$product->id", 1);
         $this->assertDatabaseCount('orders', 0);
-        $this->get('/orders?code=invalid')->assertSessionHas('error');
+        $this->get('/orders?code=invalid')->assertNotFound();
     }
 }
