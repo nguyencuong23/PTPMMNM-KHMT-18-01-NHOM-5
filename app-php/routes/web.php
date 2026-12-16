@@ -19,6 +19,12 @@ Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->na
 Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
 Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
 Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
+Route::post('/orders/{code}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+Route::middleware(['auth', 'owner'])->group(function () {
+    Route::get('/admin/cancellations', [OrderController::class, 'cancellations'])->name('admin.cancellations');
+    Route::patch('/admin/cancellations/{id}', [OrderController::class, 'review'])->whereNumber('id')->name('admin.cancellations.review');
+});
+
 Route::get('/my-orders', [OrderController::class, 'index'])->middleware('auth')->name('orders.index');
 Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
 Route::get('/admin/orders', [OrderController::class, 'lookup'])->middleware(['auth', 'owner'])->name('orders.lookup');

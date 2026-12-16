@@ -4,12 +4,7 @@
 <section class="wrap storefront receipt">
     <header class="receipt-heading">
         <h1>Chi tiết đơn hàng</h1>
-        <span class="receipt-status">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
-            </svg>
-            Đã xác nhận
-        </span>
+        <x-order-state :status="$cancellation?->status" />
     </header>
     <dl class="receipt-meta">
         <div>
@@ -40,6 +35,30 @@
             <span>{{ $items->sum('quantity') }} sản phẩm</span>
             <h2>Tổng tiền <strong>{{ App\Cart::display($order->total_amount) }}</strong></h2>
         </div>
+        @if ($cancellation)
+            <div class="cancel-section">
+                <strong>Lý do hủy đơn</strong>
+                <p>{{ $cancellation->reason }}</p>
+                @if ($cancellation->status === 'rejected')
+                    <p>Đơn hàng vẫn có hiệu lực.</p>
+                @endif
+                @if (auth()->user()?->is_owner)
+                    <a href="{{ route('admin.cancellations') }}">Quản lý yêu cầu hủy</a>
+                @endif
+            </div>
+        @elseif ($canCancel)
+            <details class="cancel-section" @if($errors->has('reason')) open @endif>
+                <summary>Hủy đơn hàng</summary>
+                <form method="post" action="{{ route('orders.cancel', $order->order_code) }}">
+                    @csrf
+                    <label for="reason">Lý do hủy đơn (bắt buộc)</label>
+                    <textarea id="reason" name="reason" rows="3" maxlength="500" required placeholder="Nhập lý do hủy đơn">{{ old('reason') }}</textarea>
+                    @error('reason') <p class="cancel-error">{{ $message }}</p> @enderror
+                    <p class="muted">Đơn hàng chỉ được hủy khi quản trị viên duyệt yêu cầu.</p>
+                    <button class="button">Gửi yêu cầu hủy</button>
+                </form>
+            </details>
+        @endif
         <footer class="receipt-actions">
             @auth
                 <a href="{{ route('orders.index') }}">Đơn mua của tôi</a>

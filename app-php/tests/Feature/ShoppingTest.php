@@ -11,6 +11,30 @@ class ShoppingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cancellation_requires_buyer_reason_and_one_admin_decision(): void
+    {
+        $buyer = \App\Models\User::factory()->create(['is_owner' => false]);
+        $product = Product::factory()->create();
+        $this->actingAs($buyer)->post("/cart/$product->id");
+        $this->post('/checkout');
+        $order = DB::table('orders')->sole();
+        $url = "/orders/$order->order_code/cancel";
+        $review = "/admin/cancellations/$order->id";
+        $data = ['reason' => 'Đặt nhầm'];
+        $this->post($url, ['reason' => '   '])->assertSessionHasErrors('reason');
+        $this->actingAs(\App\Models\User::factory()->create())->post($url, $data)->assertNotFound();
+        $this->actingAs($buyer)->post($url, $data)->assertRedirect("/orders/$order->order_code");
+        $this->post($url, $data)->assertSessionHas('error');
+        $this->patch($review, ['decision' => 'approved'])->assertForbidden();
+        $this->assertDatabaseHas('order_cancellations', ['status' => 'pending']);
+        $admin = \App\Models\User::factory()->create(['is_owner' => true]);
+        $this->actingAs($admin)->get('/admin/cancellations')->assertOk()->assertSee('Đặt nhầm');
+        $this->patch($review, ['decision' => 'approved'])->assertSessionHas('status');
+        $this->patch($review, ['decision' => 'rejected'])->assertSessionHas('error');
+        $this->assertDatabaseHas('order_cancellations', ['status' => 'approved', 'reviewed_by' => $admin->id]);
+        $this->actingAs($buyer)->get('/my-orders')->assertSee('Đã hủy');
+    }
+
     public function test_order_history_is_private_and_paginated(): void
     {
         $this->get('/my-orders')->assertRedirect(route('login'));

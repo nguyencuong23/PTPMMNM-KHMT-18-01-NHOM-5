@@ -10,6 +10,7 @@
         <article class="receipt-panel purchase">
             <header class="receipt-heading">
                 <h2>{{ $order->order_code }}</h2>
+                <x-order-state :status="$statuses[$order->id] ?? null" />
                 <span class="muted">{{ $order->formattedOrderedAt() }}</span>
             </header>
             <ul>

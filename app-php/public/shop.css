@@ -939,3 +939,12 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     .purchase .receipt-row { grid-template-columns: 1fr; }
     .purchase .receipt-row > span:nth-child(2) { text-align: left; }
 }
+.cancel-section { padding: 18px var(--receipt-pad); overflow-wrap: anywhere; border-top: 1px solid var(--color-divider); }
+.cancel-section summary, .cancel-error { color: var(--color-error); font-weight: 600; cursor: pointer; }
+.cancel-section form { display: grid; gap: 10px; margin-top: 16px; }
+.cancel-section textarea { width: 100%; padding: 12px; font: inherit; border: 1px solid var(--color-border); border-radius: 8px; resize: vertical; }
+.cancel-section button { justify-self: start; }
+.receipt-status.pending { background: #fff1d6; color: #75420c; }
+.receipt-status.approved, .receipt-status.rejected { background: #fce8e6; color: #892622; }
+.cancel-review { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: 12px; padding: 20px; margin: 16px 0; overflow-wrap: anywhere; }
+.cancel-review p, .cancel-review form { margin-top: 12px; }

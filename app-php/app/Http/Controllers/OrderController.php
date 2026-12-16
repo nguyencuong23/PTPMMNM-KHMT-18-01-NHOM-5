@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cart;
 use App\Models\Order;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,7 +25,10 @@ class OrderController extends Controller
         }
         $orders = $query->orderByDesc('ordered_at')->orderByDesc('id')->paginate(5);
 
-        return view('order-history', compact('orders'));
+        $statuses = DB::table('order_cancellations')->whereIn('order_id', $orders->pluck('id'))
+            ->pluck('status', 'order_id');
+
+        return view('order-history', compact('orders', 'statuses'));
     }
 
     public function store(Request $request)
@@ -91,7 +95,7 @@ class OrderController extends Controller
         return redirect()->route('orders.show', strtoupper(trim($code)));
     }
 
-    public function show(Request $request, string $code)
+    private function accessibleOrder(Request $request, string $code, bool $buyerOnly = false): object
     {
         $column = $this->codeColumn();
         $query = DB::table('orders')->where($column, $code);
@@ -108,10 +112,67 @@ class OrderController extends Controller
                 ? $user && $user->id === (int) $order->user_id
                 : in_array($order->order_code, $request->session()->get('guest_orders', []), true);
         }
-        abort_unless($user?->is_owner || $ownsOrder, 404);
+        abort_unless($ownsOrder || (!$buyerOnly && $user?->is_owner), 404);
+
+        return $order;
+    }
+
+    public function cancel(Request $request, string $code)
+    {
+        $order = $this->accessibleOrder($request, $code, true);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']], [
+            'reason.required' => 'Vui lòng nhập lý do hủy đơn.',
+            'reason.max' => 'Lý do hủy tối đa 500 ký tự.',
+        ]);
+        try {
+            DB::table('order_cancellations')->insert([
+                'order_id' => $order->id,
+                'reason' => $data['reason'],
+                'requested_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            return back()->with('error', 'Đơn hàng này đã có yêu cầu hủy.');
+        }
+
+        return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
+    }
+
+    public function cancellations()
+    {
+        $column = $this->codeColumn();
+        $requests = DB::table('order_cancellations as c')
+            ->join('orders as o', 'o.id', '=', 'c.order_id')
+            ->select('c.*', "o.$column as order_code")
+            ->orderByRaw("CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END")
+            ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10);
+
+        return view('admin.cancellations', compact('requests'));
+    }
+
+    public function review(Request $request, string $id)
+    {
+        $decision = $request->validate(['decision' => 'required|in:approved,rejected'])['decision'];
+        $updated = DB::table('order_cancellations')->where('order_id', $id)
+            ->where('status', 'pending')->update([
+                'status' => $decision,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+            ]);
+        if (!$updated) {
+            return back()->with('error', 'Yêu cầu không còn chờ duyệt. Vui lòng kiểm tra lại.');
+        }
+
+        return back()->with('status', $decision === 'approved' ? 'Đã hủy đơn hàng.' : 'Đã từ chối yêu cầu hủy.');
+    }
+
+    public function show(Request $request, string $code)
+    {
+        $order = $this->accessibleOrder($request, $code);
+        $cancellation = DB::table('order_cancellations')->where('order_id', $order->id)->first();
+        $canCancel = !$request->user()?->is_owner || ($order->user_id ?? null) == $request->user()->id;
 
         $items = DB::table('order_items')->where('order_id', $order->id)->get();
 
-        return view('order', compact('order', 'items'));
+        return view('order', compact('order', 'items', 'cancellation', 'canCancel'));
     }
 }
