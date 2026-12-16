@@ -19,7 +19,7 @@
                         <x-catalog-photo :product="$product" />
                     @endif
                     <div>
-                        <strong>{{ $product?->displayName() ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                        <strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
                         @if ($product)<p class="muted">{{ App\Cart::display($product->unit_price) }} / sản phẩm</p>@endif
                     </div>
                 </div>

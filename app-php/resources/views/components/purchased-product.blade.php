@@ -1,6 +1,6 @@
 @props(['item'])
-@php($orderedProduct = new App\Models\Product(['name' => $item->product_name]))
+@php($name = App\Models\Product::originalOrderName($item->product_name, $item->product))
 <div class="purchased-product">
-    <x-catalog-photo :product="$item->product ?? $orderedProduct" />
-    <strong>{{ $orderedProduct->displayName() }}</strong>
+    <x-catalog-photo :product="$item->product ?? new App\Models\Product(['name' => $name])" />
+    <strong>{{ $name }}</strong>
 </div>

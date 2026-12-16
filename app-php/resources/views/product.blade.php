@@ -1,5 +1,5 @@
 @extends('layouts.owner')
-@section('title', $product->displayName())
+@section('title', $product->name)
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
 @endpush
@@ -20,7 +20,7 @@
             <p class="muted">Mã sản phẩm <strong>{{ $product->stock_code }}</strong></p>
             <span class="product-state">{{ $product->statusLabel() }}</span>
         </header>
-        <h1>{{ $product->displayName() }}</h1>
+        <h1>{{ $product->name }}</h1>
         <div class="product-buy">
             <div>
                 <p class="muted">Đơn giá</p>

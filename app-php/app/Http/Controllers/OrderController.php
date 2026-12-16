@@ -63,7 +63,7 @@ class OrderController extends Controller
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
                     ...($legacy ? [] : ['stock_code' => $item['product']->stock_code]),
-                    'product_name' => $item['product']->displayName(),
+                    'product_name' => $item['product']->name,
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['product']->unit_price,
                 ]);

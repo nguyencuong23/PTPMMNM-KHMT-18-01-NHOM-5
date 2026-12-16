@@ -55,22 +55,39 @@ class Product extends Model
 
     }
 
-    private function catalogEntry(): array
+    private static function catalog(): array
     {
         static $catalog;
-        $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
 
-        return $catalog[$this->name] ?? [$this->name, 40];
+        return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    public function displayName(): string
+    public static function originalOrderName(string $savedName, ?self $product): string
     {
-        return $this->catalogEntry()[0];
+        $catalog = self::catalog();
+        if (isset($catalog[$savedName])) {
+            return $savedName;
+        }
+
+        // Earlier checkouts saved translated names. Prefer the linked product for ambiguous translations.
+        if ($product && ($catalog[$product->name][0] ?? null) === $savedName) {
+            return $product->name;
+        }
+
+        static $originals;
+        if ($originals === null) {
+            $originals = [];
+            foreach ($catalog as $name => [$translation]) {
+                $originals[$translation] = array_key_exists($translation, $originals) ? null : $name;
+            }
+        }
+
+        return $originals[$savedName] ?? $savedName;
     }
 
     public function catalogTile(): int
     {
-        return $this->catalogEntry()[1];
+        return self::catalog()[$this->name][1] ?? 40;
     }
 
     public function statusLabel(): string

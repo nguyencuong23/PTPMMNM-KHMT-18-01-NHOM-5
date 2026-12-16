@@ -28,7 +28,7 @@
                         <li class="store-card">
                             <x-catalog-photo :product="$product" />
                             <span class="store-card-code">{{ $product->stock_code }}</span>
-                            <h3 class="store-card-name"><a href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a></h3>
+                            <h3 class="store-card-name"><a href="{{ route('products.show', $product) }}">{{ $product->name }}</a></h3>
                             <p class="store-card-price">{{ $product->formattedUnitPrice() }}</p>
                         </li>
                     @endforeach
