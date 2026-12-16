@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cart;
 use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
-        $query = Order::query()->where('user_id', $request->user()->id)->with('items');
+        $query = Order::query()->where('user_id', $request->user()->id)->with('items.product:id,name');
         if ($this->codeColumn() === 'code') {
             $query->select('id', 'code as order_code', 'total as total_amount', 'created_at as ordered_at');
         }
@@ -62,7 +63,7 @@ class OrderController extends Controller
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
                     ...($legacy ? [] : ['stock_code' => $item['product']->stock_code]),
-                    'product_name' => $item['product']->name,
+                    'product_name' => $item['product']->displayName(),
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['product']->unit_price,
                 ]);
@@ -171,7 +172,7 @@ class OrderController extends Controller
         $cancellation = DB::table('order_cancellations')->where('order_id', $order->id)->first();
         $canCancel = !$request->user()?->is_owner || ($order->user_id ?? null) == $request->user()->id;
 
-        $items = DB::table('order_items')->where('order_id', $order->id)->get();
+        $items = OrderItem::with('product:id,name')->where('order_id', $order->id)->get();
 
         return view('order', compact('order', 'items', 'cancellation', 'canCancel'));
     }

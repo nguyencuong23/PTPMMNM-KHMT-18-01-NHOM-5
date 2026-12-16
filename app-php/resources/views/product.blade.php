@@ -1,5 +1,8 @@
 @extends('layouts.owner')
-@section('title', $product->name)
+@section('title', $product->displayName())
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+@endpush
 @section('content')
 <section class="wrap storefront product-detail">
     <a class="product-back" href="{{ route('home') }}#san-pham">
@@ -9,11 +12,15 @@
         Tất cả sản phẩm
     </a>
     <article class="product-sheet">
+        <figure>
+            <x-catalog-photo :product="$product" />
+            <figcaption class="muted">Ảnh minh họa theo nhóm sản phẩm</figcaption>
+        </figure>
         <header>
             <p class="muted">Mã sản phẩm <strong>{{ $product->stock_code }}</strong></p>
             <span class="product-state">{{ $product->statusLabel() }}</span>
         </header>
-        <h1>{{ $product->name }}</h1>
+        <h1>{{ $product->displayName() }}</h1>
         <div class="product-buy">
             <div>
                 <p class="muted">Đơn giá</p>

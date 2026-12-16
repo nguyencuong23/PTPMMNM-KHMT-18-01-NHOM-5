@@ -1,5 +1,8 @@
 @extends('layouts.owner')
 @section('title', 'Đơn mua')
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+@endpush
 @section('content')
 <section class="wrap storefront receipt">
     <div class="receipt-heading">
@@ -16,7 +19,7 @@
             <ul>
                 @foreach ($order->items as $item)
                     <li class="receipt-row">
-                        <strong>{{ $item->product_name }}</strong>
+                        <x-purchased-product :item="$item" />
                         <span>{{ $item->quantity }} × {{ App\Cart::display($item->unit_price) }}</span>
                     </li>
                 @endforeach

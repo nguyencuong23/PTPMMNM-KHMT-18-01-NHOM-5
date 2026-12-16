@@ -1,5 +1,8 @@
 @extends('layouts.owner')
 @section('title', 'Giỏ hàng')
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+@endpush
 @section('content')
 <section class="wrap storefront cart-page">
     <header class="cart-heading">
@@ -11,8 +14,14 @@
         @forelse ($items as $item)
             @php($product = $item['product'])
             <li class="cart-line">
-                <div class="cart-info"><strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
-                    @if ($product)<p class="muted">{{ App\Cart::display($product->unit_price) }} / sản phẩm</p>@endif
+                <div class="cart-info">
+                    @if ($product)
+                        <x-catalog-photo :product="$product" />
+                    @endif
+                    <div>
+                        <strong>{{ $product?->displayName() ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                        @if ($product)<p class="muted">{{ App\Cart::display($product->unit_price) }} / sản phẩm</p>@endif
+                    </div>
                 </div>
                 <form class="cart-stepper" id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                     @csrf @method('PATCH')

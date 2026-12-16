@@ -55,6 +55,24 @@ class Product extends Model
 
     }
 
+    private function catalogEntry(): array
+    {
+        static $catalog;
+        $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        return $catalog[$this->name] ?? [$this->name, 40];
+    }
+
+    public function displayName(): string
+    {
+        return $this->catalogEntry()[0];
+    }
+
+    public function catalogTile(): int
+    {
+        return $this->catalogEntry()[1];
+    }
+
     public function statusLabel(): string
     {
         return $this->is_active ? 'Đang bán' : 'Đã ẩn';

@@ -2,6 +2,9 @@
 
 @section('title', 'Trang chủ')
 
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+@endpush
 @section('content')
     <div class="wrap storefront">
 
@@ -19,11 +22,13 @@
             @if ($products->isEmpty())
                 <p class="muted">Hiện chưa có sản phẩm nào đang bán.</p>
             @else
+                <p class="muted photo-note">Ảnh minh họa theo nhóm sản phẩm</p>
                 <ul class="store-grid">
                     @foreach ($products as $product)
                         <li class="store-card">
+                            <x-catalog-photo :product="$product" />
                             <span class="store-card-code">{{ $product->stock_code }}</span>
-                            <h3 class="store-card-name"><a href="{{ route('products.show', $product) }}">{{ $product->name }}</a></h3>
+                            <h3 class="store-card-name"><a href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a></h3>
                             <p class="store-card-price">{{ $product->formattedUnitPrice() }}</p>
                         </li>
                     @endforeach
