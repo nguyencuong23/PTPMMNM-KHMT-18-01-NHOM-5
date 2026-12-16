@@ -11,10 +11,12 @@
     <a class="skip-link" href="#main">Đến nội dung</a>
     <header class="site-header">
         <div @class(['wrap', 'header-inner', 'wrap-admin' => request()->routeIs('admin', 'admin.*')])>
-            <a class="brand" href="{{ route('home') }}">Tiệm Thiết Yếu<span aria-hidden="true">.</span></a>
+            <a class="brand" href="{{ route('home') }}">Tiệm Thiết Yếu</a>
             <nav class="nav" aria-label="Điều hướng chính">
                 <a href="{{ route('home') }}#san-pham">Sản phẩm</a>
+                <a href="{{ route('cart') }}">Giỏ hàng ({{ array_sum(session('cart', [])) }})</a>
                 @auth
+                    <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index')) aria-current="page" @endif>Đơn mua</a>
                     @if (auth()->user()->is_owner)
                         <a href="{{ route('admin') }}" @if(request()->routeIs('admin', 'admin.*')) aria-current="page" @endif>Quản trị</a>
                     @endif

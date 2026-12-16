@@ -52,6 +52,42 @@ class Product extends Model
     public function formattedUnitPrice(): string
     {
         return InvoiceItem::formatMoney($this->unit_price).' VNĐ';
+
+    }
+
+    private static function catalog(): array
+    {
+        static $catalog;
+
+        return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public static function originalOrderName(string $savedName, ?self $product): string
+    {
+        $catalog = self::catalog();
+        if (isset($catalog[$savedName])) {
+            return $savedName;
+        }
+
+        // Earlier checkouts saved translated names. Prefer the linked product for ambiguous translations.
+        if ($product && ($catalog[$product->name][0] ?? null) === $savedName) {
+            return $product->name;
+        }
+
+        static $originals;
+        if ($originals === null) {
+            $originals = [];
+            foreach ($catalog as $name => [$translation]) {
+                $originals[$translation] = array_key_exists($translation, $originals) ? null : $name;
+            }
+        }
+
+        return $originals[$savedName] ?? $savedName;
+    }
+
+    public function catalogTile(): int
+    {
+        return self::catalog()[$this->name][1] ?? 40;
     }
 
     public function statusLabel(): string

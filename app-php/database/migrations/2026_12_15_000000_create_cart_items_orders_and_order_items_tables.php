@@ -20,33 +20,41 @@ return new class extends Migration
             $table->unique(['user_id', 'product_id']);
         });
 
-        Schema::create('orders', function (Blueprint $table) use ($codeCollation) {
-            $table->id();
-            $table->string('order_code', 32)->collation($codeCollation)->unique();
-            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
-            $table->decimal('total_amount', 16, 2);
-            $table->dateTime('ordered_at')->index();
-            $table->timestamps();
-
+        Schema::table('orders', function (Blueprint $table) {
+            $table->renameColumn('code', 'order_code');
+            $table->renameColumn('total', 'total_amount');
+        });
+        Schema::table('orders', function (Blueprint $table) {
+            if (!Schema::hasColumn('orders', 'user_id')) {
+                $table->foreignId('user_id')->nullable()->constrained('users')->restrictOnDelete();
+            }
+            $table->dateTime('ordered_at')->nullable()->index();
+            $table->timestamp('updated_at')->nullable();
             $table->index(['user_id', 'ordered_at']);
         });
+        DB::table('orders')->update(['ordered_at' => DB::raw('created_at')]);
 
-        Schema::create('order_items', function (Blueprint $table) use ($codeCollation) {
-            $table->id();
-            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
-            $table->foreignId('product_id')->nullable()->constrained('products')->nullOnDelete();
-            $table->string('stock_code', 32)->collation($codeCollation);
-            $table->string('product_name', 255);
-            $table->unsignedInteger('quantity');
-            $table->decimal('unit_price', 12, 2);
+        Schema::table('order_items', function (Blueprint $table) use ($codeCollation) {
+            $table->string('stock_code', 32)->nullable()->collation($codeCollation);
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('order_items');
-        Schema::dropIfExists('orders');
+        Schema::table('order_items', function (Blueprint $table) {
+            $table->dropColumn(['stock_code', 'created_at', 'updated_at']);
+        });
+        Schema::table('orders', function (Blueprint $table) {
+            $table->dropIndex(['user_id', 'ordered_at']);
+            $table->dropIndex(['ordered_at']);
+            // Keep the buyer association when reverting to legacy order columns.
+            $table->dropColumn(['ordered_at', 'updated_at']);
+        });
+        Schema::table('orders', function (Blueprint $table) {
+            $table->renameColumn('order_code', 'code');
+            $table->renameColumn('total_amount', 'total');
+        });
         Schema::dropIfExists('cart_items');
     }
 };
