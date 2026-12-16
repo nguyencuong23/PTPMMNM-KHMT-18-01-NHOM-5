@@ -21,7 +21,9 @@ class ShopController extends Controller
         }
         $request->session()->increment($key);
 
-        return redirect()->route('cart')->with('status', 'Đã thêm sản phẩm vào giỏ.');
+        // Giữ khách ở đúng màn hình sản phẩm sau khi thêm. Số lượng trên
+        // thanh điều hướng và thông báo xác nhận sẽ được cập nhật qua session.
+        return back()->with('status', 'Đã thêm sản phẩm vào giỏ.');
     }
 
     public function cart(Request $request)
