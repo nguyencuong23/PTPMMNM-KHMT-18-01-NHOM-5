@@ -92,8 +92,10 @@ class ShoppingTest extends TestCase
         $codes = DB::table('orders')->orderByDesc('id')->pluck('order_code');
         $this->get('/my-orders')->assertOk()->assertSee('Bàn chải mềm')
             ->assertSeeInOrder($codes->take(5)->all())->assertDontSee($codes->last());
+        $this->get('/my-orders?page=999')->assertRedirect('/my-orders?page=2');
         $this->get('/my-orders?page=2')->assertSee($codes->last());
         $this->actingAs(User::factory()->create());
+        $this->get('/my-orders?page=999')->assertRedirect('/my-orders');
         $this->get('/my-orders')->assertDontSee($codes->first())->assertSee('Bạn chưa có đơn mua nào.');
     }
 

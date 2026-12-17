@@ -25,6 +25,9 @@ class OrderController extends Controller
         }
 
         $orders = $query->with('items.product:id,name')->orderByDesc('ordered_at')->orderByDesc('id')->paginate(5);
+        if ($orders->currentPage() > $orders->lastPage()) {
+            return redirect()->route('orders.index', $orders->lastPage() > 1 ? ['page' => $orders->lastPage()] : []);
+        }
 
         $statuses = DB::table('order_cancellations')->whereIn('order_id', $orders->pluck('id'))
             ->pluck('status', 'order_id');
