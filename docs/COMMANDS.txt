@@ -1,0 +1,55 @@
+LỆNH ARTISAN CỦA DỰ ÁN
+
+Mở PowerShell tại thư mục gốc dự án rồi chạy
+
+    Set-Location .\app-php
+
+Nếu đã ở app-php, bỏ qua bước này. Kiểm tra kết nối database trong .env
+trước khi tạo tài khoản, nhập dữ liệu hoặc chạy migration.
+
+1. Tạo tài khoản chủ cửa hàng
+
+    php artisan owner:create
+
+Nhập họ tên, tên đăng nhập, email, mật khẩu và xác nhận mật khẩu theo lời nhắc.
+
+2. Nhập danh mục sản phẩm từ Online Retail
+
+    php artisan products:import-online-retail cuong
+
+Thay cuong bằng tên đăng nhập của chủ cửa hàng. Lệnh đọc tệp
+dataset/Online Retail.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
+Để nhập hóa đơn lịch sử, dùng màn hình nhập dữ liệu trong Quản trị.
+
+Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ chế độ này bằng
+
+    php artisan products:import-online-retail cuong --mode=append
+
+Chỉ dùng lệnh sau khi muốn cập nhật cả tên và đơn giá của các mã đã có.
+Trạng thái bán của sản phẩm hiện có được giữ nguyên.
+
+    php artisan products:import-online-retail cuong --mode=overwrite
+
+3. Tạo sản phẩm và hóa đơn mẫu để thử gợi ý mua kèm
+
+    php artisan demo:seed-invoices
+
+Lệnh ghi dữ liệu vào products, invoices và invoice_items.
+
+    DEMO-BC     Bàn chải         12.000 đ     Giá trên hóa đơn 0,38 GBP
+    DEMO-KDR    Kem đánh răng    25.000 đ     Giá trên hóa đơn 0,78 GBP
+
+10 hóa đơn từ 01/01/2010 đến 10/01/2010 gồm 16 dòng hàng, mỗi dòng 1 món.
+
+    DEMO001 đến DEMO006    Cả hai sản phẩm
+    DEMO007 và DEMO008     Chỉ bàn chải
+    DEMO009 và DEMO010     Chỉ kem đánh răng
+
+Chạy lại với dữ liệu trùng khớp sẽ không tạo bản ghi trùng. Nếu mã đã có
+nhưng thông tin khác, lệnh hủy mọi thay đổi của lần chạy đó.
+Lệnh chỉ tạo dữ liệu. Khi tính gợi ý cho ca demo, chọn đủ 10 hóa đơn trên.
+
+4. Xem hướng dẫn của từng lệnh
+    php artisan help owner:create
+    php artisan help products:import-online-retail
+    php artisan help demo:seed-invoices
