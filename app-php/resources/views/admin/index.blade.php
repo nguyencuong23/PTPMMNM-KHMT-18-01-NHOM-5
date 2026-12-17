@@ -21,6 +21,8 @@
             </div>
         </div>
 
+        <x-order-lookup :action="route('orders.lookup')" />
+
         <section class="kpi-grid" aria-label="Thống kê sản phẩm">
             <a class="kpi-card" href="{{ route('admin.products.index') }}">
                 <div class="kpi-head">

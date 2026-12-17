@@ -52,7 +52,7 @@ class Order extends Model
 
     public function formattedOrderedAt(): string
     {
-        return $this->ordered_at?->format('d/m/Y H:i') ?? '';
+        return $this->ordered_at?->timezone('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') ?? '';
     }
 
     public function formattedTotalAmount(): string

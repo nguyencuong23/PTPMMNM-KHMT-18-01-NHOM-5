@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
     public function index(Request $request): View|RedirectResponse
     {
+
         $rawPage = $request->query('page');
         $parsedPage = $rawPage === null
             ? 1

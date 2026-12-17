@@ -8,8 +8,28 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ShopController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
+Route::middleware('auth')->group(function () {
+    Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
+    Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
+    Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
+    Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
+    Route::post('/orders/{code}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
+});
+
+Route::middleware(['auth', 'owner'])->group(function () {
+    Route::get('/admin/cancellations', [OrderController::class, 'cancellations'])->name('admin.cancellations');
+    Route::patch('/admin/cancellations/{id}', [OrderController::class, 'review'])->whereNumber('id')->name('admin.cancellations.review');
+});
+
+Route::get('/admin/orders', [OrderController::class, 'lookup'])->middleware(['auth', 'owner'])->name('orders.lookup');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');

@@ -52,6 +52,19 @@ class Product extends Model
     public function formattedUnitPrice(): string
     {
         return InvoiceItem::formatMoney($this->unit_price).' VNĐ';
+
+    }
+
+    private static function catalog(): array
+    {
+        static $catalog;
+
+        return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function catalogTile(): int
+    {
+        return self::catalog()[$this->name][1] ?? 40;
     }
 
     public function statusLabel(): string
