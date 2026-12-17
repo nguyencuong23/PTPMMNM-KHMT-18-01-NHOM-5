@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Cart;
 use App\Models\Product;
 use Illuminate\Http\Request;
 
@@ -14,43 +15,53 @@ class ShopController extends Controller
 
     public function add(Request $request, int $id)
     {
-        $product = Product::active()->findOrFail($id);
-        $key = "cart.$product->id";
-        if ($request->session()->get($key, 0) >= 999) {
-            return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
-        }
-        $request->session()->increment($key);
-
-        // Giữ khách ở đúng màn hình sản phẩm sau khi thêm. Số lượng trên
-        // thanh điều hướng và thông báo xác nhận sẽ được cập nhật qua session.
-        return back()->with('status', 'Đã thêm sản phẩm vào giỏ.');
+        return $this->change($request, $id, 'add');
     }
 
     public function cart(Request $request)
     {
-        return view('cart', \App\Cart::price($request->session()->get('cart', [])));
+        return view('cart', Cart::price($request->user()));
     }
 
     public function update(Request $request, int $id)
     {
-        $action = $request->validate(['action' => 'required|in:plus,minus,remove'])['action'];
-        $key = "cart.$id";
-        $quantity = $request->session()->get($key);
-        abort_if(!$quantity, 404);
-        if ($action === 'remove' && $quantity === 1) {
-            $request->session()->forget($key);
-        } elseif ($action === 'remove' || ($action === 'minus' && $quantity === 1)) {
-            return redirect()->route('cart')->with('error', 'Vui lòng kiểm tra số lượng và xác nhận lại.');
-        } elseif ($action === 'minus') {
-            $request->session()->decrement($key);
-        } else {
-            Product::active()->findOrFail($id);
-            if ($quantity >= 999) {
-                return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
-            }
-            $request->session()->increment($key);
-        }
+        $action = $request->validate(['action' => 'required|string|in:plus,minus,remove'])['action'];
 
-        return redirect()->route('cart');
+        return $this->change($request, $id, $action);
+    }
+
+    private function change(Request $request, int $id, string $action)
+    {
+        return Cart::change($request->user(), function ($items) use ($id, $action) {
+            $item = $items->where('product_id', $id)->lockForUpdate()->first();
+            if (!$item && $action !== 'add') {
+                return redirect()->route('cart')->with('error', 'Sản phẩm không còn trong giỏ. Vui lòng kiểm tra lại.');
+            }
+
+            if ($action === 'remove') {
+                $item->delete();
+            } elseif ($action === 'minus') {
+                if ($item->quantity <= 1) {
+                    return redirect()->route('cart')->with('error', 'Vui lòng xác nhận trước khi bỏ sản phẩm.');
+                }
+                $item->decrement('quantity');
+            } else {
+                if (!Product::active()->whereKey($id)->lockForUpdate()->first()) {
+                    return redirect()->route('cart')->with('error', 'Sản phẩm đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.');
+                }
+                if ($item?->quantity >= 999) {
+                    return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
+                }
+                if ($item) {
+                    $item->increment('quantity');
+                } else {
+                    $items->create(['product_id' => $id, 'quantity' => 1]);
+                }
+            }
+
+            return $action === 'add'
+                ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.')
+                : redirect()->route('cart');
+        });
     }
 }

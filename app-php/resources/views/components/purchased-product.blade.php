@@ -1,5 +1,5 @@
 @props(['item'])
-@php($name = App\Models\Product::originalOrderName($item->product_name, $item->product))
+@php($name = $item->product_name)
 <div class="purchased-product">
     <x-catalog-photo :product="$item->product ?? new App\Models\Product(['name' => $name])" />
     <strong>{{ $name }}</strong>

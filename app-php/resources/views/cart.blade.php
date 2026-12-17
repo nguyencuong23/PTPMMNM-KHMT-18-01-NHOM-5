@@ -34,6 +34,7 @@
                     @if ($product)
                         <button class="button button-outline" name="action" value="plus" aria-label="Tăng số lượng">+</button>
                     @endif
+                    <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog">Xóa</button>
                 </form>
                 @if ($product)<strong class="cart-subtotal">{{ App\Cart::display(App\Cart::decimal($item['subtotal'])) }}</strong>@endif
             </li>

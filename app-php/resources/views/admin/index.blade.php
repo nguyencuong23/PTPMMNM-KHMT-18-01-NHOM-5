@@ -21,13 +21,7 @@
             </div>
         </div>
 
-        <form action="{{ route('orders.lookup') }}" method="get" class="admin-lookup">
-            <div class="field">
-                <label for="order-code">Tra cứu đơn hàng</label>
-                <input id="order-code" name="code" placeholder="Nhập mã DH-…" maxlength="32" required>
-            </div>
-            <button class="button">Xem đơn hàng</button>
-        </form>
+        <x-order-lookup :action="route('orders.lookup')" />
 
         <section class="kpi-grid" aria-label="Thống kê sản phẩm">
             <a class="kpi-card" href="{{ route('admin.products.index') }}">
