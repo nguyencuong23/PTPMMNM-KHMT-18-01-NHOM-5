@@ -16,7 +16,7 @@
         </div>
         <div>
             <dt>Thời gian đặt hàng</dt>
-            <dd>{{ \Illuminate\Support\Carbon::parse($order->ordered_at)->format('H:i · d/m/Y') }}</dd>
+            <dd>{{ $order->formattedOrderedAt() }}</dd>
         </div>
     </dl>
     <div class="receipt-panel">

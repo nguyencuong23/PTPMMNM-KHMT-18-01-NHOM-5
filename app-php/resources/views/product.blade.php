@@ -26,16 +26,20 @@
                 <p class="muted">Đơn giá</p>
                 <strong>{{ $product->formattedUnitPrice() }}</strong>
             </div>
-            <form method="post" action="{{ route('cart.add', $product) }}">
-                @csrf
-                <button class="button" type="submit">
-                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M2 3h3l3 13h11l3-10H6m8 2v5m-2.5-2.5h5"/>
-                        <circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
-                    </svg>
-                    Thêm vào giỏ
-                </button>
-            </form>
+            @guest
+                <a class="button" href="{{ route('login') }}">Đăng nhập để thêm vào giỏ</a>
+            @else
+                <form method="post" action="{{ route('cart.add', $product) }}">
+                    @csrf
+                    <button class="button" type="submit">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 3h3l3 13h11l3-10H6m8 2v5m-2.5-2.5h5"/>
+                            <circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
+                        </svg>
+                        Thêm vào giỏ
+                    </button>
+                </form>
+            @endguest
         </div>
     </article>
 </section>

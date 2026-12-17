@@ -9,6 +9,7 @@
         <h1>Đơn mua</h1>
         <a href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
     </div>
+    <x-order-lookup :action="route('orders.index')" />
     @forelse ($orders as $order)
         <article class="receipt-panel purchase">
             <header class="receipt-heading">
