@@ -199,9 +199,15 @@
 
 .adt-table th,
 .adt-table td {
-    padding: 12px 14px;
+    padding: 13px 16px;
     border-bottom: 1px solid var(--color-divider);
     vertical-align: middle;
+}
+
+.adt-table td.col-name {
+    max-width: 340px;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
 }
 
 .adt-table thead .adt-head-row th {
@@ -395,38 +401,39 @@ th[aria-sort="descending"] .adt-sort-icon {
     transform: translateY(-1px);
 }
 
-.adt-row-edit,
-.adt-row-view {
+.adt-table .row-actions .adt-row-edit,
+.adt-table .row-actions .adt-row-view {
     background: var(--color-tint);
     border-color: var(--color-tint-border);
     color: var(--color-primary);
 }
 
-.adt-row-edit:hover,
-.adt-row-view:hover {
+.adt-table .row-actions .adt-row-edit:hover,
+.adt-table .row-actions .adt-row-view:hover {
     background: var(--color-primary);
     border-color: var(--color-primary);
     color: var(--color-on-primary);
 }
 
-.adt-row-hide {
+.adt-table .row-actions .adt-row-hide {
     background: var(--color-accent-soft);
     border-color: var(--color-accent);
     color: var(--color-accent-ink);
 }
 
-.adt-row-hide:hover {
+.adt-table .row-actions .adt-row-hide:hover {
     background: var(--color-accent);
+    border-color: var(--color-accent);
     color: var(--color-ink);
 }
 
-.adt-row-unhide {
+.adt-table .row-actions .adt-row-unhide {
     background: var(--color-success-soft);
     border-color: var(--color-tint-border);
     color: var(--color-success);
 }
 
-.adt-row-unhide:hover {
+.adt-table .row-actions .adt-row-unhide:hover {
     background: var(--color-success);
     border-color: var(--color-success);
     color: var(--color-on-primary);
@@ -438,6 +445,8 @@ th[aria-sort="descending"] .adt-sort-icon {
     position: sticky;
     right: 0;
     z-index: 4;
+    min-width: 108px;
+    padding-inline: 16px;
     text-align: right;
     white-space: nowrap;
     border-left: 1px solid var(--color-divider);
@@ -480,6 +489,12 @@ th[aria-sort="descending"] .adt-sort-icon {
     display: grid;
     justify-items: center;
     gap: 10px;
+}
+
+.adt-panel .pagination-bar {
+    padding: 14px 20px;
+    border-top: 1px solid var(--color-divider);
+    margin: 0;
 }
 
 /* Responsive Toolbar */

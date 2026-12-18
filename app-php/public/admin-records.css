@@ -32,6 +32,14 @@
     padding: 0;
     font-weight: 400;
 }
+.admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 18px;
+}
 .products-heading { align-items: center; gap: 12px 16px; }
 .products-heading h1 { margin-right: auto; }
 .products-heading .admin-filters { width: auto; }
