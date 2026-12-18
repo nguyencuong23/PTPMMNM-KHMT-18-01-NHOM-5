@@ -6,6 +6,10 @@
     <script src="{{ asset('admin-products.js') }}?v={{ filemtime(public_path('admin-products.js')) }}" defer></script>
 @endPushOnce
 
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('admin-records.css') }}?v={{ filemtime(public_path('admin-records.css')) }}">
+@endpush
+
 @section('content')
     @php
         $search = $search ?? '';
@@ -90,7 +94,7 @@
                             name="q"
                             type="search"
                             value="{{ $search }}"
-                            placeholder="Tìm mã hàng hoặc tên..."
+                            placeholder="Mã hoặc tên"
                             autocomplete="off"
                         >
                         <button class="search-submit" type="submit">Tìm</button>

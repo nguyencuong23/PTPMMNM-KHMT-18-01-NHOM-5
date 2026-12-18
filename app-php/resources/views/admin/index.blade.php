@@ -2,158 +2,76 @@
 
 @section('title', 'Quản trị cửa hàng')
 
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('counter.css') }}?v={{ filemtime(public_path('counter.css')) }}">
+@endpush
+
 @section('content')
     <x-admin-shell :product-count="$counts['all']" :invoice-count="$invoiceCount ?? null">
-        <div class="admin-header">
-            <div>
-                <h1>Quản trị cửa hàng</h1>
-                <p class="muted">Xin chào, {{ auth()->user()->name }}.</p>
-            </div>
-            <div class="admin-header-actions">
-                <a class="button button-outline" href="{{ route('admin.products.index') }}">Quản lý sản phẩm</a>
-                <a class="button" href="{{ route('admin.products.create') }}">
-                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 5v14"/>
-                        <path d="M5 12h14"/>
-                    </svg>
-                    Thêm sản phẩm
-                </a>
-            </div>
+        <header class="counter-head">
+            <h1>Quản trị cửa hàng</h1>
+            <a class="button" href="{{ route('admin.products.create') }}">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2">
+                    <path d="M9 2v14M2 9h14"/>
+                </svg>
+                Thêm sản phẩm
+            </a>
+        </header>
+
+        <div class="counter-search">
+            <x-order-lookup :action="route('orders.lookup')" />
+            <svg class="printer" aria-hidden="true" viewBox="0 0 260 165" fill="none">
+                <g transform="rotate(9 130 90)" stroke="#172657" stroke-width="3" stroke-linejoin="round">
+                    <path fill="#93b5fc" d="M39 154V99l26-33h131l24 33v55z"/>
+                    <rect x="39" y="99" width="181" height="88" rx="12" fill="#7698e7"/>
+                    <path d="M61 119h136" stroke-width="10" stroke-linecap="round"/>
+                    <path fill="#ffdf79" d="M75 119Q48 73 79 9l10 7 10-7 10 7 10-7 10 7 10-7 10 7 10-7 10 7 10-7 10 7 10-7q-31 64-4 110z"/>
+                    <path d="M91 39h52M86 54h36m25 0h15M84 65h44m17 0h15" stroke-linecap="round"/>
+                    <path d="M86 81v20m7-20v20m14-20v20m6-20v20m17-20v20m13-20v20m6-20v20m13-20v20M100 81v20m22-20v20m15-20v20m19-20v20" stroke-width="4"/>
+                    <circle cx="62" cy="141" r="5" fill="#ffdf79"/>
+                </g>
+            </svg>
         </div>
 
-        <x-order-lookup :action="route('orders.lookup')" />
-
-        <section class="kpi-grid" aria-label="Thống kê sản phẩm">
-            <a class="kpi-card" href="{{ route('admin.products.index') }}">
-                <div class="kpi-head">
-                    <span class="kpi-label">Tổng sản phẩm</span>
-                    <span class="kpi-icon kpi-icon-primary" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/>
-                            <path d="M12 22V12"/>
-                            <path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/>
-                        </svg>
-                    </span>
+        <section class="inventory" aria-labelledby="recent">
+            <div class="stock">
+                @foreach (['all' => 'Tổng sản phẩm', 'active' => 'Đang bán', 'hidden' => 'Đã ẩn'] as $status => $label)
+                    <a href="{{ route('admin.products.index', $status === 'all' ? [] : ['status' => $status]) }}">
+                        {{ $label }} <strong>{{ $counts[$status] }}</strong>
+                    </a>
+                @endforeach
+            </div>
+            <div class="counter-head">
+                <h2 id="recent">Sản phẩm mới cập nhật</h2>
+                <a href="{{ route('admin.products.index') }}">Quản lý sản phẩm</a>
+            </div>
+            @if ($recentProducts->isEmpty())
+                <div class="empty-state">
+                    <p>Chưa có sản phẩm nào</p>
+                    <a href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                 </div>
-                <p class="kpi-value">{{ $counts['all'] }}</p>
-            </a>
-
-            <a class="kpi-card" href="{{ route('admin.products.index', ['status' => 'active']) }}">
-                <div class="kpi-head">
-                    <span class="kpi-label">Đang bán</span>
-                    <span class="kpi-icon kpi-icon-active" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 6 9 17l-5-5"/>
-                        </svg>
-                    </span>
-                </div>
-                <p class="kpi-value">{{ $counts['active'] }}</p>
-            </a>
-
-            <a class="kpi-card" href="{{ route('admin.products.index', ['status' => 'hidden']) }}">
-                <div class="kpi-head">
-                    <span class="kpi-label">Đã ẩn</span>
-                    <span class="kpi-icon kpi-icon-hidden" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
-                            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
-                            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
-                            <line x1="2" x2="22" y1="2" y2="22"/>
-                        </svg>
-                    </span>
-                </div>
-                <p class="kpi-value">{{ $counts['hidden'] }}</p>
-            </a>
+            @else
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Tên sản phẩm</th>
+                            <th scope="col">Mã hàng</th>
+                            <th scope="col">Đơn giá</th>
+                            <th scope="col">Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($recentProducts as $product)
+                            <tr>
+                                <th scope="row">{{ $product->name }}</th>
+                                <td>{{ $product->stock_code }}</td>
+                                <td>{{ $product->formattedUnitPrice() }}</td>
+                                <td><span @class(['selling' => $product->is_active])>{{ $product->statusLabel() }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
         </section>
-
-        <div class="dashboard-grid">
-            <section class="admin-panel dashboard-card" aria-label="Sản phẩm mới cập nhật">
-                <div class="panel-head">
-                    <h2>Sản phẩm mới cập nhật</h2>
-                    <a class="panel-link" href="{{ route('admin.products.index') }}">Xem tất cả</a>
-                </div>
-
-                @if ($recentProducts->isEmpty())
-                    <div class="empty-state empty-state-compact">
-                        <p class="empty-title">Chưa có sản phẩm nào</p>
-                        <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
-                    </div>
-                @else
-                    <div class="table-scroll">
-                        <table class="data-table data-table-compact">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Mã hàng</th>
-                                    <th scope="col">Tên sản phẩm</th>
-                                    <th scope="col" class="col-num">Đơn giá</th>
-                                    <th scope="col">Trạng thái</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($recentProducts as $product)
-                                    <tr @class(['row-hidden' => ! $product->is_active])>
-                                        <td class="col-code">
-                                            <span class="stock-code">{{ $product->stock_code }}</span>
-                                        </td>
-                                        <td class="col-name">
-                                            <strong>{{ $product->name }}</strong>
-                                        </td>
-                                        <td class="col-num">{{ $product->formattedUnitPrice() }}</td>
-                                        <td class="col-status">
-                                            <span @class([
-                                                'status-badge',
-                                                'status-active' => $product->is_active,
-                                                'status-hidden' => ! $product->is_active,
-                                            ])>
-                                                <span class="status-dot" aria-hidden="true"></span>
-                                                {{ $product->statusLabel() }}
-                                            </span>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-            </section>
-
-            <section class="admin-panel dashboard-card" aria-label="Khu vực quản lý">
-                <div class="panel-head">
-                    <h2>Khu vực quản lý</h2>
-                </div>
-
-                <div class="module-list">
-                    <a class="module-item module-item-interactive" href="{{ route('admin.products.index') }}">
-                        <div class="module-body">
-                            <strong>Sản phẩm</strong>
-                            <p class="muted">Danh mục và trạng thái bán</p>
-                        </div>
-                        <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m9 18 6-6-6-6"/>
-                        </svg>
-                    </a>
-
-                    <a class="module-item module-item-interactive" href="{{ route('admin.invoices.index') }}">
-                        <div class="module-body">
-                            <strong>Hóa đơn</strong>
-                            <p class="muted">Nhập tệp bán và lịch sử bán</p>
-                        </div>
-                        <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m9 18 6-6-6-6"/>
-                        </svg>
-                    </a>
-
-                    <a class="module-item module-item-interactive" href="{{ route('admin.recommendations.index') }}">
-                        <div class="module-body">
-                            <strong>Gợi ý mua cùng</strong>
-                            <p class="muted">Tính lại gợi ý cho giỏ hàng</p>
-                        </div>
-                        <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="m9 18 6-6-6-6"/>
-                        </svg>
-                    </a>
-                </div>
-            </section>
-        </div>
     </x-admin-shell>
 @endsection

@@ -31,7 +31,11 @@
             </div>
         </article>
     @empty
-        <p class="collection muted">Bạn chưa có đơn mua nào.</p>
+        <div class="no-orders">
+            <img src="{{ asset('images/basket.svg') }}" width="180" height="136" alt="">
+            <p>Bạn chưa có đơn mua nào.</p>
+            <a class="button" href="{{ route('home') }}#san-pham">Xem sản phẩm</a>
+        </div>
     @endforelse
     <x-pagination :paginator="$orders" label="Phân trang đơn mua" unit="đơn hàng" />
 </section>

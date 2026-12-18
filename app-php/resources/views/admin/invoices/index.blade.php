@@ -2,6 +2,10 @@
 
 @section('title', 'Lịch sử bán')
 
+@push('scripts')
+    <link rel="stylesheet" href="{{ asset('admin-records.css') }}?v={{ filemtime(public_path('admin-records.css')) }}">
+@endpush
+
 @section('content')
     @php
         $search = $search ?? '';
@@ -70,7 +74,7 @@
                 </div>
             @else
                 <div class="table-scroll">
-                    <table class="data-table">
+                    <table class="data-table invoices">
                         <thead>
                             <tr>
                                 <th scope="col">Mã hóa đơn</th>
@@ -90,9 +94,9 @@
                                         </a>
                                     </td>
                                     <td>{{ $invoice->formattedInvoiceDate() }}</td>
-                                    <td class="col-num">{{ $invoice->items_count }}</td>
-                                    <td class="col-num">{{ (int) ($invoice->total_quantity ?? 0) }}</td>
-                                    <td class="col-num">{{ $invoice->formattedTotalAmount() }}</td>
+                                    <td class="col-num" data-label="Số dòng hàng">{{ $invoice->items_count }}</td>
+                                    <td class="col-num" data-label="Tổng số lượng">{{ (int) ($invoice->total_quantity ?? 0) }}</td>
+                                    <td class="col-num" data-label="Tổng tiền (GBP)">{{ $invoice->formattedTotalAmount() }}</td>
                                     <td class="col-actions">
                                         <a
                                             class="button button-outline button-sm"
