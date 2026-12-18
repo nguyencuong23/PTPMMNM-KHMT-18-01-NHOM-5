@@ -42,39 +42,7 @@
 <body @class(['is-storefront' => ! $isAdmin, 'is-admin' => $isAdmin])>
     <a class="skip-link" href="#main">Đến nội dung</a>
 
-    @if ($isAdmin)
-        <header class="site-header">
-            <div class="wrap header-inner wrap-admin">
-                <a class="brand" href="{{ route('home') }}">
-                    <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M6 16h28v19H6z" fill="var(--color-tint-strong)"/>
-                        <path d="M12 35V23h9v12m4-12h5v6h-5z" fill="var(--color-surface)"/>
-                        <path d="M3 15 8 5h24l5 10v2a4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0A4.25 4.25 0 0 1 3 17z" fill="var(--color-accent-soft)"/>
-                        <path d="M11.5 17 14 5h6v12a4.25 4.25 0 0 1-8.5 0Zm17 0L26 5h6l5 10v2a4.25 4.25 0 0 1-8.5 0Z" fill="var(--color-primary)"/>
-                    </svg>
-                    Tiệm Thiết Yếu
-                </a>
-                <nav class="nav" aria-label="Điều hướng chính">
-                    <a href="{{ route('home') }}#san-pham">Xem cửa hàng</a>
-                    <a href="{{ route('cart') }}">Giỏ hàng ({{ $cartCount }})</a>
-                    <a href="{{ route('orders.index') }}">Đơn mua</a>
-                    <a href="{{ route('admin') }}" aria-current="page">Quản trị</a>
-                    <div class="account-tools">
-                        <p class="nav-account">{{ auth()->user()->name }}</p>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button class="sign-out" type="submit" title="Đăng xuất">
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>
-                                </svg>
-                                <span class="sr-only">Đăng xuất</span>
-                            </button>
-                        </form>
-                    </div>
-                </nav>
-            </div>
-        </header>
-    @else
+    @if (! $isAdmin)
         <header class="site-header mp-header">
             <div class="mp-topbar">
                 <div class="wrap mp-topbar-inner">
@@ -260,11 +228,7 @@
         <x-editor-dialog />
     @endif
 
-    @if ($isAdmin)
-        <footer class="site-footer">
-            <div class="wrap wrap-admin">Tiệm Thiết Yếu · Khu vực quản trị</div>
-        </footer>
-    @else
+    @if (! $isAdmin)
         <footer class="site-footer mp-footer">
             <div class="wrap mp-footer-grid">
                 <div>
