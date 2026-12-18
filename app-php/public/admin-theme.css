@@ -16,7 +16,6 @@
 .admin-sidebar { background: transparent; border: none; padding: 0; }
 .sidebar-nav { overflow: visible; }
 .sidebar-link:hover { background: #e9eef7; }
-.sidebar-count { background: transparent; color: inherit; }
 .admin .sidebar-label { display: none; }
 @media (min-width: 1024px) {
     .admin-shell { grid-template-columns: 232px minmax(0, 1fr); }

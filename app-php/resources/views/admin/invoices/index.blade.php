@@ -48,7 +48,7 @@
                             name="q"
                             type="search"
                             value="{{ $search }}"
-                            placeholder="Tìm mã hóa đơn..."
+                            placeholder="Nhập mã hóa đơn"
                             autocomplete="off"
                         >
                         <button class="search-submit" type="submit">Tìm</button>
@@ -77,7 +77,7 @@
                     <table class="data-table invoices">
                         <thead>
                             <tr>
-                                <th scope="col">Mã hóa đơn</th>
+                                <th scope="col">Mã HĐ</th>
                                 <th scope="col">Ngày hóa đơn</th>
                                 <th scope="col" class="col-num">Số dòng hàng</th>
                                 <th scope="col" class="col-num">Tổng số lượng</th>

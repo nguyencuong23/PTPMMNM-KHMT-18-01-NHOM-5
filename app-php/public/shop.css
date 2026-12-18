@@ -325,19 +325,13 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .sidebar-link-disabled:hover svg { color: var(--color-muted); }
 .sidebar-count {
     margin-inline-start: auto;
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--color-bg);
-    border: 1px solid var(--color-divider);
     color: var(--color-muted);
-    font-size: .8125rem;
-    font-weight: 700;
+    font-size: .875rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
 }
-.sidebar-link[aria-current="page"] .sidebar-count {
-    background: var(--color-surface);
-    color: var(--color-primary);
-}
+.sidebar-link[aria-current="page"] .sidebar-count,
+.sidebar-link:hover .sidebar-count { color: inherit; }
 .sidebar-footer { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-divider); }
 .admin-header {
     display: flex;
@@ -613,14 +607,8 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .data-table tbody tr.row-hidden .col-num { color: var(--color-muted); }
 .col-code { white-space: nowrap; width: 1%; }
 .stock-code {
-    display: inline-block;
-    padding: 3px 9px;
-    border: 1px solid var(--color-divider);
-    border-radius: 6px;
-    background: var(--color-bg);
-    color: var(--color-ink);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: .875rem;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
 }
 .col-name { overflow-wrap: anywhere; }
@@ -715,7 +703,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 }
 .invoice-count-summary { margin-top: 0; font-size: .9375rem; }
 .invoice-code-link { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.invoice-code-link:hover .stock-code { border-color: var(--color-primary); color: var(--color-primary); }
+.invoice-code-link .stock-code { color: var(--color-primary); }
 .import-form { display: grid; gap: 18px; }
 .field input[type="file"] { padding: 8px 12px; cursor: pointer; }
 .import-rules {
@@ -767,7 +755,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .summary-stat-label { font-size: .875rem; font-weight: 650; color: var(--color-muted); }
 .summary-stat-value {
     font-size: clamp(1.35rem, 2.5vw, 1.75rem);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);

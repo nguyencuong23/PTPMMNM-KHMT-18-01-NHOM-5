@@ -32,7 +32,7 @@
                     </svg>
                     <span>Sản phẩm</span>
                     @if ($productCount !== null)
-                        <span class="sidebar-count">{{ $productCount }}</span>
+                        <span class="sidebar-count">{{ number_format($productCount, 0, ',', '.') }}</span>
                     @endif
                 </a>
 
@@ -45,7 +45,7 @@
                     </svg>
                     <span>Hóa đơn</span>
                     @if ($invoiceCount !== null)
-                        <span class="sidebar-count">{{ $invoiceCount }}</span>
+                        <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
                     @endif
                 </a>
 
