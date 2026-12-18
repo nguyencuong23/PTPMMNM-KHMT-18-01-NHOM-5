@@ -1,3 +1,7 @@
+.catalog-heading, .catalog-results { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.catalog-heading { justify-content: space-between; }
+.catalog-heading h2 { margin: 0; }
+.catalog-heading .search-group { flex: 1 1 280px; max-width: 380px; }
 .store-card { padding: 14px; gap: 8px; position: relative; transition: border-color .2s, box-shadow .2s; }
 .store-card:hover, .store-card:focus-within { border-color: var(--color-primary); box-shadow: 0 5px 16px #17392814; }
 .store-card-name a { text-decoration: none; }

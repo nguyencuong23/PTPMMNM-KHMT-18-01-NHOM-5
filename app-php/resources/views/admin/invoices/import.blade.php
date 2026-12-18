@@ -66,6 +66,9 @@
                     </div>
                 </div>
 
+                @if ($preview['error_count'])
+                    <p role="alert">Hóa đơn có dòng lỗi sẽ được bỏ qua toàn bộ. Hãy sửa các dòng lỗi rồi tải lại tệp để nhập các hóa đơn này.</p>
+                @endif
                 <div class="preview-summary-grid" aria-label="Thống kê xem trước">
                     <div class="summary-stat">
                         <span class="summary-stat-label">Hóa đơn sẽ nhập</span>
@@ -86,6 +89,9 @@
                         <strong class="summary-stat-value">{{ $skipped['total'] }}</strong>
                         <span class="muted summary-stat-note">
                             Hủy: {{ $skipped['cancelled'] }} · Trả: {{ $skipped['returns'] }} · Phí: {{ $skipped['fees'] }}
+                            @if ($skipped['invalid_invoice'] ?? 0)
+                                · Cùng hóa đơn với dòng lỗi: {{ $skipped['invalid_invoice'] }}
+                            @endif
                         </span>
                     </div>
 

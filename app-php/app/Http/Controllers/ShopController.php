@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Cart;
 use App\Models\Product;
+use App\Services\Recommender;
 use Illuminate\Http\Request;
 
 class ShopController extends Controller
@@ -13,14 +14,24 @@ class ShopController extends Controller
         return view('product', ['product' => Product::active()->findOrFail($id)]);
     }
 
-    public function add(Request $request, int $id)
+    public function add(Request $request, int $id, Recommender $recommender)
     {
-        return $this->change($request, $id, 'add');
+        $response = $this->change($request, $id, 'add');
+        if ($response->getTargetUrl() === route('products.show', $id) && $request->session()->has('status')) {
+            $codes = $request->user()->cartItems()->join('products', 'products.id', '=', 'cart_items.product_id')
+                ->where('products.is_active', true)->pluck('products.stock_code')->all();
+            $recommender->prefetch($codes);
+        }
+
+        return $response;
     }
 
-    public function cart(Request $request)
+    public function cart(Request $request, Recommender $recommender)
     {
-        return view('cart', Cart::price($request->user()));
+        $cart = Cart::price($request->user());
+        $codes = collect($cart['items'])->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->values();
+
+        return view('cart', $cart + ['suggestions' => $recommender->suggest($codes->all())]);
     }
 
     public function update(Request $request, int $id)

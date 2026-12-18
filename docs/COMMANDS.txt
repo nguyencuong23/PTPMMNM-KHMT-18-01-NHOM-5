@@ -53,3 +53,68 @@ Lệnh chỉ tạo dữ liệu. Khi tính gợi ý cho ca demo, chọn đủ 10 
     php artisan help owner:create
     php artisan help products:import-online-retail
     php artisan help demo:seed-invoices
+
+5. Chạy gợi ý mua cùng (PowerShell từ thư mục gốc)
+
+Cài một lần với Python 3.12 và tạo khóa riêng cho API tính lại.
+
+    python -m venv app-python\.venv
+    .\app-python\.venv\Scripts\python.exe -m pip install -r app-python\requirements.txt
+    python -c "import secrets; print(secrets.token_hex(32))"
+
+Dán khóa vừa tạo vào app-php\.env ở dòng RECOMMENDER_TOKEN=...
+Python tự đọc khóa trong app-php/.env. Nếu đã bật venv, chạy python main.py trong app-python.
+Không đưa khóa vào git. Dịch vụ mặc định chạy trên máy cục bộ.
+
+    Set-Location app-python
+    .\.venv\Scripts\python.exe main.py
+
+Trong cửa sổ khác, khởi động lại Laravel sau khi sửa .env.
+
+    Set-Location app-php
+    php artisan serve
+
+Mở thêm một cửa sổ tại thư mục gốc để chạy tiến trình nền. Giữ cửa sổ
+này mở cùng Laravel và Python. Khởi động lại worker sau khi đổi mã hoặc .env.
+
+    Set-Location app-php
+    php artisan queue:listen recommendations --timeout=0 --rest=3
+
+Dùng CACHE_STORE=file khi web và worker chạy trong cùng thư mục trên một máy.
+Hàng đợi vẫn dùng bảng jobs. Lệnh trên tiếp tục nhận việc sau khi tiến trình
+con mất kết nối. Gửi lại các yêu cầu đã báo lỗi. Nếu sau 2 phút chưa
+có worker nhận việc, mở worker rồi bấm tính lại.
+
+Vào Quản trị → Gợi ý mua cùng → chọn nguồn → Tính lại gợi ý.
+Mặc định dùng tất cả hóa đơn hợp lệ. Hóa đơn đã nhập loại DEMO001 đến
+DEMO010, kể cả khi dữ liệu còn có CSV khác ngoài Online Retail.
+Nguồn demo chỉ lấy các mã đó. Chọn ngày cuối để giữ hóa đơn mới hơn
+cho kiểm thử. Đơn mô phỏng trong orders luôn được tách riêng.
+
+Xem ví dụ API và cách chạy kiểm thử tích hợp trong docs/API.md.
+
+6. Kiểm tra hóa đơn mua cùng
+
+Sau khi cập nhật, khởi động lại Python và worker rồi tính lại để lưu mã
+hóa đơn và tổng lượng bán. Không cần migration Laravel mới.
+
+    php artisan demo:seed-invoices
+
+Chọn 10 hóa đơn demo, bấm Tính lại gợi ý, mở cặp Bàn chải và Kem đánh
+răng. Kết quả là 6 hóa đơn mua cùng trên 8 hóa đơn có bàn chải.
+
+Vào Hóa đơn, nhập docs/hoa-don-mua-cung.csv và xác nhận. Hai dòng bàn
+chải thuộc cùng EXTRA011 nên chỉ tăng một lần. Trở lại Gợi ý mua cùng,
+chọn Tất cả, đặt ngày cuối 11/01/2010 rồi tính lại. Tìm DEMO-BC và mở
+cặp để kiểm tra có 7 mã gồm EXTRA011. Kết quả này giả định không có
+hóa đơn khác chứa cặp mã trên trong khoảng ngày đã chọn.
+
+Chủ cửa hàng có thể mở căn cứ từ giỏ khi có bàn chải và chưa có kem
+đánh răng. Sau khi thử, tính lại với nguồn và ngày muốn dùng cho cửa hàng.
+
+7. Đánh giá gợi ý
+
+Chọn Hóa đơn đã nhập (trừ demo) nếu chỉ nhập Online Retail. Đặt ngày
+cuối 30/11/2011, bấm Tính lại gợi ý rồi Đánh giá gợi ý. Nút đánh giá
+dùng mốc của bộ đang chạy. Các hóa đơn sau mốc chỉ dùng để kiểm thử.
+Với 10 hóa đơn demo, thử ngày 05/01/2010 để còn một hóa đơn đủ hai món.

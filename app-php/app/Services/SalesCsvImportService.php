@@ -187,12 +187,17 @@ class SalesCsvImportService
             ];
         }
 
+        $skipped = $parsed['skipped'];
+        $skipped['invalid_invoice'] = $parsed['total_data_rows'] - $validRowsCount - $duplicateRowsCount
+            - $parsed['error_count'] - $skipped['total'];
+        $skipped['total'] += $skipped['invalid_invoice'];
+
         return [
             'new_invoices_count' => $newInvoicesCount,
             'duplicate_invoices_count' => $duplicateInvoicesCount,
             'valid_rows_count' => $validRowsCount,
             'duplicate_rows_count' => $duplicateRowsCount,
-            'skipped' => $parsed['skipped'],
+            'skipped' => $skipped,
             'errors' => $parsed['errors'],
             'error_count' => $parsed['error_count'],
             'total_data_rows' => $parsed['total_data_rows'],
@@ -341,6 +346,7 @@ class SalesCsvImportService
     {
         $columnMap = null;
         $invoices = [];
+        $invalid = [];
         $skipped = ['cancelled' => 0, 'returns' => 0, 'fees' => 0, 'total' => 0];
         $errors = [];
         $errorCount = 0;
@@ -398,7 +404,13 @@ class SalesCsvImportService
                 $rawUnitPrice
             );
 
+            $key = $this->invoiceKey($invoiceNo);
+            if (isset($parsedRow['invoice_date'], $invoices[$key])
+                && $invoices[$key]['invoice_date'] != $parsedRow['invoice_date']) {
+                $parsedRow['error'] = 'Ngày giờ không thống nhất giữa các dòng cùng mã hóa đơn.';
+            }
             if (isset($parsedRow['error'])) {
+                $invalid[$key] = true;
                 $errorCount++;
                 if (! $collectItemsForAllInvoices) {
                     $errors[] = [
@@ -412,8 +424,9 @@ class SalesCsvImportService
                 continue;
             }
 
-            $key = $this->invoiceKey($invoiceNo);
-
+            if (isset($invalid[$key])) {
+                continue;
+            }
             if (! isset($invoices[$key])) {
                 $invoices[$key] = [
                     'invoice_no' => $invoiceNo,
@@ -448,7 +461,7 @@ class SalesCsvImportService
         }
 
         return [
-            'invoices' => $invoices,
+            'invoices' => array_diff_key($invoices, $invalid),
             'skipped' => $skipped,
             'errors' => $errors,
             'error_count' => $errorCount,

@@ -48,11 +48,40 @@
     @if ($available)
         <form method="post" action="{{ route('checkout') }}">
             @csrf
+            <input type="hidden" name="version" value="{{ $version }}">
             <button class="button">Xác nhận đơn</button>
         </form>
     @endif
     </div>
     </div>
+    <section class="suggestions" aria-labelledby="suggestions-title">
+        <h2 id="suggestions-title">Thường mua cùng</h2>
+        @if ($suggestions === null)
+            <div class="suggestion">
+                <p>Tạm thời chưa lấy được gợi ý. Bạn vẫn có thể mua hàng.</p>
+                <a class="button button-outline" href="{{ route('cart') }}">Thử lại</a>
+            </div>
+        @elseif (! $suggestions)
+            <p class="muted">Chưa có gợi ý.</p>
+        @else
+            @foreach ($suggestions as $suggestion)
+                <form class="suggestion" action="{{ route('cart.add', $suggestion) }}" method="post">
+                    @csrf
+                    <div class="cart-info">
+                        <x-catalog-photo :product="$suggestion" />
+                        <div>
+                            <strong>{{ $suggestion->name }}</strong>
+                            <p>{{ App\Cart::display($suggestion->unit_price) }}</p>
+                            @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
+                                <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
+                            @endif
+                        </div>
+                    </div>
+                    <button class="button button-outline">Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
+                </form>
+            @endforeach
+        @endif
+    </section>
 </section>
 <dialog id="remove-item" aria-labelledby="remove-question">
     <strong id="remove-question">Bạn có chắc chắn muốn bỏ sản phẩm này?</strong>

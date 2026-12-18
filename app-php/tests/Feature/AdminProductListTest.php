@@ -12,6 +12,21 @@ class AdminProductListTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_storefront_filters_active_names_and_preserves_search_across_pages(): void
+    {
+        Product::factory()->count(13)->create(['name' => 'Ribbon blue', 'is_active' => true]);
+        Product::factory()->hidden()->create(['name' => 'Ribbon hidden']);
+        Product::factory()->create(['stock_code' => 'RIBBON', 'name' => '100% Cotton', 'is_active' => true]);
+
+        $this->get('/?q=%20ribb%20')->assertOk()->assertSee('13 sản phẩm phù hợp')
+            ->assertSee('q=ribb&amp;page=2#san-pham', false)->assertDontSee('Ribbon hidden')->assertDontSee('Cotton');
+        $this->get('/?q=ribb&page=2')->assertSee('Ribbon blue');
+        $this->get('/?q=ribb&page=99')->assertRedirect(route('home', ['q' => 'ribb', 'page' => 2]));
+        $this->get('/?q=%25')->assertSee('100% Cotton')->assertDontSee('Ribbon blue');
+        $this->get('/?q=_')->assertSee('Không tìm thấy sản phẩm phù hợp.');
+        $this->get('/?q=0')->assertSee('100% Cotton')->assertDontSee('Ribbon blue');
+    }
+
     protected function beforeRefreshingDatabase(): void
     {
         $this->assertSame('sqlite', config('database.default'));
