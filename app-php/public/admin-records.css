@@ -76,9 +76,9 @@
 .pair-row:hover { background: var(--color-tint); }
 
 @media (max-width: 860px), (min-width: 1024px) and (max-width: 1140px) {
-    .data-table, .data-table tbody { display: block; min-width: 0; }
-    .data-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-    .data-table tbody tr {
+    .data-table:not(.adt-table), .data-table:not(.adt-table) tbody { display: block; min-width: 0; }
+    .data-table:not(.adt-table) thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .data-table:not(.adt-table) tbody tr {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
@@ -86,13 +86,13 @@
         padding: 16px;
         border-bottom: 1px solid var(--color-divider);
     }
-    .data-table tbody td { border: none; width: auto; white-space: normal; padding: 0; overflow-wrap: anywhere; }
-    .col-name { grid-column: 1 / -1; grid-row: 1; }
-    .col-code { font-size: .875rem; }
-    .invoices td:nth-child(2) { text-align: right; font-size: .875rem; }
-    .invoices td.col-num, .invoices td.col-actions { grid-column: 1 / -1; }
-    .invoices td.col-num { display: flex; justify-content: space-between; gap: 8px; }
-    .invoices td.col-num::before { content: attr(data-label); font-weight: 400; color: var(--color-muted); }
+    .data-table:not(.adt-table) tbody td { border: none; width: auto; white-space: normal; padding: 0; overflow-wrap: anywhere; }
+    .data-table:not(.adt-table) .col-name { grid-column: 1 / -1; grid-row: 1; }
+    .data-table:not(.adt-table) .col-code { font-size: .875rem; }
+    .data-table:not(.adt-table).invoices td:nth-child(2) { text-align: right; font-size: .875rem; }
+    .data-table:not(.adt-table).invoices td.col-num, .data-table:not(.adt-table).invoices td.col-actions { grid-column: 1 / -1; }
+    .data-table:not(.adt-table).invoices td.col-num { display: flex; justify-content: space-between; gap: 8px; }
+    .data-table:not(.adt-table).invoices td.col-num::before { content: attr(data-label); font-weight: 400; color: var(--color-muted); }
     .admin-toolbar { padding: 14px; }
     .admin-toolbar:has(.filter-tabs) { gap: 0; }
     .filter-tabs { width: 100%; justify-content: space-between; gap: 8px; border-radius: 0; }

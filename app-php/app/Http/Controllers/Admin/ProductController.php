@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
+use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
@@ -16,6 +17,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class ProductController extends Controller
@@ -313,6 +315,139 @@ class ProductController extends Controller
         }
 
         return $params;
+    }
+
+    public function template(ExcelSpreadsheetService $excel): BinaryFileResponse
+    {
+        return $excel->downloadXlsx(
+            'mau-import-san-pham.xlsx',
+            ['stock_code', 'name', 'unit_price', 'is_active'],
+            [
+                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 35000, 1],
+                ['SP-DEMO-02', 'Bàn chải lông mềm', 22000, 1],
+            ]
+        );
+    }
+
+    public function export(Request $request, ExcelSpreadsheetService $excel): BinaryFileResponse
+    {
+        $statusFilter = $this->normalizeStatus($request->query('status'));
+        $search = $this->normalizeSearch($request->query('q'));
+
+        $query = Product::query();
+        $this->applySearch($query, $search);
+
+        if ($statusFilter === 'active') {
+            $query->where('is_active', true);
+        } elseif ($statusFilter === 'hidden') {
+            $query->where('is_active', false);
+        }
+
+        $rows = [];
+        $query->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
+            foreach ($chunk as $product) {
+                $rows[] = [
+                    $product->stock_code,
+                    $product->name,
+                    (float) $product->unit_price,
+                    $product->statusLabel(),
+                ];
+            }
+        });
+
+        return $excel->downloadXlsx(
+            'danh-sach-san-pham.xlsx',
+            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái'],
+            $rows
+        );
+    }
+
+    public function import(Request $request, ExcelSpreadsheetService $excel): RedirectResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
+        ], [
+            'file.required' => 'Vui lòng chọn tệp Excel hoặc CSV để nhập.',
+            'file.mimes' => 'Chỉ hỗ trợ tệp định dạng .xlsx hoặc .csv.',
+        ]);
+
+        $uploaded = $validated['file'];
+
+        try {
+            $rows = $excel->readRows($uploaded->getRealPath(), (string) $uploaded->getClientOriginalExtension());
+        } catch (Throwable) {
+            return redirect()
+                ->route('admin.products.index')
+                ->with('error', 'Không thể đọc tệp Excel/CSV. Vui lòng dùng đúng tệp mẫu.');
+        }
+
+        if (count($rows) < 2) {
+            return redirect()
+                ->route('admin.products.index')
+                ->with('error', 'Tệp không có dữ liệu sản phẩm để nhập.');
+        }
+
+        $header = array_map(fn (string $h): string => mb_strtolower(trim($h)), $rows[0]);
+        $codeIdx = array_search('stock_code', $header, true);
+        $nameIdx = array_search('name', $header, true);
+        $priceIdx = array_search('unit_price', $header, true);
+        $activeIdx = array_search('is_active', $header, true);
+
+        if ($codeIdx === false || $nameIdx === false || $priceIdx === false) {
+            return redirect()
+                ->route('admin.products.index')
+                ->with('error', 'Thiếu cột bắt buộc (stock_code, name, unit_price). Hãy tải tệp mẫu để đối chiếu.');
+        }
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+
+        foreach (array_slice($rows, 1) as $row) {
+            $code = strtoupper(trim((string) ($row[$codeIdx] ?? '')));
+            $name = trim((string) ($row[$nameIdx] ?? ''));
+            $rawPrice = str_replace([',', ' '], ['.', ''], trim((string) ($row[$priceIdx] ?? '')));
+            $price = is_numeric($rawPrice) ? (float) $rawPrice : -1;
+
+            if ($code === '' || $name === '' || $price < 0) {
+                $skipped++;
+                continue;
+            }
+
+            $isActive = true;
+            if ($activeIdx !== false && isset($row[$activeIdx]) && $row[$activeIdx] !== '') {
+                $rawActive = mb_strtolower(trim((string) $row[$activeIdx]));
+                $isActive = ! in_array($rawActive, ['0', 'false', 'no', 'ẩn', 'đã ẩn', 'hidden'], true);
+            }
+
+            $existing = Product::where('stock_code', $code)->first();
+            if ($existing) {
+                $existing->update([
+                    'name' => $name,
+                    'unit_price' => $price,
+                    'is_active' => $isActive,
+                ]);
+                $updated++;
+            } else {
+                Product::create([
+                    'stock_code' => $code,
+                    'name' => $name,
+                    'unit_price' => $price,
+                    'is_active' => $isActive,
+                ]);
+                $created++;
+            }
+        }
+
+        if ($created === 0 && $updated === 0) {
+            return redirect()
+                ->route('admin.products.index')
+                ->with('error', 'Không có dòng hợp lệ nào được nhập. Vui lòng kiểm tra lại dữ liệu.');
+        }
+
+        $msg = "Đã nhập xong: thêm mới {$created}, cập nhật {$updated} sản phẩm".($skipped > 0 ? " (bỏ qua {$skipped} dòng lỗi)." : '.');
+
+        return redirect()->route('admin.products.index')->with('status', $msg);
     }
 
     /**

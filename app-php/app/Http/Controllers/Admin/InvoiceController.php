@@ -7,6 +7,7 @@ use App\Http\Requests\InvoiceImportPreviewRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Product;
+use App\Services\ExcelSpreadsheetService;
 use App\Services\SalesCsvImportService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,6 +19,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class InvoiceController extends Controller
@@ -369,6 +371,59 @@ class InvoiceController extends Controller
         }
 
         return $params;
+    }
+
+    public function template(ExcelSpreadsheetService $excel): BinaryFileResponse
+    {
+        return $excel->downloadXlsx(
+            'mau-import-hoa-don.xlsx',
+            ['InvoiceNo', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice'],
+            [
+                ['HD-DEMO-001', 'DEMO-KDR', 'Kem đánh răng', 2, '2026-12-18 10:30:00', 25000],
+                ['HD-DEMO-001', 'DEMO-BC', 'Bàn chải', 1, '2026-12-18 10:30:00', 15000],
+            ]
+        );
+    }
+
+    public function export(Request $request, ExcelSpreadsheetService $excel): BinaryFileResponse
+    {
+        $search = $this->normalizeSearch($request->query('q'));
+
+        $query = Invoice::query();
+        $this->applySearch($query, $search);
+
+        $invoices = $query
+            ->orderByDesc('invoice_date')
+            ->orderByDesc('id')
+            ->limit(2000)
+            ->get();
+
+        $aggregates = $invoices->isNotEmpty()
+            ? InvoiceItem::query()
+                ->whereIn('invoice_id', $invoices->pluck('id')->all())
+                ->groupBy('invoice_id')
+                ->selectRaw('invoice_id, COUNT(*) as items_count, COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(quantity * unit_price), 0) as total_amount')
+                ->get()
+                ->keyBy('invoice_id')
+            : collect();
+
+        $rows = [];
+        foreach ($invoices as $invoice) {
+            $stats = $aggregates->get($invoice->id);
+            $rows[] = [
+                $invoice->invoice_no,
+                $invoice->formattedInvoiceDate(),
+                (int) ($stats->items_count ?? 0),
+                (int) ($stats->total_quantity ?? 0),
+                round((float) ($stats->total_amount ?? 0), 2),
+            ];
+        }
+
+        return $excel->downloadXlsx(
+            'danh-sach-hoa-don.xlsx',
+            ['Mã HĐ', 'Ngày hóa đơn', 'Số dòng hàng', 'Tổng số lượng', 'Tổng tiền (GBP)'],
+            $rows
+        );
     }
 
     /**

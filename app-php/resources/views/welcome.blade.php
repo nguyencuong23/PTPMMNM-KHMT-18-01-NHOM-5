@@ -224,7 +224,7 @@
                 <div class="mp-section-title">
                     <h2>{{ $search !== '' ? 'Kết quả tìm kiếm' : 'Sản phẩm đang bán' }}</h2>
                     @if ($products->isNotEmpty())
-                        <span class="mp-count-pill">{{ $products->total() }} sản phẩm</span>
+                        <span class="mp-count-pill">{{ $products->total() }} sản phẩm{{ $search !== '' ? ' phù hợp' : '' }}</span>
                     @endif
                 </div>
                 <div class="mp-section-meta">
@@ -243,8 +243,8 @@
                 <div class="mp-empty-state">
                     <img src="{{ asset('images/basket.svg') }}" width="160" height="120" alt="">
                     @if ($search !== '')
-                        <h3>Không tìm thấy sản phẩm phù hợp với “{{ $search }}”.</h3>
-                        <p class="muted">Hãy thử từ khóa ngắn hơn hoặc quay lại toàn bộ danh mục.</p>
+                        <h3>Không tìm thấy sản phẩm phù hợp.</h3>
+                        <p class="muted">Không có sản phẩm nào khớp với “{{ $search }}”. Hãy thử từ khóa ngắn hơn hoặc quay lại toàn bộ danh mục.</p>
                         <a class="button" href="{{ route('home') }}#san-pham">Xem tất cả sản phẩm</a>
                     @else
                         <h3>Hiện chưa có sản phẩm nào đang bán.</h3>

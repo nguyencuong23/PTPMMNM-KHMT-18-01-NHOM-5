@@ -15,6 +15,9 @@
             'q' => $search !== '' ? $search : null,
             'page' => $invoices->currentPage() > 1 ? $invoices->currentPage() : null,
         ], fn ($value): bool => $value !== null);
+        $exportParams = array_filter([
+            'q' => $search !== '' ? $search : null,
+        ], fn ($value): bool => $value !== null);
     @endphp
 
     <x-admin-shell :product-count="$productCount ?? null" :invoice-count="$storeTotal">
@@ -30,88 +33,133 @@
             </a>
         </div>
 
-        <section class="admin-panel admin-table-panel" aria-label="Danh sách hóa đơn đã nhập">
-            <div class="admin-toolbar">
-                <p class="muted invoice-count-summary">
-                    Tổng cộng <strong>{{ $invoices->total() }}</strong> hóa đơn{{ $hasActiveFilters ? ' khớp bộ lọc' : '' }}
-                </p>
+        <section aria-label="Danh sách hóa đơn đã nhập">
+            <x-admin-data-table
+                id="invoices-table"
+                :search-action="route('admin.invoices.index')"
+                :search-value="$search"
+                search-placeholder="Tìm mã hóa đơn..."
+                search-input-id="invoice-search"
+                search-label="Tìm theo mã hóa đơn"
+                :reset-url="route('admin.invoices.index')"
+                :has-server-filters="$hasActiveFilters"
+                :template-url="route('admin.invoices.template')"
+                :import-url="route('admin.invoices.import')"
+                :import-modal="true"
+                :export-url="route('admin.invoices.export', $exportParams)"
+                table-class="invoices"
+                :empty="$invoices->isEmpty()"
+            >
+                <x-slot:tabs>
+                    <p class="muted invoice-count-summary">
+                        Tổng cộng <strong>{{ $invoices->total() }}</strong> hóa đơn{{ $hasActiveFilters ? ' khớp bộ lọc' : '' }}
+                    </p>
+                </x-slot:tabs>
 
-                <form class="admin-filters" method="GET" action="{{ route('admin.invoices.index') }}" role="search">
-                    <div class="search-group">
-                        <label class="sr-only" for="invoice-search">Tìm theo mã hóa đơn</label>
-                        <svg class="search-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"/>
-                            <path d="m21 21-4.3-4.3"/>
-                        </svg>
-                        <input
-                            id="invoice-search"
-                            name="q"
-                            type="search"
-                            value="{{ $search }}"
-                            placeholder="Nhập mã hóa đơn"
-                            autocomplete="off"
-                        >
-                        <button class="search-submit" type="submit">Tìm</button>
+                <x-slot:emptyState>
+                    <div class="empty-state">
+                        @if ($storeTotal === 0)
+                            <h2>Chưa có hóa đơn nào</h2>
+                            <p class="muted">Tải tệp CSV hoặc Excel để nhập dữ liệu lịch sử bán vào hệ thống.</p>
+                            <a class="button" data-editor href="{{ route('admin.invoices.import') }}">Nhập CSV / Excel</a>
+                        @else
+                            <h2>Không tìm thấy hóa đơn phù hợp</h2>
+                            <p class="muted">Không có hóa đơn nào khớp với "{{ $search }}".</p>
+                            <a class="button button-outline" href="{{ route('admin.invoices.index') }}">Xem tất cả</a>
+                        @endif
                     </div>
+                </x-slot:emptyState>
 
-                    @if ($hasActiveFilters)
-                        <a class="button button-outline button-sm filter-clear" href="{{ route('admin.invoices.index') }}">Xóa lọc</a>
-                    @endif
-                </form>
-            </div>
+                <x-slot:head>
+                    <th scope="col" data-sort-col="0" data-sort-type="text" aria-sort="none">
+                        <button type="button" class="adt-sort-btn" data-sort-trigger>
+                            <span>Mã HĐ</span>
+                            <span class="adt-sort-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                            </span>
+                        </button>
+                    </th>
+                    <th scope="col" data-sort-col="1" data-sort-type="date" aria-sort="none">
+                        <button type="button" class="adt-sort-btn" data-sort-trigger>
+                            <span>Ngày hóa đơn</span>
+                            <span class="adt-sort-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                            </span>
+                        </button>
+                    </th>
+                    <th scope="col" class="col-num" data-sort-col="2" data-sort-type="number" aria-sort="none">
+                        <button type="button" class="adt-sort-btn" data-sort-trigger>
+                            <span>Số dòng hàng</span>
+                            <span class="adt-sort-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                            </span>
+                        </button>
+                    </th>
+                    <th scope="col" class="col-num" data-sort-col="3" data-sort-type="number" aria-sort="none">
+                        <button type="button" class="adt-sort-btn" data-sort-trigger>
+                            <span>Tổng số lượng</span>
+                            <span class="adt-sort-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                            </span>
+                        </button>
+                    </th>
+                    <th scope="col" class="col-num" data-sort-col="4" data-sort-type="number" aria-sort="none">
+                        <button type="button" class="adt-sort-btn" data-sort-trigger>
+                            <span>Tổng tiền (GBP)</span>
+                            <span class="adt-sort-icon" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                            </span>
+                        </button>
+                    </th>
+                    <th scope="col" class="col-actions">Thao tác</th>
+                </x-slot:head>
 
-            @if ($invoices->isEmpty())
-                <div class="empty-state">
-                    @if ($storeTotal === 0)
-                        <h2>Chưa có hóa đơn nào</h2>
-                        <p class="muted">Tải tệp CSV hoặc Excel để nhập dữ liệu lịch sử bán vào hệ thống.</p>
-                        <a class="button" data-editor href="{{ route('admin.invoices.import') }}">Nhập CSV / Excel</a>
-                    @else
-                        <h2>Không tìm thấy hóa đơn phù hợp</h2>
-                        <p class="muted">Không có hóa đơn nào khớp với "{{ $search }}".</p>
-                        <a class="button button-outline" href="{{ route('admin.invoices.index') }}">Xem tất cả</a>
-                    @endif
-                </div>
-            @else
-                <div class="table-scroll">
-                    <table class="data-table invoices">
-                        <thead>
-                            <tr>
-                                <th scope="col">Mã HĐ</th>
-                                <th scope="col">Ngày hóa đơn</th>
-                                <th scope="col" class="col-num">Số dòng hàng</th>
-                                <th scope="col" class="col-num">Tổng số lượng</th>
-                                <th scope="col" class="col-num">Tổng tiền (GBP)</th>
-                                <th scope="col" class="col-actions">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($invoices as $invoice)
-                                <tr>
-                                    <td class="col-code">
-                                        <a class="invoice-code-link" href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}">
-                                            <span class="stock-code">{{ $invoice->invoice_no }}</span>
-                                        </a>
-                                    </td>
-                                    <td>{{ $invoice->formattedInvoiceDate() }}</td>
-                                    <td class="col-num" data-label="Số dòng hàng">{{ $invoice->items_count }}</td>
-                                    <td class="col-num" data-label="Tổng số lượng">{{ (int) ($invoice->total_quantity ?? 0) }}</td>
-                                    <td class="col-num" data-label="Tổng tiền (GBP)">{{ $invoice->formattedTotalAmount() }}</td>
-                                    <td class="col-actions">
-                                        <a
-                                            class="button button-outline button-sm"
-                                            href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}"
-                                            aria-label="Xem chi tiết hóa đơn {{ $invoice->invoice_no }}"
-                                        >Xem chi tiết</a>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                <x-slot:filters>
+                    <th>
+                        <input class="adt-col-filter" type="text" data-col-filter="0" placeholder="Lọc mã HĐ..." aria-label="Lọc theo mã hóa đơn">
+                    </th>
+                    <th>
+                        <input class="adt-col-filter" type="text" data-col-filter="1" placeholder="Lọc ngày..." aria-label="Lọc theo ngày hóa đơn">
+                    </th>
+                    <th>
+                        <input class="adt-col-filter" type="text" data-col-filter="2" placeholder="Lọc số dòng..." aria-label="Lọc theo số dòng hàng">
+                    </th>
+                    <th>
+                        <input class="adt-col-filter" type="text" data-col-filter="3" placeholder="Lọc SL..." aria-label="Lọc theo tổng số lượng">
+                    </th>
+                    <th>
+                        <input class="adt-col-filter" type="text" data-col-filter="4" placeholder="Lọc tiền..." aria-label="Lọc theo tổng tiền">
+                    </th>
+                    <th class="col-actions" aria-hidden="true"></th>
+                </x-slot:filters>
 
-                <x-pagination :paginator="$invoices" label="Phân trang hóa đơn" unit="hóa đơn" />
-            @endif
+                <x-slot:body>
+                    @foreach ($invoices as $invoice)
+                        <tr>
+                            <td class="col-code" data-sort-value="{{ $invoice->invoice_no }}">
+                                <a class="invoice-code-link" href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}">
+                                    <span class="stock-code">{{ $invoice->invoice_no }}</span>
+                                </a>
+                            </td>
+                            <td data-sort-value="{{ $invoice->invoice_date?->toIso8601String() ?? '' }}">{{ $invoice->formattedInvoiceDate() }}</td>
+                            <td class="col-num" data-sort-value="{{ (int) $invoice->items_count }}" data-label="Số dòng hàng">{{ $invoice->items_count }}</td>
+                            <td class="col-num" data-sort-value="{{ (int) ($invoice->total_quantity ?? 0) }}" data-label="Tổng số lượng">{{ (int) ($invoice->total_quantity ?? 0) }}</td>
+                            <td class="col-num" data-sort-value="{{ (float) ($invoice->total_amount ?? 0) }}" data-label="Tổng tiền (GBP)">{{ $invoice->formattedTotalAmount() }}</td>
+                            <td class="col-actions">
+                                <a
+                                    class="button button-outline button-sm"
+                                    href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}"
+                                    aria-label="Xem chi tiết hóa đơn {{ $invoice->invoice_no }}"
+                                >Xem chi tiết</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-slot:body>
+
+                <x-slot:footer>
+                    <x-pagination :paginator="$invoices" label="Phân trang hóa đơn" unit="hóa đơn" />
+                </x-slot:footer>
+            </x-admin-data-table>
         </section>
     </x-admin-shell>
 @endsection
