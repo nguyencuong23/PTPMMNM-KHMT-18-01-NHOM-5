@@ -2,58 +2,72 @@
 @section('title', 'Giỏ hàng')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+    <link rel="stylesheet" href="{{ asset('cart.css') }}?v={{ filemtime(public_path('cart.css')) }}">
 @endpush
 @section('content')
 <section class="wrap storefront cart-page">
     <header class="cart-heading">
         <h1>Giỏ hàng</h1>
-        <a href="{{ route('home') }}#san-pham">← Tiếp tục mua hàng</a>
+        @if ($items)
+            <a href="{{ route('home') }}#san-pham">← Tiếp tục mua hàng</a>
+        @endif
     </header>
-    <div class="cart-panel">
-    <ul class="cart-lines">
-        @forelse ($items as $item)
-            @php($product = $item['product'])
-            <li class="cart-line">
-                <div class="cart-info">
-                    @if ($product)
-                        <x-catalog-photo :product="$product" />
-                    @endif
-                    <div>
-                        <strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
-                        @if ($product)<p class="muted">{{ App\Cart::display($product->unit_price) }} / sản phẩm</p>@endif
-                    </div>
+    @if (!$items)
+        <div class="empty-basket">
+            <img src="{{ asset('images/basket.svg') }}" width="220" height="166" alt="">
+            <h2>Giỏ hàng đang trống.</h2>
+            <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
+        </div>
+    @else
+        <div class="cart-panel">
+            <ul class="cart-lines">
+                @foreach ($items as $item)
+                    @php($product = $item['product'])
+                    <li class="cart-line">
+                        <div class="cart-info">
+                            @if ($product)
+                                <x-catalog-photo :product="$product" />
+                            @endif
+                            <div>
+                                <strong>{{ $product?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                                @if ($product)<p class="muted">{{ App\Cart::display($product->unit_price) }} / sản phẩm</p>@endif
+                            </div>
+                        </div>
+                        <form class="cart-stepper" id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
+                            @csrf @method('PATCH')
+                            @if ($item['quantity'] === 1)
+                                <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog" aria-label="Giảm số lượng">−</button>
+                            @else
+                                <button class="button button-outline" name="action" value="minus" aria-label="Giảm số lượng">−</button>
+                            @endif
+                            <strong>{{ $item['quantity'] }}</strong>
+                            @if ($product)
+                                <button class="button button-outline" name="action" value="plus" aria-label="Tăng số lượng">+</button>
+                            @endif
+                            <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog">Xóa</button>
+                        </form>
+                        @if ($product)<strong class="cart-subtotal">{{ App\Cart::display(App\Cart::decimal($item['subtotal'])) }}</strong>@endif
+                    </li>
+                @endforeach
+            </ul>
+            <div class="cart-footer">
+                <div class="receipt-heading">
+                    <strong>Đơn hàng của bạn</strong>
+                    <img src="{{ asset('images/basket.svg') }}" width="88" height="66" alt="">
                 </div>
-                <form class="cart-stepper" id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
-                    @csrf @method('PATCH')
-                    @if ($item['quantity'] === 1)
-                        <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog" aria-label="Giảm số lượng">−</button>
-                    @else
-                        <button class="button button-outline" name="action" value="minus" aria-label="Giảm số lượng">−</button>
-                    @endif
-                    <strong>{{ $item['quantity'] }}</strong>
-                    @if ($product)
-                        <button class="button button-outline" name="action" value="plus" aria-label="Tăng số lượng">+</button>
-                    @endif
-                    <button type="button" class="button button-outline" data-confirm-remove aria-haspopup="dialog">Xóa</button>
-                </form>
-                @if ($product)<strong class="cart-subtotal">{{ App\Cart::display(App\Cart::decimal($item['subtotal'])) }}</strong>@endif
-            </li>
-        @empty
-            <li>Giỏ hàng đang trống.</li>
-        @endforelse
-    </ul>
-    <div class="cart-footer">
-    <h2>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
-    @if ($items && !$available)<p>Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>@endif
-    @if ($available)
-        <form method="post" action="{{ route('checkout') }}">
-            @csrf
-            <input type="hidden" name="version" value="{{ $version }}">
-            <button class="button">Xác nhận đơn</button>
-        </form>
+                <p>Số lượng <strong>{{ array_sum(array_column($items, 'quantity')) }} sản phẩm</strong></p>
+                <h2>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+                @if (!$available)<p>Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>@endif
+                @if ($available)
+                    <form method="post" action="{{ route('checkout') }}">
+                        @csrf
+                        <input type="hidden" name="version" value="{{ $version }}">
+                        <button class="button">Xác nhận đơn</button>
+                    </form>
+                @endif
+            </div>
+        </div>
     @endif
-    </div>
-    </div>
     <section class="suggestions" aria-labelledby="suggestions-title">
         <h2 id="suggestions-title">Thường mua cùng</h2>
         @if ($suggestions === null)

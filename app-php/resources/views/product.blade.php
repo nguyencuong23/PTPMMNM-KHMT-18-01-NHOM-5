@@ -13,7 +13,7 @@
     </a>
     <article class="product-sheet">
         <figure>
-            <x-catalog-photo :product="$product" />
+            <x-catalog-photo loading="eager" :product="$product" />
             <figcaption class="muted">Ảnh minh họa theo nhóm sản phẩm</figcaption>
         </figure>
         <header>

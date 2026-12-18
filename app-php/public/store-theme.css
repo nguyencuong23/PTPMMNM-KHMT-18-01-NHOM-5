@@ -1,0 +1,18 @@
+:root {
+    --color-bg: #fff;
+    --color-ink: #172854;
+    --color-primary: #2246af;
+    --color-primary-hover: #183588;
+    --color-focus: #2954cf;
+    --color-muted: #54627d;
+    --color-tint: #e1ecff;
+    --color-divider: #dbe3f4;
+    --color-accent: #ffdf79;
+    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+.brand { font-size: 1.45rem; letter-spacing: -.045em; }
+.site-header { border: 0; }
+@media (max-width: 720px) {
+    .nav { gap: 4px 12px; font-size: .875rem; }
+    .nav .button { padding-inline: 10px; }
+}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 340">
+  <ellipse cx="231" cy="305" rx="165" ry="15" fill="#aac4fa"/>
+  <g stroke="#172f75" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Brush and tube -->
+    <g transform="rotate(-22 120 160)">
+      <rect x="92" y="21" width="18" height="185" rx="9" fill="#ff8069"/>
+      <path d="M110 26h23v49h-23z" fill="white"/>
+      <path d="M121 37h12m-12 11h12m-12 11h12"/>
+      <path d="M65 96h80l-10 139H75z" fill="#fffef6"/>
+      <path d="M66 107h78"/>
+      <path d="M70 144q39 19 69-14l-4 45q-27 26-62 11z" fill="#58c4aa"/>
+    </g>
+    <!-- Carton -->
+    <g transform="rotate(-6 201 135)">
+      <path fill="#fffef6" d="M138 210V90l28-41V30h93v19l20 41v120z"/>
+      <path d="M138 90h95l26-41h-93M233 90v120" fill="#ffc4bb"/>
+      <path fill="#fa795e" d="M138 90h95v120h-95z"/>
+      <path d="M259 49l-2 29 22 12m-46 0 24-12" fill="none"/>
+      <path fill="#fffef6" d="M186 117c22-37 46 6 13 10 41 13 2 47-13 13-15 34-54 0-13-13-33-4-9-47 13-10z"/>
+      <circle cx="186" cy="128" r="8" fill="#ffdf64"/>
+    </g>
+    <!-- Pump bottle -->
+    <g transform="rotate(16 312 144)">
+      <path d="M299 66V29h61l12 8" fill="none" stroke-width="12"/>
+      <rect x="276" y="53" width="46" height="28" rx="4" fill="#ffdb5f"/>
+      <path d="M245 217V113q0-22 32-34h44q32 12 32 34v104z" fill="#5cc7af"/>
+      <rect x="260" y="116" width="78" height="78" rx="36" fill="#fffef6"/>
+      <path d="M299 128q-28 33 0 36 28-3 0-36z" fill="#749cf7"/>
+    </g>
+    <!-- Shopping basket -->
+    <path d="M72 184h306l-28 104q-3 14-19 14H119q-16 0-19-14z" fill="#ffda59"/>
+    <path d="M78 202h294l-3 11H81z" fill="#eda638" stroke="none"/>
+    <rect x="59" y="171" width="332" height="30" rx="10" fill="#ffe780"/>
+    <path d="M127 232l9 40m33-40 5 40m33-40 1 40m115-40-9 40m-33-40-5 40m-33-40-1 40" stroke-width="14"/>
+    <path d="M114 186l89-92q22-22 44 0l89 92" fill="none" stroke-width="21"/>
+    <path d="M114 186l89-92q22-22 44 0l89 92" fill="none" stroke="#527de8" stroke-width="13"/>
+    <circle cx="114" cy="186" r="6" fill="white"/>
+    <circle cx="336" cy="186" r="6" fill="white"/>
+    <path d="M22 131l15 6m-1-37 13 13m339-30 15-16m-6 40 25-7" fill="none" stroke-width="6"/>
+  </g>
+</svg>

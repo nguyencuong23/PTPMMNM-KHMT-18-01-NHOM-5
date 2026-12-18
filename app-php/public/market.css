@@ -1,0 +1,67 @@
+.market { padding-block: 10px 56px; }
+.shopfront {
+    display: grid;
+    grid-template-columns: 55% 45%;
+    align-items: center;
+    background: #dceaff;
+    padding: 24px 6%;
+    border-radius: 24px;
+}
+.shopfront img { width: 100%; height: auto; max-width: 436px; justify-self: center; }
+.shopfront h1 {
+    font-size: clamp(2.75rem, 5.3vw, 4.6rem);
+    color: #172f75;
+    letter-spacing: -.035em;
+    line-height: 1.06;
+    font-weight: 800;
+}
+.shopfront .search-group {
+    width: min(100%, 480px);
+    padding: 5px;
+    border-radius: 14px;
+    margin-top: 26px;
+}
+.shopfront .search-submit {
+    background: var(--color-primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    min-height: 44px;
+    padding-inline: 26px;
+}
+.shopfront .search-submit:hover { background: var(--color-primary-hover); }
+.shopfront input[type="search"] { font-size: 1rem; }
+.browse {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    text-decoration: none;
+    font-weight: 650;
+}
+.browse:hover, .store-card:hover a { text-decoration: underline; }
+#san-pham { padding-top: clamp(30px, 4vw, 54px); }
+.catalog-heading, .catalog-results { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; margin-bottom: 20px; }
+.catalog-heading { justify-content: space-between; }
+.catalog-heading p { font-size: .875rem; }
+.market .store-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 22px; }
+.market .store-card { position: relative; padding: 0; gap: 5px; border: none; }
+.store-card .catalog-photo { border-radius: 14px; margin-bottom: 7px; }
+.market .store-card-code { padding: 0; font: inherit; font-size: .85rem; overflow-wrap: anywhere; }
+.store-card-name a { text-decoration: none; color: inherit; }
+.store-card-name a::after { content: ""; position: absolute; inset: 0; }
+.store-card-name a:focus-visible::after { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: 14px; }
+.market .store-card-price { padding-top: 2px; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+    .market .store-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+    .market .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+    .shopfront { position: relative; display: block; padding: 26px 18px 10px; border-radius: 16px; }
+    .shopfront h1 { font-size: clamp(1.55rem, 7vw, 2.85rem); }
+    .shopfront img { position: absolute; width: 36%; top: 10px; right: 2%; }
+    .shopfront .search-group { width: 100%; margin-top: 6vw; }
+    .shopfront .search-submit { padding-inline: 14px; }
+    .store-card-name, .market .store-card-price { font-size: 1rem; }
+}

@@ -1,0 +1,34 @@
+:root {
+    --color-bg: #f4f6fa;
+    --color-ink: #192644;
+    --color-muted: #53617a;
+    --color-primary: #2546ac;
+    --color-primary-hover: #19358c;
+    --color-focus: #345dda;
+    --color-divider: #dce2ed;
+    --color-tint: #e2e9fc;
+    --color-accent: #ffdf79;
+    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+.wrap-admin { max-width: 1380px; }
+.brand { color: var(--color-ink); }
+.admin-shell { grid-template-columns: minmax(0, 1fr); }
+.admin-sidebar { background: transparent; border: none; padding: 0; }
+.sidebar-nav { overflow: visible; }
+.sidebar-link:hover { background: #e9eef7; }
+.sidebar-count { background: transparent; color: inherit; }
+.admin .sidebar-label { display: none; }
+@media (min-width: 1024px) {
+    .admin-shell { grid-template-columns: 232px minmax(0, 1fr); }
+    .admin-sidebar { position: sticky; top: 24px; }
+    .sidebar-nav { flex-direction: column; }
+}
+@media (max-width: 1023px) {
+    .admin-sidebar { position: static; }
+    .sidebar-nav { flex-direction: row; }
+    .sidebar-link { width: auto; }
+}
+@media (max-width: 740px) {
+    .sidebar-link { font-size: .875rem; padding: 6px; gap: 6px; }
+    .admin-main h1 { font-size: 1.5rem; }
+}

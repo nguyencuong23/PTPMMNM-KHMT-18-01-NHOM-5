@@ -1,0 +1,119 @@
+.site-header { border-bottom: 1px solid var(--color-divider); }
+.site-header .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: #172f75;
+    font-size: 1.4rem;
+    letter-spacing: -.045em;
+}
+.header-inner { min-height: 78px; position: relative; }
+.header-inner .nav { gap: 4px clamp(12px, 2vw, 30px); font-size: .96rem; }
+.nav a:not(.button) { color: var(--color-ink); gap: 7px; text-decoration: none; }
+.nav a:not(.button):hover, .nav a[aria-current] { color: var(--color-primary); box-shadow: inset 0 -3px #ffcc46; }
+.account-tools { display: flex; align-items: center; gap: 4px; }
+.account-tools::before {
+    content: "";
+    height: 22px;
+    border-left: 1px solid var(--color-divider);
+    margin-right: clamp(8px, 1.5vw, 22px);
+}
+.nav-account { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.sign-out {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+.sign-out:hover, .sign-out:focus-visible { background: #fff1ef; color: #a33428; }
+.site-footer { font-size: .9rem; }
+.auth-wrap {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    max-width: 940px;
+    margin-block: clamp(24px, 5vw, 64px);
+    padding: 0;
+    background: #e1ecff;
+    border-radius: 22px;
+    border: 1px solid var(--color-divider);
+}
+.auth-wrap::before { content: ""; background: url(images/basket.svg) center / 86% auto no-repeat; }
+.auth-wrap .auth-panel { max-width: none; margin: 0; border: none; border-radius: 0 22px 22px 0; padding: clamp(24px, 4vw, 52px); }
+.auth-form .field, .auth-form .field-control { min-width: 0; }
+.auth-form .field input, .cancel-section textarea { border-color: #a3b2ce; }
+.auth-form > .button { min-height: 48px; }
+.product-editor .auth-panel { margin: 0; max-width: 740px; border-top: 5px solid var(--color-primary); }
+.product-editor .auth-switch { text-align: left; }
+.product-editor .field-static { background: var(--color-tint); }
+.product-detail { max-width: 1100px; padding-top: 22px; }
+.product-sheet { border: none; }
+.product-sheet h1 { font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1.22; }
+.product-sheet .product-buy { background: var(--color-tint); border: none; border-radius: 16px; }
+.product-sheet .product-state { background: #def4ea; color: #126647; }
+.product-state::before { background: currentColor; }
+.receipt { padding-top: 36px; }
+.receipt-heading h1 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); }
+.receipt-meta, .purchase .receipt-heading { background: #e1ecff; color: #172f75; }
+.receipt-summary { background: #f1f6ff; border-top: 1px dashed #aab9d5; }
+.receipt-panel .receipt-summary strong { font-variant-numeric: tabular-nums; }
+.receipt-panel .receipt-heading h2 { font-size: 1.14rem; }
+.cancel-section summary { color: #993324; font-weight: 600; }
+.no-orders { margin-top: 24px; padding: 46px 16px; display: grid; justify-items: center; gap: 18px; background: var(--color-tint); border-radius: 18px; }
+.cancel-review { border-left: 4px solid #9fb6ed; }
+.cancel-review:has(.confirm-bar) { border-left-color: #efb633; }
+.cancel-review .confirm-bar { padding-top: 16px; border-top: 1px dashed var(--color-divider); }
+.cancel-review .receipt-heading a { font-weight: 700; }
+.cancel-review .confirm-bar [value=approved] { background: #a33428; }
+.admin-header { flex-wrap: wrap; }
+.admin-header > div { min-width: 0; }
+.admin-header .muted { max-width: 68ch; }
+.import-form .field { min-width: 0; }
+.import-form input[type=file] { max-width: 100%; min-width: 0; padding: 24px 12px; background: #f3f7ff; border: 2px dashed #95aada; }
+.import-form input::file-selector-button { background: #2546ac; color: white; padding: 10px 14px; border: none; border-radius: 8px; margin-right: 12px; cursor: pointer; }
+.import-rules { background: #edf3ff; border: none; overflow-wrap: anywhere; }
+.preview-summary-grid { background: #e1ecff; gap: 0; border-radius: 14px; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); }
+.preview-summary-grid .summary-stat { background: transparent; border: none; padding: 20px; }
+.preview-summary-grid .summary-stat-value { color: #183588; font-variant-numeric: tabular-nums; }
+.preview-panel { grid-template-columns: minmax(0,1fr); }
+.admin-table-panel .invoice-total-row > * { background: var(--color-tint); }
+.pair-detail h2 { font-size: 1.5rem; line-height: 1.35; color: #172f75; }
+.pair-detail .pair-links { padding-top: 18px; border-top: 1px dashed #99add3; }
+.pair-links .button { background: var(--color-tint); border-color: transparent; }
+.pair-links .button:hover { background: var(--color-primary); color: white; }
+@media (min-width: 760px) {
+    .product-sheet { display: grid; grid-template-columns: 43% minmax(0,1fr); grid-template-rows: 1fr auto 1fr; column-gap: 5%; }
+    .product-sheet figure { grid-row: 1 / 4; width: 100%; align-self: center; }
+    .product-detail .product-sheet .catalog-photo { width: 100%; }
+    .product-sheet header { align-self: end; padding-inline: 0; }
+    .product-sheet h1 { padding-inline: 0; }
+    .product-buy { align-self: start; }
+}
+@media (max-width: 980px) {
+    .header-inner { gap: 0; }
+    .header-inner .nav { width: 100%; font-size: .9rem; gap: 4px 16px; }
+    .account-tools { position: absolute; right: 0; top: 14px; }
+    .account-tools::before { display: none; }
+    .nav-account { max-width: clamp(48px, 100vw - 268px, 22ch); }
+}
+@media (max-width: 720px) {
+    .auth-wrap { display: block; border: none; background: white; }
+    .auth-wrap::before { display: none; }
+    .auth-wrap .auth-panel { padding: 8px 0 24px; }
+    .site-header .brand { font-size: 1.15rem; gap: 5px; }
+    .brand svg { width: 30px; }
+    .header-inner .nav { justify-content: space-between; gap: 4px; font-size: .84rem; }
+    .nav a svg { display: none; }
+    .product-sheet { --inset: 14px; }
+    .product-sheet figure { margin-top: 0; }
+    .admin-header .button { max-width: 100%; }
+}
+.receipt .admin-lookup { padding: 18px; background: #f1f6ff; border-radius: 14px; }
+.receipt .admin-lookup .field { flex: 1; min-width: 0; }
+@media (max-width: 540px) {
+    .receipt .admin-lookup .field, .receipt .admin-lookup .button { flex-basis: 100%; }
+}
