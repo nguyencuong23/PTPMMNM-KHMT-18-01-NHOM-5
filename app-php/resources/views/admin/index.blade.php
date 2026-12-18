@@ -16,12 +16,9 @@
 
     <x-admin-shell :product-count="$counts['all']" :invoice-count="$invoiceCount" :pending-cancellations="$pendingCancellations">
         <header class="adm-dash-head">
-            <div>
-                <h1>Tổng quan cửa hàng</h1>
-                <p>Theo dõi doanh thu, danh mục sản phẩm, đơn hàng và mức độ tiếp cận theo thời gian thực.</p>
-            </div>
+            <h1>Tổng quan</h1>
             <div class="adm-head-actions">
-                <a class="button button-outline" href="{{ route('admin.invoices.import') }}">Nhập hóa đơn CSV</a>
+                <a class="button button-outline" href="{{ route('admin.invoices.import') }}">Nhập Excel</a>
                 <a class="button" data-editor href="{{ route('admin.products.create') }}">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.2">
                         <path d="M9 2v14M2 9h14"/>
@@ -31,9 +28,9 @@
             </div>
         </header>
 
-        {{-- 5 E-commerce KPI Cards --}}
+        {{-- 4 Balanced KPI Cards (1 Focal Brand Hero + 3 Clean Metric Cards) --}}
         <section class="adm-kpi-grid" aria-label="Chỉ số tổng quan">
-            <a class="adm-kpi-card" href="{{ route('admin.invoices.index') }}">
+            <a class="adm-kpi-card adm-kpi-hero" href="{{ route('admin.invoices.index') }}">
                 <div class="adm-kpi-top">
                     <span class="adm-kpi-label">Doanh thu</span>
                     <span class="adm-kpi-icon" aria-hidden="true">
@@ -41,7 +38,9 @@
                     </span>
                 </div>
                 <strong class="adm-kpi-value">{{ $totalRevenueFormatted }}</strong>
-                <span class="adm-kpi-sub">Từ <strong>{{ number_format($orderCount, 0, ',', '.') }}</strong> đơn web &amp; <strong>{{ number_format($invoiceCount, 0, ',', '.') }}</strong> hóa đơn</span>
+                <div class="adm-kpi-foot">
+                    <span class="adm-kpi-chip">{{ number_format($orderCount + $invoiceCount, 0, ',', '.') }} giao dịch</span>
+                </div>
             </a>
 
             <a class="adm-kpi-card" href="{{ route('admin.products.index') }}">
@@ -52,35 +51,27 @@
                     </span>
                 </div>
                 <strong class="adm-kpi-value">{{ number_format($counts['all'], 0, ',', '.') }}</strong>
-                <span class="adm-kpi-sub">Đang bán <strong>{{ number_format($counts['active'], 0, ',', '.') }}</strong> · Đã ẩn <strong>{{ number_format($counts['hidden'], 0, ',', '.') }}</strong></span>
-            </a>
-
-            <a class="adm-kpi-card" href="{{ route('admin.products.index') }}">
-                <div class="adm-kpi-top">
-                    <span class="adm-kpi-label">Danh mục SP</span>
-                    <span class="adm-kpi-icon is-amber" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                    </span>
+                <div class="adm-kpi-foot">
+                    <span class="adm-kpi-chip is-success">{{ number_format($counts['active'], 0, ',', '.') }} bán</span>
+                    <span class="adm-kpi-chip">{{ $activeCategoryCount }} danh mục</span>
                 </div>
-                <strong class="adm-kpi-value">{{ $activeCategoryCount }} nhóm</strong>
-                <span class="adm-kpi-sub">Phân nhóm tự động theo tên hàng</span>
             </a>
 
             <a class="adm-kpi-card" href="{{ route('admin.cancellations') }}">
                 <div class="adm-kpi-top">
                     <span class="adm-kpi-label">Hóa đơn &amp; Đơn</span>
-                    <span class="adm-kpi-icon" aria-hidden="true">
+                    <span class="adm-kpi-icon is-amber" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
                     </span>
                 </div>
                 <strong class="adm-kpi-value">{{ number_format($invoiceCount + $orderCount, 0, ',', '.') }}</strong>
-                <span class="adm-kpi-sub">
+                <div class="adm-kpi-foot">
                     @if ($pendingCancellations > 0)
-                        <span class="adm-kpi-warn">{{ $pendingCancellations }} yêu cầu hủy chờ duyệt</span>
+                        <span class="adm-kpi-chip is-warn">{{ $pendingCancellations }} chờ hủy</span>
                     @else
-                        Không có yêu cầu hủy tồn đọng
+                        <span class="adm-kpi-chip is-success">Không tồn đọng</span>
                     @endif
-                </span>
+                </div>
             </a>
 
             <div class="adm-kpi-card">
@@ -91,84 +82,68 @@
                     </span>
                 </div>
                 <strong class="adm-kpi-value">{{ number_format($estimatedReach, 0, ',', '.') }}</strong>
-                <span class="adm-kpi-sub"><strong>{{ number_format($userCount, 0, ',', '.') }}</strong> tài khoản · ước tính phiên xem</span>
+                <div class="adm-kpi-foot">
+                    <span class="adm-kpi-chip">{{ number_format($userCount, 0, ',', '.') }} tài khoản</span>
+                </div>
             </div>
         </section>
 
-        {{-- Primary Charts Row: Revenue + Reach & Category Breakdown --}}
+        {{-- Primary Charts Row --}}
         <section class="adm-charts-primary" aria-label="Biểu đồ doanh thu và danh mục">
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <div>
-                        <h2>Biểu đồ doanh thu &amp; lượt tiếp cận</h2>
-                        <p>Xu hướng 6 kỳ gần nhất (cột: doanh thu · đường: lượt tiếp cận)</p>
-                    </div>
-                    <a class="adm-card-link" href="{{ route('admin.invoices.index') }}">Chi tiết hóa đơn →</a>
+                    <h2>Doanh thu &amp; Lượt tiếp cận</h2>
+                    <a class="adm-card-link" href="{{ route('admin.invoices.index') }}">Chi tiết →</a>
                 </div>
                 <div class="adm-chart-box">
                     @if (count($chartData['revenueLabels']) > 0)
                         <canvas id="chart-revenue-reach" aria-label="Biểu đồ doanh thu và lượt tiếp cận"></canvas>
                     @else
-                        <div class="adm-chart-empty">Chưa có dữ liệu hóa đơn hoặc đơn hàng để vẽ biểu đồ doanh thu.</div>
+                        <div class="adm-chart-empty">Chưa có dữ liệu hóa đơn.</div>
                     @endif
                 </div>
             </article>
 
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <div>
-                        <h2>Cơ cấu danh mục sản phẩm</h2>
-                        <p>Phân bổ {{ number_format($counts['all'], 0, ',', '.') }} sản phẩm theo nhóm hàng</p>
-                    </div>
-                    <a class="adm-card-link" href="{{ route('admin.products.index') }}">Xem danh mục →</a>
+                    <h2>Danh mục sản phẩm</h2>
+                    <span class="adm-card-badge">{{ $activeCategoryCount }} nhóm</span>
                 </div>
                 <div class="adm-chart-box">
                     @if (count($chartData['categoryLabels']) > 0)
                         <canvas id="chart-categories" aria-label="Biểu đồ danh mục sản phẩm"></canvas>
                     @else
-                        <div class="adm-chart-empty">Chưa có sản phẩm nào để phân nhóm danh mục.</div>
+                        <div class="adm-chart-empty">Chưa có dữ liệu sản phẩm.</div>
                     @endif
                 </div>
             </article>
         </section>
 
-        {{-- Secondary Charts Row: Top Selling Products & Product Price/Status --}}
+        {{-- Secondary Charts Row --}}
         <section class="adm-charts-secondary" aria-label="Biểu đồ sản phẩm">
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <div>
-                        <h2>Top sản phẩm bán chạy</h2>
-                        <p>6 mã hàng có tổng số lượng bán cao nhất từ hóa đơn</p>
-                    </div>
-                    <a class="adm-card-link" href="{{ route('admin.recommendations.index') }}">Gợi ý mua cùng →</a>
+                    <h2>Top sản phẩm bán chạy</h2>
+                    <a class="adm-card-link" href="{{ route('admin.recommendations.index') }}">Gợi ý AI →</a>
                 </div>
                 <div class="adm-chart-box adm-chart-box-sm">
                     @if (count($chartData['topProductLabels']) > 0)
                         <canvas id="chart-top-products" aria-label="Biểu đồ sản phẩm bán chạy"></canvas>
                     @else
-                        <div class="adm-chart-empty">Chưa có dữ liệu bán hàng từ hóa đơn.</div>
+                        <div class="adm-chart-empty">Chưa có dữ liệu bán hàng.</div>
                     @endif
                 </div>
             </article>
 
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <div>
-                        <h2>Phân bổ sản phẩm &amp; trạng thái bán</h2>
-                        <p>Thống kê theo khoảng giá và tỷ lệ đang bán / đã ẩn</p>
-                    </div>
-                    <a class="adm-card-link" href="{{ route('admin.products.index', ['status' => 'active']) }}">Đang bán →</a>
+                    <h2>Phân bổ giá &amp; Trạng thái</h2>
+                    <span class="adm-card-badge">{{ $activePct }}% đang bán</span>
                 </div>
 
-                <div class="adm-status-bar-wrap">
-                    <div class="adm-status-meta">
-                        <span>Đang bán: <strong>{{ number_format($counts['active'], 0, ',', '.') }}</strong> ({{ $activePct }}%)</span>
-                        <span>Đã ẩn: <strong>{{ number_format($counts['hidden'], 0, ',', '.') }}</strong> ({{ $hiddenPct }}%)</span>
-                    </div>
-                    <div class="adm-status-track" aria-hidden="true">
-                        <span class="adm-status-fill-active" style="width: {{ $activePct }}%"></span>
-                        <span class="adm-status-fill-hidden" style="width: {{ $hiddenPct }}%"></span>
-                    </div>
+                <div class="adm-status-track" title="Đang bán {{ $activePct }}% · Đã ẩn {{ $hiddenPct }}%" aria-label="Tỷ lệ đang bán {{ $activePct }} phần trăm">
+                    <span class="adm-status-fill-active" style="width: {{ $activePct }}%"></span>
+                    <span class="adm-status-fill-hidden" style="width: {{ $hiddenPct }}%"></span>
                 </div>
 
                 <div class="adm-chart-box adm-chart-box-sm">
@@ -182,13 +157,10 @@
         </section>
 
         {{-- Operational Row: Recent Products + Quick Order Lookup --}}
-        <section class="adm-ops-grid" aria-label="Tác vụ nhanh">
+        <section class="adm-ops-grid" aria-label="Sản phẩm gần đây và tra cứu đơn">
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <div>
-                        <h2 id="recent">Sản phẩm mới cập nhật</h2>
-                        <p>Các mặt hàng vừa được thêm hoặc chỉnh sửa gần đây</p>
-                    </div>
+                    <h2 id="recent">Sản phẩm mới cập nhật</h2>
                     <a class="adm-card-link" href="{{ route('admin.products.index') }}">Quản lý sản phẩm →</a>
                 </div>
 
@@ -202,8 +174,8 @@
                         <table class="adm-recent-table">
                             <thead>
                                 <tr>
-                                    <th scope="col">Tên sản phẩm</th>
-                                    <th scope="col">Mã hàng</th>
+                                    <th scope="col">Sản phẩm</th>
+                                    <th scope="col">Mã</th>
                                     <th scope="col" class="adm-col-price">Đơn giá</th>
                                     <th scope="col">Trạng thái</th>
                                 </tr>
@@ -227,28 +199,9 @@
 
             <article class="adm-card adm-lookup-panel">
                 <div class="adm-card-head">
-                    <div>
-                        <h2>Tra cứu đơn hàng nhanh</h2>
-                        <p>Nhập mã đơn để kiểm tra chi tiết hoặc xử lý hủy</p>
-                    </div>
+                    <h2>Tra cứu đơn nhanh</h2>
                 </div>
-
                 <x-order-lookup :action="route('orders.lookup')" />
-
-                <div class="adm-quick-links">
-                    <a class="adm-quick-link" href="{{ route('admin.cancellations') }}">
-                        <span>Duyệt yêu cầu hủy đơn</span>
-                        <span>→</span>
-                    </a>
-                    <a class="adm-quick-link" href="{{ route('admin.recommendations.index') }}">
-                        <span>Cập nhật mô hình gợi ý mua cùng</span>
-                        <span>→</span>
-                    </a>
-                    <a class="adm-quick-link" href="{{ route('admin.invoices.import') }}">
-                        <span>Nhập dữ liệu hóa đơn mới (CSV)</span>
-                        <span>→</span>
-                    </a>
-                </div>
             </article>
         </section>
 
