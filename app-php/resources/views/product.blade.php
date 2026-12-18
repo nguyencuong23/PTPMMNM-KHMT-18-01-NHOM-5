@@ -1,6 +1,6 @@
 @extends('layouts.owner')
-@section('title', $product->name)
-@section('meta_description', 'Mua '.$product->name.' (Mã '.$product->stock_code.') giá '.$product->formattedUnitPrice().' tại Tiệm Thiết Yếu.')
+@section('title', $product->displayName())
+@section('meta_description', 'Mua '.$product->displayName().' (Mã '.$product->stock_code.') giá '.$product->formattedUnitPrice().' tại Tiệm Thiết Yếu.')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
@@ -20,7 +20,7 @@
         <span aria-hidden="true">/</span>
         <a href="{{ route('home') }}#san-pham">{{ $product->categoryLabel() }}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $product->name }}</span>
+        <span aria-current="page">{{ $product->displayName() }}</span>
     </nav>
 
     <article class="mp-pdp-card">
@@ -65,7 +65,7 @@
                 @endif
             </div>
 
-            <h1>{{ $product->name }}</h1>
+            <h1>{{ $product->displayName() }}</h1>
 
             {{-- Price & Live Stock Box --}}
             <div class="mp-price-box">
@@ -113,7 +113,7 @@
                         <a class="button button-outline" href="{{ route('home') }}#san-pham">Tiếp tục mua sắm</a>
                     </div>
                 @else
-                    <form class="mp-pdp-form" method="post" action="{{ route('cart.add', $product) }}">
+                    <form id="pdp-add-form" class="mp-pdp-form" method="post" action="{{ route('cart.add', $product) }}">
                         @csrf
                         <input type="hidden" name="variant" value="{{ $firstVariant['code'] ?? 'STD' }}" data-variant-input>
 
@@ -217,7 +217,7 @@
                                 <span class="mp-card-sku">{{ $rel->stock_code }}</span>
                             </div>
                             <h3 class="mp-card-title">
-                                <a href="{{ route('products.show', $rel) }}">{{ $rel->name }}</a>
+                                <a href="{{ route('products.show', $rel) }}">{{ $rel->displayName() }}</a>
                             </h3>
                             <div class="mp-card-foot">
                                 <p class="mp-card-price">{{ $rel->formattedUnitPrice() }}</p>
@@ -232,5 +232,18 @@
             </ul>
         </section>
     @endif
+
+    {{-- Mobile Sticky Bottom Buy Bar --}}
+    <div class="mp-pdp-mobile-bar" role="region" aria-label="Mua nhanh">
+        <div class="mp-pdp-mobile-price">
+            <span class="mp-pdp-mobile-stock is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
+            <strong>{{ $product->formattedUnitPrice() }}</strong>
+        </div>
+        @guest
+            <a class="button mp-pdp-mobile-btn" href="{{ route('login') }}">Đăng nhập để mua</a>
+        @else
+            <button class="button mp-pdp-mobile-btn" type="submit" form="pdp-add-form">Thêm vào giỏ</button>
+        @endguest
+    </div>
 </section>
 @endsection

@@ -385,6 +385,42 @@
     color: var(--color-muted);
 }
 
+.mp-suggest-skeletons {
+    display: grid;
+    gap: 10px;
+    padding: 4px 4px 8px;
+}
+
+.mp-suggest-skel-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.mp-skel-box,
+.mp-skel-line {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+}
+
+.mp-skel-box {
+    width: 44px;
+    height: 44px;
+}
+
+.mp-skel-line {
+    height: 14px;
+    width: 78%;
+}
+
+button.is-submitting,
+[aria-busy="true"] {
+    opacity: .68;
+    cursor: progress;
+}
+
 .mp-actions {
     display: flex;
     align-items: center;

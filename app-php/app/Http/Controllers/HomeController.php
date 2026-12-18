@@ -16,7 +16,16 @@ class HomeController extends Controller
 
         $search = $request->query('q');
         $search = is_string($search) ? trim($search) : '';
-        $params = $search === '' ? [] : ['q' => $search];
+        $sort = $request->query('sort');
+        $sort = is_string($sort) && in_array($sort, ['newest', 'price_asc', 'price_desc'], true) ? $sort : 'newest';
+        $priceRange = $request->query('price');
+        $priceRange = is_string($priceRange) && in_array($priceRange, ['under_50', '50_200', 'over_200'], true) ? $priceRange : '';
+
+        $params = array_filter([
+            'q' => $search !== '' ? $search : null,
+            'sort' => $sort !== 'newest' ? $sort : null,
+            'price' => $priceRange !== '' ? $priceRange : null,
+        ], fn ($value): bool => $value !== null);
         $rawPage = $request->query('page');
         $parsedPage = $rawPage === null
             ? 1
@@ -34,8 +43,23 @@ class HomeController extends Controller
             $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%']);
         }
 
+        if ($priceRange === 'under_50') {
+            $query->where('unit_price', '<', 50000);
+        } elseif ($priceRange === '50_200') {
+            $query->whereBetween('unit_price', [50000, 200000]);
+        } elseif ($priceRange === 'over_200') {
+            $query->where('unit_price', '>', 200000);
+        }
+
+        if ($sort === 'price_asc') {
+            $query->orderBy('unit_price')->orderByDesc('id');
+        } elseif ($sort === 'price_desc') {
+            $query->orderByDesc('unit_price')->orderByDesc('id');
+        } else {
+            $query->orderByDesc('id');
+        }
+
         $products = $query
-            ->orderByDesc('id')
             ->paginate(12)
             ->appends($params);
 
@@ -50,6 +74,8 @@ class HomeController extends Controller
         return view('welcome', [
             'products' => $products,
             'search' => $search,
+            'sort' => $sort,
+            'priceRange' => $priceRange,
         ]);
     }
 
@@ -78,7 +104,7 @@ class HomeController extends Controller
         $items = $products->map(function (Product $product): array {
             return [
                 'id' => $product->id,
-                'name' => $product->name,
+                'name' => $product->displayName(),
                 'stock_code' => $product->stock_code,
                 'price' => $product->formattedUnitPrice(),
                 'url' => route('products.show', $product),

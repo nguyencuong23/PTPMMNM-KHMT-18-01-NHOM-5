@@ -357,6 +357,40 @@
     font-size: .875rem;
 }
 
+.mp-catalog-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mp-catalog-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+}
+
+.mp-control-select {
+    min-height: 38px;
+    padding: 4px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.mp-control-select:focus {
+    outline: none;
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 2px var(--color-tint-strong);
+}
+
 .mp-filter-chip {
     display: inline-flex;
     align-items: center;
@@ -525,6 +559,39 @@
     color: var(--color-primary);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+.mp-card-foot-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mp-quick-add-form {
+    position: relative;
+    z-index: 3;
+    margin: 0;
+    display: inline-flex;
+}
+
+.mp-quick-add-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-tint-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-tint);
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.mp-quick-add-btn:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
 }
 
 .mp-card-status {

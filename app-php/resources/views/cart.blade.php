@@ -3,6 +3,7 @@
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <link rel="stylesheet" href="{{ asset('cart.css') }}?v={{ filemtime(public_path('cart.css')) }}">
+    <script defer src="{{ asset('cart-ajax.js') }}?v={{ filemtime(public_path('cart-ajax.js')) }}"></script>
 @endpush
 @section('content')
 @php
@@ -19,7 +20,7 @@
         <div class="cart-heading-title">
             <h1>Giỏ hàng</h1>
             @if ($items)
-                <span class="cart-count-pill">{{ $totalQty }} sản phẩm</span>
+                <span class="cart-count-pill" data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</span>
             @endif
         </div>
         @if ($items)
@@ -80,7 +81,7 @@
                                 </div>
                                 <div class="cart-info-text">
                                     @if ($product)
-                                        <a class="cart-item-name" href="{{ route('products.show', $product) }}">{{ $product->name }}</a>
+                                        <a class="cart-item-name" href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a>
                                         <div class="cart-item-meta">
                                             <span class="cart-item-sku">Mã {{ $product->stock_code }}</span>
                                             <span class="cart-item-mobile-unit">{{ App\Cart::display($product->unit_price) }} / món</span>
@@ -158,8 +159,8 @@
                     @endif
 
                     <div class="cart-checkout-total">
-                        <span class="cart-checkout-label">({{ $totalQty }} sản phẩm)</span>
-                        <h2>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+                        <span class="cart-checkout-label" data-cart-total-qty="parens">({{ $totalQty }} sản phẩm)</span>
+                        <h2 data-cart-total-heading>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
                     </div>
 
                     @if ($available)

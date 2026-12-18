@@ -77,10 +77,23 @@ class ProductController extends Controller
             $query->where('is_active', false);
         }
 
+        $sortCol = $request->query('sort');
+        $sortDir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $sortMap = [
+            'code' => 'stock_code',
+            'name' => 'name',
+            'price' => 'unit_price',
+            'status' => 'is_active',
+        ];
+
+        if (is_string($sortCol) && isset($sortMap[$sortCol])) {
+            $query->orderBy($sortMap[$sortCol], $sortDir)->orderByDesc('id');
+        } else {
+            $query->orderByDesc('is_active')->orderByDesc('id');
+        }
+
         $items = $filteredTotal > 0
             ? $query
-                ->orderByDesc('is_active')
-                ->orderByDesc('id')
                 ->forPage($requestedPage, $perPage)
                 ->get()
             : new Collection;

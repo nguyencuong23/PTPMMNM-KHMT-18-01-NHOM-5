@@ -72,6 +72,11 @@ class Product extends Model
         return $this->is_active ? 'Đang bán' : 'Đã ẩn';
     }
 
+    public function displayName(): string
+    {
+        return self::catalog()[$this->name][0] ?? $this->name;
+    }
+
     public function categoryKey(): string
     {
         $upper = mb_strtoupper((string) $this->name);

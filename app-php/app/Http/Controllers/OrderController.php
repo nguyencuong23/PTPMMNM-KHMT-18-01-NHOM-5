@@ -24,15 +24,41 @@ class OrderController extends Controller
                 : redirect()->route('orders.index')->with('error', 'Không tìm thấy mã đơn hàng trong đơn mua của bạn.');
         }
 
-        $orders = $query->with('items.product:id,name')->orderByDesc('ordered_at')->orderByDesc('id')->paginate(5);
+        $statusFilter = $request->query('status');
+        $statusFilter = is_string($statusFilter) && in_array($statusFilter, ['active', 'pending', 'approved', 'rejected'], true)
+            ? $statusFilter
+            : 'all';
+
+        if ($statusFilter === 'active') {
+            $query->whereNotExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('order_cancellations')
+                    ->whereColumn('order_cancellations.order_id', 'orders.id')
+                    ->whereIn('order_cancellations.status', ['pending', 'approved']);
+            });
+        } elseif (in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
+            $query->whereExists(function ($sub) use ($statusFilter) {
+                $sub->select(DB::raw(1))
+                    ->from('order_cancellations')
+                    ->whereColumn('order_cancellations.order_id', 'orders.id')
+                    ->where('order_cancellations.status', $statusFilter);
+            });
+        }
+
+        $orders = $query->with('items.product:id,name')->orderByDesc('ordered_at')->orderByDesc('id')->paginate(5)->withQueryString();
         if ($orders->currentPage() > $orders->lastPage()) {
-            return redirect()->route('orders.index', $orders->lastPage() > 1 ? ['page' => $orders->lastPage()] : []);
+            $params = array_filter([
+                'status' => $statusFilter !== 'all' ? $statusFilter : null,
+                'page' => $orders->lastPage() > 1 ? $orders->lastPage() : null,
+            ], fn ($v): bool => $v !== null);
+
+            return redirect()->route('orders.index', $params);
         }
 
         $statuses = DB::table('order_cancellations')->whereIn('order_id', $orders->pluck('id'))
             ->pluck('status', 'order_id');
 
-        return view('order-history', compact('orders', 'statuses'));
+        return view('order-history', compact('orders', 'statuses', 'statusFilter'));
     }
 
     public function store(Request $request)

@@ -78,8 +78,26 @@ class ShopController extends Controller
     public function update(Request $request, int $id)
     {
         $action = $request->validate(['action' => 'required|string|in:plus,minus,remove'])['action'];
+        $response = $this->change($request, $id, $action);
 
-        return $this->change($request, $id, $action);
+        if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
+            $cart = Cart::price($request->user());
+            $updatedItem = collect($cart['items'])->firstWhere('id', $id);
+            $totalQty = array_sum(array_column($cart['items'], 'quantity'));
+
+            return response()->json([
+                'ok' => ! $request->session()->has('error'),
+                'error' => $request->session()->pull('error'),
+                'item_id' => $id,
+                'quantity' => $updatedItem['quantity'] ?? 0,
+                'subtotal_formatted' => $updatedItem ? Cart::display(Cart::decimal($updatedItem['subtotal'])) : '',
+                'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
+                'total_qty' => $totalQty,
+                'version' => $cart['version'],
+            ]);
+        }
+
+        return $response;
     }
 
     private function change(Request $request, int $id, string $action)

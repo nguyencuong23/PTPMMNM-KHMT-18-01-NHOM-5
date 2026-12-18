@@ -175,7 +175,7 @@
                                                         @endif
                                                     </span>
                                                     <span class="mp-mini-cart-meta">
-                                                        <strong class="mp-mini-cart-name">{{ $miniProduct?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                                                        <strong class="mp-mini-cart-name">{{ $miniProduct?->displayName() ?? 'Sản phẩm đã ngừng bán' }}</strong>
                                                         <span class="mp-mini-cart-qty">Số lượng: {{ $miniItem->quantity }}</span>
                                                     </span>
                                                     <span class="mp-mini-cart-price">{{ $miniItem->formattedLineTotal() }}</span>
@@ -257,5 +257,6 @@
         <script defer src="{{ asset('search-suggest.js') }}?v={{ filemtime(public_path('search-suggest.js')) }}"></script>
         <script defer src="{{ asset('mini-cart.js') }}?v={{ filemtime(public_path('mini-cart.js')) }}"></script>
     @endif
+    <script defer src="{{ asset('form-loading.js') }}?v={{ filemtime(public_path('form-loading.js')) }}"></script>
 </body>
 </html>

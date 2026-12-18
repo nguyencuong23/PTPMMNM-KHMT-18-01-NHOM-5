@@ -219,6 +219,15 @@
         </section>
 
         {{-- Product Catalog Section --}}
+        @php
+            $sort = $sort ?? 'newest';
+            $priceRange = $priceRange ?? '';
+            $baseFilterParams = array_filter([
+                'q' => $search !== '' ? $search : null,
+                'sort' => $sort !== 'newest' ? $sort : null,
+                'price' => $priceRange !== '' ? $priceRange : null,
+            ], fn ($value): bool => $value !== null);
+        @endphp
         <section id="san-pham" class="mp-catalog">
             <div class="mp-section-bar">
                 <div class="mp-section-title">
@@ -227,14 +236,35 @@
                         <span class="mp-count-pill">{{ $products->total() }} sản phẩm{{ $search !== '' ? ' phù hợp' : '' }}</span>
                     @endif
                 </div>
-                <div class="mp-section-meta">
-                    @if ($search !== '')
+
+                <div class="mp-catalog-controls">
+                    <form class="mp-catalog-filters" method="get" action="{{ route('home') }}#san-pham">
+                        @if ($search !== '')
+                            <input type="hidden" name="q" value="{{ $search }}">
+                        @endif
+                        <label class="sr-only" for="catalog-price-filter">Lọc theo khoảng giá</label>
+                        <select id="catalog-price-filter" name="price" class="mp-control-select" onchange="this.form.submit()">
+                            <option value="" @selected($priceRange === '')>Mọi mức giá</option>
+                            <option value="under_50" @selected($priceRange === 'under_50')>Dưới 50.000 đ</option>
+                            <option value="50_200" @selected($priceRange === '50_200')>50.000 – 200.000 đ</option>
+                            <option value="over_200" @selected($priceRange === 'over_200')>Trên 200.000 đ</option>
+                        </select>
+
+                        <label class="sr-only" for="catalog-sort">Sắp xếp sản phẩm</label>
+                        <select id="catalog-sort" name="sort" class="mp-control-select" onchange="this.form.submit()">
+                            <option value="newest" @selected($sort === 'newest')>Mới nhất</option>
+                            <option value="price_asc" @selected($sort === 'price_asc')>Giá thấp → cao</option>
+                            <option value="price_desc" @selected($sort === 'price_desc')>Giá cao → thấp</option>
+                        </select>
+                    </form>
+
+                    @if ($search !== '' || $priceRange !== '' || $sort !== 'newest')
                         <span class="mp-filter-chip">
-                            Từ khóa: <strong>{{ $search }}</strong>
+                            @if ($search !== '')
+                                Từ khóa: <strong>{{ $search }}</strong>
+                            @endif
                             <a href="{{ route('home') }}#san-pham" aria-label="Xóa bộ lọc tìm kiếm">× Xóa lọc</a>
                         </span>
-                    @elseif ($products->isNotEmpty())
-                        <span class="muted">Giá niêm yết đã gồm thuế</span>
                     @endif
                 </div>
             </div>
@@ -269,11 +299,28 @@
                                     <span class="mp-card-sku">{{ $product->stock_code }}</span>
                                 </div>
                                 <h3 class="mp-card-title">
-                                    <a href="{{ route('products.show', $product) }}">{{ $product->name }}</a>
+                                    <a href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a>
                                 </h3>
                                 <div class="mp-card-foot">
                                     <p class="mp-card-price">{{ $product->formattedUnitPrice() }}</p>
-                                    <span class="mp-card-status is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
+                                    <div class="mp-card-foot-right">
+                                        <span class="mp-card-status is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
+                                        @auth
+                                            <form class="mp-quick-add-form" method="post" action="{{ route('cart.add', $product) }}">
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="mp-quick-add-btn"
+                                                    title="Thêm nhanh vào giỏ"
+                                                    aria-label="Thêm {{ $product->displayName() }} vào giỏ hàng"
+                                                >
+                                                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                                        <path d="M12 5v14M5 12h14"/>
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        @endauth
+                                    </div>
                                 </div>
                                 <div class="mp-stock-meter" aria-hidden="true">
                                     <span class="mp-stock-fill is-{{ $stock['level'] }}" style="width: {{ $stock['percent'] }}%"></span>

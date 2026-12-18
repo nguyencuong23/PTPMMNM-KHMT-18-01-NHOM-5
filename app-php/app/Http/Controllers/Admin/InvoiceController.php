@@ -59,10 +59,19 @@ class InvoiceController extends Controller
         $query = Invoice::query();
         $this->applySearch($query, $search);
 
+        $sortCol = $request->query('sort');
+        $sortDir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        if ($sortCol === 'code') {
+            $query->orderBy('invoice_no', $sortDir)->orderByDesc('id');
+        } elseif ($sortCol === 'date') {
+            $query->orderBy('invoice_date', $sortDir)->orderByDesc('id');
+        } else {
+            $query->orderByDesc('invoice_date')->orderByDesc('id');
+        }
+
         $items = $filteredTotal > 0
             ? $query
-                ->orderByDesc('invoice_date')
-                ->orderByDesc('id')
                 ->forPage($requestedPage, $perPage)
                 ->get()
             : new Collection;

@@ -294,9 +294,25 @@
         openPanel();
     }
 
+    function renderLoading() {
+        const group = el('div', 'mp-suggest-group');
+        const head = el('div', 'mp-suggest-head');
+        head.append(el('span', '', 'Đang tìm gợi ý...'));
+        const list = el('div', 'mp-suggest-skeletons');
+        for (let i = 0; i < 3; i += 1) {
+            const row = el('div', 'mp-suggest-skel-row');
+            row.append(el('span', 'mp-skel-box'), el('span', 'mp-skel-line'));
+            list.append(row);
+        }
+        group.append(head, list);
+        panel.replaceChildren(group);
+        openPanel();
+    }
+
     async function fetchSuggestions(query) {
         if (controller) controller.abort();
         controller = new AbortController();
+        renderLoading();
 
         try {
             const url = new URL(endpoint, window.location.origin);
