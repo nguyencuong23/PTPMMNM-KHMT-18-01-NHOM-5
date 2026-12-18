@@ -117,3 +117,35 @@
 @media (max-width: 540px) {
     .receipt .admin-lookup .field, .receipt .admin-lookup .button { flex-basis: 100%; }
 }
+
+body:has(#editor[open]) { overflow: hidden; }
+[data-editor][aria-busy] { cursor: progress; }
+#editor {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: auto;
+    color: var(--color-ink);
+    width: min(540px, calc(100% - 24px));
+    overflow: visible;
+}
+#editor::backdrop { background: rgb(15 30 62 / 48%); }
+#editor .toast-slot { position: fixed; inset: 0 0 auto; }
+.editor-body {
+    --pad: clamp(16px, 4vw, 28px);
+    display: grid;
+    grid-template-rows: auto minmax(0,1fr) auto;
+    max-height: calc(100dvh - 40px);
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 20px 60px #11234229;
+}
+.editor-body header, .editor-body footer { display: flex; align-items: center; gap: 12px; padding: 16px var(--pad); }
+.editor-body header { justify-content: space-between; padding-bottom: 0; }
+.editor-body h2 { font-size: 1.45rem; }
+.editor-body header button { display: grid; place-items: center; background: transparent; color: var(--color-muted); border: none; width: 40px; height: 40px; cursor: pointer; margin-right: -8px; }
+.editor-body header button:hover { color: var(--color-primary); background: var(--color-tint); border-radius: 8px; }
+.editor-body [data-fields] { overflow: auto; padding: 16px var(--pad) 24px; }
+.editor-body form { margin: 0; }
+.editor-body footer { border-top: 1px solid var(--color-divider); justify-content: flex-end; }
+.editor-body footer .button-outline { border-color: var(--color-divider); }

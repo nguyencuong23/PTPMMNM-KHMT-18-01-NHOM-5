@@ -1,4 +1,4 @@
-document.querySelectorAll('[data-toast]').forEach((slot) => {
+function activateToast(slot) {
     const toast = slot.querySelector('.toast');
     const close = slot.querySelector('[data-toast-close]');
     let remaining = 3000;
@@ -46,4 +46,6 @@ document.querySelectorAll('[data-toast]').forEach((slot) => {
     close.addEventListener('click', dismiss);
     close.hidden = false;
     updateTimer();
-});
+}
+
+document.querySelectorAll('[data-toast]').forEach(activateToast);

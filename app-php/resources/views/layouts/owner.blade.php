@@ -68,6 +68,10 @@
         @yield('content')
     </main>
 
+    @if (request()->routeIs('admin', 'admin.products.index', 'admin.invoices.index'))
+        <x-editor-dialog />
+    @endif
+
     <footer class="site-footer">
         <div @class(['wrap', 'wrap-admin' => request()->routeIs('admin', 'admin.*')])>Tiệm Thiết Yếu · Cửa hàng demo</div>
     </footer>

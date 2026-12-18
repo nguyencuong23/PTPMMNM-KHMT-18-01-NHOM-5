@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Services\SalesCsvImportService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -162,7 +163,7 @@ class InvoiceController extends Controller
         ]);
     }
 
-    public function previewImport(InvoiceImportPreviewRequest $request, SalesCsvImportService $service): RedirectResponse
+    public function previewImport(InvoiceImportPreviewRequest $request, SalesCsvImportService $service): RedirectResponse|JsonResponse
     {
         $this->cleanupPreviousPreview($request, $service);
 
@@ -192,7 +193,9 @@ class InvoiceController extends Controller
             'original_name' => $uploaded['original_name'],
         ]);
 
-        return redirect()->route('admin.invoices.import');
+        return $request->expectsJson()
+            ? response()->json(['redirect' => route('admin.invoices.import')])
+            : redirect()->route('admin.invoices.import');
     }
 
     public function resetImport(Request $request, SalesCsvImportService $service): RedirectResponse

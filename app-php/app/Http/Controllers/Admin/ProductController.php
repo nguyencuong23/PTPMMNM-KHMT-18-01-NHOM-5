@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -112,7 +113,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(ProductRequest $request): RedirectResponse
+    public function store(ProductRequest $request): RedirectResponse|JsonResponse
     {
         $product = new Product($request->safe()->only(['stock_code', 'name', 'unit_price']));
         $product->is_active = true;
@@ -130,17 +131,19 @@ class ProductController extends Controller
 
             report($exception);
 
-            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+            return $this->saveFailure($request);
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
 
-            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+            return $this->saveFailure($request);
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('admin.products.index')
             ->with('status', 'Đã thêm sản phẩm thành công.');
+
+        return $request->expectsJson() ? response()->json(['redirect' => $redirect->getTargetUrl()]) : $redirect;
     }
 
     public function edit(Request $request, Product $product): View
@@ -164,7 +167,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse
+    public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
     {
         try {
             $product->update($request->safe()->only(['name', 'unit_price']));
@@ -172,7 +175,7 @@ class ProductController extends Controller
             $request->flashFormContext();
             report($exception);
 
-            return back()->withInput()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
+            return $this->saveFailure($request);
         }
 
         $returnParams = $this->extractListParams(
@@ -181,9 +184,11 @@ class ProductController extends Controller
             $request->input('return_page'),
         );
 
-        return redirect()
+        $redirect = redirect()
             ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã cập nhật sản phẩm thành công.');
+
+        return $request->expectsJson() ? response()->json(['redirect' => $redirect->getTargetUrl()]) : $redirect;
     }
 
     public function hide(Request $request, Product $product): RedirectResponse
@@ -238,6 +243,15 @@ class ProductController extends Controller
         return redirect()
             ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã bỏ ẩn sản phẩm "'.$product->name.'".');
+    }
+
+    private function saveFailure(ProductRequest $request): RedirectResponse|JsonResponse
+    {
+        $message = 'Đã xảy ra lỗi. Vui lòng thử lại sau.';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message], 500)
+            : back()->withInput()->with('error', $message);
     }
 
     private function replaysForm(Request $request, int|string $formContext): bool
