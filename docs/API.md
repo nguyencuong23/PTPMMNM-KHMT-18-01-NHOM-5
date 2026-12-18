@@ -1,0 +1,75 @@
+# Gợi ý mua cùng
+
+Laravel gọi FastAPI qua HTTP/JSON tại `RECOMMENDER_URL` (mặc định `http://127.0.0.1:8001`). Xem [cách chạy](COMMANDS.txt). Chỉ mở dịch vụ trên máy cục bộ.
+
+## POST /train
+
+Chỉ chủ cửa hàng có quyền gửi yêu cầu qua Laravel. Python kiểm tra header `Authorization: Bearer <RECOMMENDER_TOKEN>`. Trong invoices, mỗi khóa là InvoiceNo và giá trị là danh sách StockCode. Laravel gom theo ID hóa đơn và bỏ đơn hủy, hàng trả, mã phí. Dữ liệu gửi đi không có thông tin khách hàng.
+
+```json
+{"run_id":"951c5676-6407-40cc-b6de-ee5acddda09d","source":"all","until":"2011-11-30","sold":{"A":2,"B":2},"invoices":{"101":["A","B"],"102":["A"]}}
+```
+
+Nguồn gồm `all`, `imported` và `demo`. Laravel lọc nguồn và ngày cuối (YYYY-MM-DD, tính cả ngày đó), cộng số lượng bán theo mã vào `sold` và gửi từng mã một lần trên mỗi hóa đơn. Python lưu bản nháp SQLite và trả thống kê kèm `run_id`. Mã 403 báo sai khóa, 409 báo xung đột và 422 báo dữ liệu không hợp lệ.
+
+## POST /publish/{run_id}
+
+Worker kiểm tra mã lần chạy, nguồn, ngày và số hóa đơn trước khi gọi API này bằng cùng khóa Bearer. Python thay cả luật và căn cứ trong một giao dịch. Gửi lại mã đang dùng trả cùng kết quả. Nếu mất phản hồi lúc công bố, worker đối chiếu mã với GET /status.
+
+## POST /evaluate
+
+Worker gửi `run_id` đang dùng và `invoices` của cùng nguồn sau ngày giới hạn, với cùng khóa Bearer. Ví dụ kết quả `{"tested":10,"hits":4,"baseline":2,"skipped":1}` nghĩa là thử 10 hóa đơn, tìm đúng 4 bằng luật mua cùng và 2 bằng số lượng bán, bỏ qua 1 hóa đơn chỉ có một mã. Kết quả lưu trong cache 24 giờ theo từng bộ luật.
+
+## GET /progress
+
+Laravel đưa việc đọc và tính hóa đơn vào hàng đợi riêng. Trang quản trị
+gọi GET /admin/recommendations/progress mỗi 2 giây. Khi worker đang chờ
+Python, Laravel lấy tiến trình từ GET /progress của FastAPI.
+Ví dụ `{"stage":"counting","done":400,"total":1000}` cho biết đã tính 400
+trong 1.000 hóa đơn. Khi lưu, giai đoạn chuyển sang saving và đếm theo
+sản phẩm. Dịch vụ trả {} khi rảnh. Chạy một tiến trình Uvicorn để các
+yêu cầu đọc chung tiến trình. Worker chờ tối đa 600 giây cho POST /train.
+Nếu POST /train hết giờ, bản nháp chưa được áp dụng. Lần tính tiếp theo thay bản nháp.
+
+## GET /status
+
+Trả `{}` khi chưa có kết quả. Ví dụ sau khi tính với hai hóa đơn trên
+
+```json
+{"run_id":"951c5676-6407-40cc-b6de-ee5acddda09d","source":"all","until":"2011-11-30","invoices":2,"pairs":1,"evidence":true,"updated_at":"2026-12-17T09:00:00+00:00"}
+```
+
+## POST /recommend
+
+Gửi `{"codes":["A"]}` và nhận `{"codes":["B"],"basis":{"B":"A"}}`. Mỗi mã gợi ý có một mã làm căn cứ trong giỏ. Nếu không có ứng viên, kết quả là `{"codes":[],"basis":{}}`.
+
+Điểm A → B bằng số hóa đơn có cả A và B chia cho số hóa đơn có A. Với nhiều món trong giỏ, lấy điểm cao nhất cho từng ứng viên, ưu tiên số lần mua cùng lớn hơn khi bằng điểm, sau đó xếp theo mã. Laravel lọc mã thiếu, đã ẩn và có trong giỏ trước khi lấy tối đa ba món.
+
+## Căn cứ của bộ gợi ý đang dùng
+
+Hai API này dùng cùng khóa Bearer với POST /train. Laravel kiểm tra quyền chủ cửa hàng.
+
+- `GET /pairs?page=1` trả stats, page, total và items, tối đa 20 cặp mỗi trang. Với `&code=B`, chỉ lấy các cặp có mã B. Một dòng có dạng `{"first":"B","second":"A","count":1}`.
+- `GET /pairs/detail?first=A&second=B` trả `{"invoices":["101"],"first_total":2,"second_total":1}`. Mã 404 cho biết cặp không có trong bộ luật, 409 yêu cầu tính lại bộ luật cũ để lưu căn cứ.
+
+Khi nâng cấp từ phần 4, khởi động lại FastAPI và worker rồi tính lại một lần. Python lưu danh sách mã hóa đơn theo từng sản phẩm cùng giao dịch với bộ luật. CSV mới chỉ thay đổi căn cứ sau khi tính thành công. Để thử 6 lên 7, chọn Tất cả sau khi nhập thêm hóa đơn có DEMO-BC và DEMO-KDR. Nguồn 10 hóa đơn demo chỉ gồm DEMO001 đến DEMO010.
+
+## Kiểm thử
+
+Chạy từ thư mục gốc với môi trường Python đã cài theo COMMANDS.txt. Dùng dịch vụ và tệp mô hình riêng vì kiểm thử sẽ thay bộ gợi ý.
+
+```powershell
+.\app-python\.venv\Scripts\python.exe -m unittest discover -s app-python
+$env:MODEL_DB="$env:TEMP\recommendation-test.sqlite"
+$env:RECOMMENDER_TOKEN='local-test'
+.\app-python\.venv\Scripts\python.exe -m uvicorn main:app --app-dir app-python --port 8491
+```
+
+Trong cửa sổ PowerShell thứ hai
+
+```powershell
+Set-Location app-php
+$env:TEST_RECOMMENDER_URL='http://127.0.0.1:8491'
+$env:RECOMMENDER_TOKEN='local-test'
+php vendor/bin/phpunit --filter RecommendationTest
+```

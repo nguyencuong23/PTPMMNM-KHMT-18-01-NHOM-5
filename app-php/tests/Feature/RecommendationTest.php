@@ -1,0 +1,182 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Invoice;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class RecommendationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_request_returns_before_training_and_rejects_duplicates(): void
+    {
+        $url = '/admin/recommendations';
+        Http::fake();
+        $this->actingAs(User::factory()->create(['is_owner' => true]));
+        $this->post($url, ['source' => 'all'])->assertRedirect($url);
+        $this->getJson($url.'/progress')->assertJsonPath('stage', 'queued');
+        $this->post($url, ['source' => 'demo'])->assertSessionHas('error');
+        $this->assertDatabaseCount('jobs', 1);
+        $queue = config('queue.connections.recommendations.queue');
+        $this->assertDatabaseHas('jobs', ['queue' => $queue]);
+        config(['queue.connections.recommendations.queue' => 'other-machine']);
+        $this->getJson($url.'/progress')->assertJsonPath('stage', 'finished');
+        config(['queue.connections.recommendations.queue' => $queue]);
+        Http::assertNothingSent();
+        $this->travel(121)->seconds();
+        $this->getJson($url.'/progress')->assertJsonPath('stage', 'finished');
+        $this->get($url)->assertSee('Tiến trình không phản hồi');
+    }
+
+    public function test_timeout_releases_the_queue_and_displays_a_retry_message(): void
+    {
+        config(['queue.connections.recommendations.driver' => 'sync']);
+        Http::fake(['*/train' => Http::failedConnection(), '*/pairs*' => Http::response([], 503)]);
+        $this->artisan('demo:seed-invoices')->assertSuccessful();
+        $this->actingAs(User::factory()->create(['is_owner' => true]))
+            ->post('/admin/recommendations', ['source' => 'demo'])->assertRedirect();
+        $this->get('/admin/recommendations')->assertSee('hết thời gian chờ Python');
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/publish/'));
+        $this->getJson('/admin/recommendations/progress')->assertJsonPath('stage', 'finished');
+    }
+
+    public function test_only_owner_can_train_with_selected_history(): void
+    {
+        config(['queue.connections.recommendations.driver' => 'sync']);
+        $url = '/admin/recommendations';
+        $this->actingAs(User::factory()->create())->post($url)->assertForbidden();
+        $this->post($url.'/evaluate')->assertForbidden();
+        $this->get($url)->assertForbidden();
+        $this->getJson($url.'/progress')->assertForbidden();
+        $this->get($url.'/pair?first=A&second=B')->assertForbidden();
+        $this->actingAs(User::factory()->create(['is_owner' => true]));
+        $this->post($url, ['source' => 'other', 'until' => 'invalid'])->assertSessionHasErrors(['source', 'until']);
+        $this->artisan('demo:seed-invoices')->assertSuccessful();
+        Http::fake(fn ($request) => str_contains($request->url(), '/publish/')
+            ? Http::response(['run_id' => basename($request->url())]) : Http::response([
+            'run_id' => $request['run_id'], 'until' => $request['until'],
+            'source' => $request['source'], 'invoices' => count((array) $request['invoices']),
+        ]));
+        $this->post($url, ['source' => 'imported'])->assertRedirect();
+        $this->assertStringContainsString('Không có hóa đơn', cache(\App\Jobs\TrainRecommendations::key('result.'.session('recommendation_run')))['error']);
+        Http::assertNothingSent();
+        foreach (['1234', 'C1234'] as $code) {
+            $invoice = Invoice::create(['invoice_no' => $code, 'invoice_date' => '2011-01-01']);
+            $invoice->items()->create(['stock_code' => '1001', 'quantity' => 3, 'unit_price' => 10]);
+        }
+        foreach (['demo' => 10, 'imported' => 1, 'all' => 11] as $source => $count) {
+            $this->post($url, compact('source'))->assertSessionHas('status');
+            Http::assertSent(fn ($request) => ($request['source'] ?? null) === $source && count((array) $request['invoices']) === $count);
+        }
+        $this->post($url, ['source' => 'all', 'until' => '2010-01-06'])->assertSessionHas('status');
+        Http::assertSent(fn ($request) => ($request['source'] ?? null) === 'imported'
+            && $request['sold']['1001'] === 3 && $request['invoices']['1234'] === ['1001']);
+        Http::assertSent(fn ($request) => ($request['until'] ?? null) === '2010-01-06' && count((array) $request['invoices']) === 6);
+    }
+
+    public function test_cart_filters_before_limiting_and_handles_failed_service(): void
+    {
+        $user = User::factory()->create();
+        foreach (['A', 'H', 'X', 'Y', 'Z', 'W'] as $code) {
+            $product = Product::factory()->create(['stock_code' => $code, 'is_active' => $code !== 'H']);
+            if ($code === 'A') {
+                $user->cartItems()->create(['product_id' => $product->id, 'quantity' => 2]);
+            }
+        }
+        Http::fakeSequence()->push([
+            'codes' => ['A', 'H', 'missing', 'Y', 'Y', 'X', 'Z', 'W'],
+            'basis' => ['Y' => 'A'],
+        ])->pushStatus(503);
+        $this->actingAs($user)->get('/cart')->assertViewHas('suggestions',
+            fn ($items) => array_column($items, 'stock_code') === ['Y', 'X', 'Z'])
+            ->assertDontSee('Xem hóa đơn mua cùng');
+        Http::assertSent(fn ($request) => $request->data() === ['codes' => ['A']]);
+        $this->get('/cart')->assertSee('Thử lại')->assertSee('Xác nhận đơn');
+    }
+
+    public function test_product_page_add_fetches_current_codes_and_cart_rechecks_availability(): void
+    {
+        Http::fakeSequence()->push(['codes' => ['C', 'D']]);
+        $user = User::factory()->create();
+        $first = Product::factory()->create(['stock_code' => 'A']);
+        $second = Product::factory()->create(['stock_code' => 'B']);
+        $hidden = Product::factory()->create(['stock_code' => 'C']);
+        Product::factory()->create(['stock_code' => 'D']);
+        $user->cartItems()->create(['product_id' => $first->id, 'quantity' => 2]);
+        $this->actingAs($user)->from("/products/$second->id")->post("/cart/$second->id")
+            ->assertRedirect("/products/$second->id");
+        Http::assertSent(fn ($request) => $request['codes'] === ['A', 'B']);
+        $hidden->update(['is_active' => false]);
+        $this->get('/cart')->assertViewHas('suggestions', fn ($items) => array_column($items, 'stock_code') === ['D']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_empty_unknown_and_hidden_items_do_not_offer_a_product(): void
+    {
+        Http::fakeSequence()->push(['codes' => []])->push(['codes' => ['HIDDEN']]);
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
+        Http::assertNothingSent();
+        $new = Product::factory()->create(['stock_code' => 'NEW']);
+        Product::factory()->hidden()->create(['stock_code' => 'HIDDEN']);
+        $buyer->cartItems()->create(['product_id' => $new->id, 'quantity' => 1]);
+        $this->get('/cart')->assertSee('Chưa có gợi ý');
+        $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thêm vào giỏ');
+    }
+
+    public function test_connection_failure_keeps_the_cart_usable(): void
+    {
+        Http::fake(['*/recommend' => Http::failedConnection()]);
+        $buyer = User::factory()->create();
+        $item = Product::factory()->create(['unit_price' => 12000]);
+        $buyer->cartItems()->create(['product_id' => $item->id, 'quantity' => 1]);
+        $this->actingAs($buyer)->get('/cart')->assertOk()
+            ->assertSee('href="'.route('cart').'">Thử lại</a>', false);
+        $this->patch("/cart/$item->id", ['action' => 'plus'])->assertRedirect('/cart');
+        $this->get('/cart')->assertSee('24.000 đ')->assertSee('Thử lại')->assertSee('Xác nhận đơn');
+        $this->patch("/cart/$item->id", ['action' => 'remove'])->assertRedirect('/cart');
+        $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
+    }
+
+    public function test_demo_through_isolated_python_api(): void
+    {
+        if (! getenv('TEST_RECOMMENDER_URL')) {
+            $this->markTestSkipped('Cần dịch vụ Python riêng cho kiểm thử.');
+        }
+        config(['services.recommender.url' => getenv('TEST_RECOMMENDER_URL')]);
+        config(['queue.connections.recommendations.driver' => 'sync']);
+        $this->artisan('demo:seed-invoices')->assertSuccessful();
+        $this->actingAs(User::factory()->create(['is_owner' => true]))
+            ->post('/admin/recommendations', ['source' => 'demo'])->assertSessionHas('status');
+        $url = '/admin/recommendations';
+        $pair = $url.'/pair?first=DEMO-BC&second=DEMO-KDR';
+        $this->get($url)->assertSee('6 hóa đơn');
+        $this->get($pair)->assertSee('6 hóa đơn mua cùng')->assertSee('8 hóa đơn có Bàn chải')
+            ->assertSee('DEMO006')->assertDontSee('DEMO007');
+        $invoice = Invoice::create(['invoice_no' => 'EXTRA011', 'invoice_date' => '2010-01-11']);
+        foreach (['DEMO-BC', 'DEMO-BC', 'DEMO-KDR'] as $sku) {
+            $invoice->items()->create(['stock_code' => $sku, 'quantity' => 2, 'unit_price' => 1]);
+        }
+        $this->get($pair)->assertDontSee('EXTRA011');
+        $this->post($url, ['source' => 'all', 'until' => '2010-01-10']);
+        $this->get($url);
+        $view = $this->get($url)->assertSee('value="2010-01-10"', false);
+        $this->post($url.'/evaluate', ['run_id' => 'stale'])->assertSessionHas('error');
+        $this->post($url.'/evaluate', ['run_id' => $view->viewData('stats')['run_id']])->assertRedirect();
+        $this->get($url)->assertSee('100,00%')->assertSee('1/1 hóa đơn');
+        $this->get($pair)->assertSee('6 hóa đơn mua cùng');
+        $this->get($pair)->assertSee('6 hóa đơn mua cùng')->assertDontSee('EXTRA011');
+        $this->post($url, ['source' => 'all']);
+        $this->get($pair)->assertSee('7 hóa đơn mua cùng')->assertSee(route('admin.invoices.show', $invoice));
+        $this->get(route('admin.invoices.show', $invoice))->assertOk()->assertSee('EXTRA011');
+        $this->post('/cart/'.Product::whereStockCode('DEMO-BC')->firstOrFail()->id);
+        $this->get('/cart')->assertSee('Kem đánh răng')->assertSee('Thêm vào giỏ')->assertSee('Xem hóa đơn mua cùng');
+        $this->post('/cart/'.Product::whereStockCode('DEMO-KDR')->firstOrFail()->id);
+        $this->get('/cart')->assertSee('37.000 đ')->assertSee('Chưa có gợi ý');
+    }
+}

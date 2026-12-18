@@ -18,10 +18,23 @@
         </section>
 
         <section class="collection" id="san-pham">
-            <h2>Sản phẩm đang bán</h2>
-            @if ($products->isEmpty())
+            <div class="catalog-heading">
+                <h2>Sản phẩm đang bán</h2>
+                <form class="search-group" role="search" method="get" action="{{ route('home') }}#san-pham">
+                    <label class="sr-only" for="product-search">Tìm theo tên sản phẩm</label>
+                    <input id="product-search" name="q" type="search" value="{{ $search }}" placeholder="Tìm theo tên sản phẩm">
+                    <button class="search-submit" type="submit">Tìm</button>
+                </form>
+            </div>
+            @if ($search !== '')
+                <p class="catalog-results">
+                    <span>{{ $products->isEmpty() ? 'Không tìm thấy sản phẩm phù hợp.' : $products->total().' sản phẩm phù hợp' }}</span>
+                    <a href="{{ route('home') }}#san-pham">Xóa bộ lọc</a>
+                </p>
+            @endif
+            @if ($products->isEmpty() && $search === '')
                 <p class="muted">Hiện chưa có sản phẩm nào đang bán.</p>
-            @else
+            @elseif ($products->isNotEmpty())
                 <p class="muted photo-note">Ảnh minh họa theo nhóm sản phẩm</p>
                 <ul class="store-grid">
                     @foreach ($products as $product)
