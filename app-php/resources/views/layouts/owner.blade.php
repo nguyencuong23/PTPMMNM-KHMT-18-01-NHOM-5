@@ -87,7 +87,7 @@
                             @if (auth()->user()->is_owner)
                                 <a href="{{ route('admin') }}">Kênh người bán</a>
                             @endif
-                            <span class="mp-topbar-user">{{ auth()->user()->name }}</span>
+                            <p class="nav-account">{{ auth()->user()->name }}</p>
                             <form method="POST" action="{{ route('logout') }}" class="mp-logout-form">
                                 @csrf
                                 <button type="submit" class="mp-topbar-btn">Đăng xuất</button>
