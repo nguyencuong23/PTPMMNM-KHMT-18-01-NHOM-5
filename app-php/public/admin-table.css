@@ -214,11 +214,23 @@
     white-space: nowrap;
 }
 
+/* Header cell layout: title + sort on left, compact filter icon on right */
+.adt-th-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.adt-table th.col-num .adt-th-inner {
+    justify-content: flex-end;
+}
+
 /* Sortable Header Button */
 .adt-sort-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     padding: 4px 0;
     border: 0;
     background: transparent;
@@ -250,30 +262,174 @@ th[aria-sort="descending"] .adt-sort-icon {
     transform: rotate(180deg);
 }
 
-/* Per-Column Filter Row */
-.adt-table thead .adt-filter-row th {
-    padding: 8px 10px;
-    background: var(--color-surface-subtle);
-    border-bottom: 1px solid var(--color-divider);
+/* Compact Column Filter Trigger Icon */
+.adt-col-filter-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast);
+}
+
+.adt-col-filter-btn:hover,
+.adt-col-filter-btn[aria-expanded="true"] {
+    background: var(--color-surface);
+    border-color: var(--color-tint-border);
+    color: var(--color-primary);
+}
+
+.adt-col-filter-btn.is-filtered {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+/* Column Filter Popover (positioned fixed via JS so overflow-x never clips it) */
+.adt-col-popover {
+    position: fixed;
+    z-index: 70;
+    width: 224px;
+    padding: 12px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    display: grid;
+    gap: 10px;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+    text-align: left;
+}
+
+.adt-col-popover-label {
+    font-size: .78rem;
+    font-weight: 700;
+    color: var(--color-muted);
 }
 
 .adt-col-filter {
     width: 100%;
-    min-width: 90px;
-    min-height: 36px;
-    padding: 4px 10px;
-    border: 1px solid var(--color-divider);
+    min-height: 38px;
+    padding: 6px 10px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
     background: var(--color-surface);
     color: var(--color-ink);
     font: inherit;
-    font-size: .84rem;
+    font-size: .86rem;
 }
 
 .adt-col-filter:focus {
     outline: none;
     border-color: var(--color-focus);
     box-shadow: 0 0 0 2px var(--color-tint-strong);
+}
+
+.adt-col-popover-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.adt-pop-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 650;
+    cursor: pointer;
+    border: 1px solid var(--color-divider);
+    background: var(--color-surface-subtle);
+    color: var(--color-ink);
+}
+
+.adt-pop-btn:hover {
+    background: var(--color-tint);
+    color: var(--color-primary-deep);
+}
+
+.adt-pop-btn-clear {
+    border-color: var(--color-error-border);
+    background: var(--color-error-soft);
+    color: var(--color-error);
+}
+
+.adt-pop-btn-clear:hover {
+    background: var(--color-error);
+    color: var(--color-on-primary);
+}
+
+/* Row Icon-Only Action Buttons inside Pinned Column */
+.adt-table .row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.adt-row-icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast);
+}
+
+.adt-row-icon-btn:hover {
+    transform: translateY(-1px);
+}
+
+.adt-row-edit,
+.adt-row-view {
+    background: var(--color-tint);
+    border-color: var(--color-tint-border);
+    color: var(--color-primary);
+}
+
+.adt-row-edit:hover,
+.adt-row-view:hover {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.adt-row-hide {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    color: var(--color-accent-ink);
+}
+
+.adt-row-hide:hover {
+    background: var(--color-accent);
+    color: var(--color-ink);
+}
+
+.adt-row-unhide {
+    background: var(--color-success-soft);
+    border-color: var(--color-tint-border);
+    color: var(--color-success);
+}
+
+.adt-row-unhide:hover {
+    background: var(--color-success);
+    border-color: var(--color-success);
+    color: var(--color-on-primary);
 }
 
 /* Pinned (Sticky) Action Column on the Right */

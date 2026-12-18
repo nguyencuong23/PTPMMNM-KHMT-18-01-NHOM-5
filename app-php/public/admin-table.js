@@ -33,10 +33,111 @@
 
         const originalRows = Array.from(tbody.querySelectorAll('tr'));
         const filterInputs = Array.from(root.querySelectorAll('[data-col-filter]'));
+        const filterTriggers = Array.from(root.querySelectorAll('[data-col-filter-trigger]'));
+        const popovers = Array.from(root.querySelectorAll('[data-col-popover]'));
         const sortHeaders = Array.from(root.querySelectorAll('th[data-sort-col]'));
 
         let sortCol = null;
-        let sortDir = null; // 'asc' | 'desc' | null
+        let sortDir = null;
+        let openPopover = null;
+        let openTrigger = null;
+
+        function closeAllPopovers() {
+            popovers.forEach((pop) => {
+                pop.hidden = true;
+            });
+            filterTriggers.forEach((btn) => {
+                btn.setAttribute('aria-expanded', 'false');
+            });
+            openPopover = null;
+            openTrigger = null;
+        }
+
+        function positionPopover(trigger, popover) {
+            const rect = trigger.getBoundingClientRect();
+            const popWidth = 224;
+            const margin = 10;
+            let left = rect.right - popWidth;
+            if (left < margin) left = margin;
+            if (left + popWidth > window.innerWidth - margin) {
+                left = window.innerWidth - popWidth - margin;
+            }
+            const top = Math.min(rect.bottom + 6, window.innerHeight - 150);
+            popover.style.left = `${left}px`;
+            popover.style.top = `${top}px`;
+        }
+
+        function syncFilterTriggerStates() {
+            filterTriggers.forEach((btn) => {
+                const col = btn.getAttribute('data-col-filter-trigger');
+                const input = root.querySelector(`[data-col-filter="${col}"]`);
+                const active = Boolean(input && (input.value || '').trim() !== '');
+                btn.classList.toggle('is-filtered', active);
+            });
+        }
+
+        filterTriggers.forEach((btn) => {
+            const col = btn.getAttribute('data-col-filter-trigger');
+            const popover = root.querySelector(`[data-col-popover="${col}"]`);
+            if (!popover) return;
+
+            btn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const isAlreadyOpen = !popover.hidden;
+                closeAllPopovers();
+                if (!isAlreadyOpen) {
+                    popover.hidden = false;
+                    btn.setAttribute('aria-expanded', 'true');
+                    positionPopover(btn, popover);
+                    openPopover = popover;
+                    openTrigger = btn;
+                    const input = popover.querySelector('[data-col-filter]');
+                    input?.focus();
+                }
+            });
+
+            popover.addEventListener('click', (event) => {
+                event.stopPropagation();
+            });
+
+            popover.querySelector('[data-col-popover-clear]')?.addEventListener('click', () => {
+                const input = popover.querySelector('[data-col-filter]');
+                if (input) {
+                    input.value = '';
+                    applyFiltersAndSort();
+                    syncFilterTriggerStates();
+                }
+            });
+
+            popover.querySelector('[data-col-popover-close]')?.addEventListener('click', () => {
+                closeAllPopovers();
+                btn.focus();
+            });
+        });
+
+        document.addEventListener('click', () => {
+            if (openPopover) closeAllPopovers();
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && openPopover) {
+                const triggerToFocus = openTrigger;
+                closeAllPopovers();
+                triggerToFocus?.focus();
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            if (openPopover && openTrigger) {
+                positionPopover(openTrigger, openPopover);
+            }
+        }, true);
+
+        window.addEventListener('resize', () => {
+            if (openPopover && openTrigger) {
+                positionPopover(openTrigger, openPopover);
+            }
+        });
 
         function getCellValue(row, colIndex) {
             const cell = row.children[colIndex];
@@ -79,7 +180,7 @@
                     }
 
                     if (sortType === 'date') {
-                        return (va.localeCompare(vb)) * factor;
+                        return va.localeCompare(vb) * factor;
                     }
 
                     return va.localeCompare(vb, 'vi', { numeric: true, sensitivity: 'base' }) * factor;
@@ -112,7 +213,7 @@
             if (statusBanner && statusText) {
                 if (activeFilters.length > 0) {
                     statusBanner.hidden = false;
-                    statusText.textContent = `Đang hiển thị ${visibleCount} / ${originalRows.length} dòng trên trang khớp bộ lọc cột.`;
+                    statusText.textContent = `Đang hiển thị ${visibleCount} / ${originalRows.length} dòng trên trang khớp ${activeFilters.length} bộ lọc cột.`;
                 } else {
                     statusBanner.hidden = true;
                     statusText.textContent = '';
@@ -120,13 +221,14 @@
             }
         }
 
-        // Bind column filter inputs
         filterInputs.forEach((input) => {
             const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
-            input.addEventListener(eventName, applyFiltersAndSort);
+            input.addEventListener(eventName, () => {
+                applyFiltersAndSort();
+                syncFilterTriggerStates();
+            });
         });
 
-        // Bind column sort buttons
         sortHeaders.forEach((th) => {
             const btn = th.querySelector('[data-sort-trigger]');
             if (!btn) return;
@@ -156,12 +258,9 @@
             });
         });
 
-        // Clear all client + server filters
         clearButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
-                const hadClientState =
-                    filterInputs.some((i) => (i.value || '').trim() !== '') || sortCol !== null;
-
+                closeAllPopovers();
                 filterInputs.forEach((i) => {
                     i.value = '';
                 });
@@ -169,10 +268,9 @@
                 sortDir = null;
                 sortHeaders.forEach((th) => th.setAttribute('aria-sort', 'none'));
                 applyFiltersAndSort();
+                syncFilterTriggerStates();
 
-                if (!hadClientState && hasServerFilters && resetUrl) {
-                    window.location.href = resetUrl;
-                } else if (hasServerFilters && resetUrl) {
+                if (hasServerFilters && resetUrl) {
                     window.location.href = resetUrl;
                 }
             });

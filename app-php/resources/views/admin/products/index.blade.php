@@ -121,60 +121,56 @@
                 </x-slot:emptyState>
 
                 <x-slot:head>
-                    <th scope="col" data-sort-col="0" data-sort-type="text" aria-sort="none">
-                        <button type="button" class="adt-sort-btn" data-sort-trigger>
-                            <span>Mã SP</span>
-                            <span class="adt-sort-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
-                            </span>
-                        </button>
-                    </th>
-                    <th scope="col" data-sort-col="1" data-sort-type="text" aria-sort="none">
-                        <button type="button" class="adt-sort-btn" data-sort-trigger>
-                            <span>Tên sản phẩm</span>
-                            <span class="adt-sort-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
-                            </span>
-                        </button>
-                    </th>
-                    <th scope="col" class="col-num" data-sort-col="2" data-sort-type="number" aria-sort="none">
-                        <button type="button" class="adt-sort-btn" data-sort-trigger>
-                            <span>Đơn giá</span>
-                            <span class="adt-sort-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
-                            </span>
-                        </button>
-                    </th>
-                    <th scope="col" data-sort-col="3" data-sort-type="text" aria-sort="none">
-                        <button type="button" class="adt-sort-btn" data-sort-trigger>
-                            <span>Trạng thái</span>
-                            <span class="adt-sort-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
-                            </span>
-                        </button>
-                    </th>
+                    @php
+                        $productColumns = [
+                            ['idx' => 0, 'label' => 'Mã SP', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo mã SP...'],
+                            ['idx' => 1, 'label' => 'Tên sản phẩm', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo tên sản phẩm...'],
+                            ['idx' => 2, 'label' => 'Đơn giá', 'type' => 'number', 'class' => 'col-num', 'placeholder' => 'Lọc theo đơn giá...'],
+                            ['idx' => 3, 'label' => 'Trạng thái', 'type' => 'text', 'class' => '', 'select' => true],
+                        ];
+                    @endphp
+                    @foreach ($productColumns as $col)
+                        <th scope="col" class="{{ $col['class'] }}" data-sort-col="{{ $col['idx'] }}" data-sort-type="{{ $col['type'] }}" aria-sort="none">
+                            <div class="adt-th-inner">
+                                <button type="button" class="adt-sort-btn" data-sort-trigger>
+                                    <span>{{ $col['label'] }}</span>
+                                    <span class="adt-sort-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="adt-col-filter-btn"
+                                    data-col-filter-trigger="{{ $col['idx'] }}"
+                                    aria-expanded="false"
+                                    title="Lọc cột {{ $col['label'] }}"
+                                    aria-label="Lọc cột {{ $col['label'] }}"
+                                >
+                                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="adt-col-popover" data-col-popover="{{ $col['idx'] }}" hidden>
+                                <span class="adt-col-popover-label">Lọc theo {{ $col['label'] }}</span>
+                                @if (! empty($col['select']))
+                                    <select class="adt-col-filter" data-col-filter="{{ $col['idx'] }}" data-filter-mode="exact" aria-label="Lọc theo trạng thái">
+                                        <option value="">Tất cả trạng thái</option>
+                                        <option value="active">Đang bán</option>
+                                        <option value="hidden">Đã ẩn</option>
+                                    </select>
+                                @else
+                                    <input class="adt-col-filter" type="text" data-col-filter="{{ $col['idx'] }}" placeholder="{{ $col['placeholder'] }}" aria-label="Lọc theo {{ $col['label'] }}">
+                                @endif
+                                <div class="adt-col-popover-actions">
+                                    <button type="button" class="adt-pop-btn adt-pop-btn-clear" data-col-popover-clear>Xóa</button>
+                                    <button type="button" class="adt-pop-btn" data-col-popover-close>Đóng</button>
+                                </div>
+                            </div>
+                        </th>
+                    @endforeach
                     <th scope="col" class="col-actions">Thao tác</th>
                 </x-slot:head>
-
-                <x-slot:filters>
-                    <th>
-                        <input class="adt-col-filter" type="text" data-col-filter="0" placeholder="Lọc mã..." aria-label="Lọc theo mã sản phẩm">
-                    </th>
-                    <th>
-                        <input class="adt-col-filter" type="text" data-col-filter="1" placeholder="Lọc tên sản phẩm..." aria-label="Lọc theo tên sản phẩm">
-                    </th>
-                    <th>
-                        <input class="adt-col-filter" type="text" data-col-filter="2" placeholder="Lọc giá..." aria-label="Lọc theo đơn giá">
-                    </th>
-                    <th>
-                        <select class="adt-col-filter" data-col-filter="3" data-filter-mode="exact" aria-label="Lọc theo trạng thái">
-                            <option value="">Tất cả</option>
-                            <option value="active">Đang bán</option>
-                            <option value="hidden">Đã ẩn</option>
-                        </select>
-                    </th>
-                    <th class="col-actions" aria-hidden="true"></th>
-                </x-slot:filters>
 
                 <x-slot:body>
                     @foreach ($products as $product)
@@ -202,12 +198,19 @@
                             <td class="col-actions">
                                 <div class="row-actions">
                                     <a
-                                        class="button button-outline button-sm"
+                                        class="adt-row-icon-btn adt-row-edit"
                                         data-editor href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
                                         data-edit-link
                                         data-base-href="{{ route('admin.products.edit', $product) }}"
+                                        title="Sửa {{ $product->name }}"
                                         aria-label="Sửa {{ $product->name }}"
-                                    >Sửa</a>
+                                    >
+                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 20h9"/>
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                        </svg>
+                                        <span class="sr-only">Sửa</span>
+                                    </a>
                                     @if ($product->is_active)
                                         <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
                                             @csrf
@@ -219,7 +222,15 @@
                                             @if ($products->currentPage() > 1)
                                                 <input type="hidden" name="page" value="{{ $products->currentPage() }}">
                                             @endif
-                                            <button class="button button-outline button-sm" type="submit" aria-label="Ẩn {{ $product->name }}">Ẩn</button>
+                                            <button class="adt-row-icon-btn adt-row-hide" type="submit" title="Ẩn {{ $product->name }}" aria-label="Ẩn {{ $product->name }}">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                                                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                                                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                                                    <line x1="2" x2="22" y1="2" y2="22"/>
+                                                </svg>
+                                                <span class="sr-only">Ẩn</span>
+                                            </button>
                                         </form>
                                     @else
                                         <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
@@ -232,7 +243,13 @@
                                             @if ($products->currentPage() > 1)
                                                 <input type="hidden" name="page" value="{{ $products->currentPage() }}">
                                             @endif
-                                            <button class="button button-outline button-sm" type="submit" aria-label="Bỏ ẩn {{ $product->name }}">Bỏ ẩn</button>
+                                            <button class="adt-row-icon-btn adt-row-unhide" type="submit" title="Bỏ ẩn {{ $product->name }}" aria-label="Bỏ ẩn {{ $product->name }}">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                                                    <circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                <span class="sr-only">Bỏ ẩn</span>
+                                            </button>
                                         </form>
                                     @endif
                                 </div>

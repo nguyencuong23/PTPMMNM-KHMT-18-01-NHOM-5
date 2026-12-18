@@ -186,11 +186,6 @@
                     <tr class="adt-head-row">
                         {{ $head }}
                     </tr>
-                    @isset($filters)
-                        <tr class="adt-filter-row">
-                            {{ $filters }}
-                        </tr>
-                    @endisset
                 </thead>
                 <tbody data-adt-tbody>
                     {{ $body }}
