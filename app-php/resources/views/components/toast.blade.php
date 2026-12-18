@@ -7,6 +7,6 @@
     </div>
 </div>
 
-@once
+@once('toast-script')
     <script src="{{ asset('toast.js') }}" defer></script>
 @endonce

@@ -30,7 +30,7 @@
     <x-admin-shell :product-count="$storeTotal">
         <div class="admin-header">
             <h1>Sản phẩm</h1>
-            <a class="button" href="{{ route('admin.products.create') }}">
+            <a class="button" data-editor href="{{ route('admin.products.create') }}">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14"/>
                     <path d="M5 12h14"/>
@@ -94,7 +94,7 @@
                             name="q"
                             type="search"
                             value="{{ $search }}"
-                            placeholder="Mã hoặc tên"
+                            placeholder="Nhập mã hoặc tên SP"
                             autocomplete="off"
                         >
                         <button class="search-submit" type="submit">Tìm</button>
@@ -114,7 +114,7 @@
                 <div class="empty-state" data-server-empty>
                     @if ($storeTotal === 0)
                         <h2 data-empty-heading>Chưa có sản phẩm nào</h2>
-                        <a class="button" href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
+                        <a class="button" data-editor href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                     @elseif ($hasActiveFilters)
                         <h2 data-empty-heading>Không tìm thấy sản phẩm phù hợp</h2>
                         <p class="muted">Không có sản phẩm nào khớp với "{{ $search }}".</p>
@@ -130,7 +130,7 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col">Mã hàng</th>
+                                <th scope="col">Mã SP</th>
                                 <th scope="col">Tên sản phẩm</th>
                                 <th scope="col" class="col-num">Đơn giá</th>
                                 <th scope="col">Trạng thái</th>
@@ -164,7 +164,7 @@
                                         <div class="row-actions">
                                             <a
                                                 class="button button-outline button-sm"
-                                                href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
+                                                data-editor href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
                                                 data-edit-link
                                                 data-base-href="{{ route('admin.products.edit', $product) }}"
                                                 aria-label="Sửa {{ $product->name }}"

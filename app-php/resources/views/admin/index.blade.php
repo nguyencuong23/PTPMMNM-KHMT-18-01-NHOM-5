@@ -10,7 +10,7 @@
     <x-admin-shell :product-count="$counts['all']" :invoice-count="$invoiceCount ?? null">
         <header class="counter-head">
             <h1>Quản trị cửa hàng</h1>
-            <a class="button" href="{{ route('admin.products.create') }}">
+            <a class="button" data-editor href="{{ route('admin.products.create') }}">
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2">
                     <path d="M9 2v14M2 9h14"/>
                 </svg>
@@ -48,7 +48,7 @@
             @if ($recentProducts->isEmpty())
                 <div class="empty-state">
                     <p>Chưa có sản phẩm nào</p>
-                    <a href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
+                    <a data-editor href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                 </div>
             @else
                 <table>
