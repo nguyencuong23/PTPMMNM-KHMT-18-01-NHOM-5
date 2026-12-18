@@ -139,7 +139,7 @@
                     }
                     if (stage.textContent !== message) stage.textContent = message;
                     hint.textContent = data.stage === 'queued' && Date.now() - started > 10000
-                        ? 'Nếu chưa chạy tiến trình nền, hãy mở terminal trong app-php và chạy php artisan queue:work recommendations.'
+                        ? 'Nếu chưa chạy tiến trình nền, hãy mở terminal trong app-php và chạy php artisan queue:listen recommendations --timeout=0 --rest=3.'
                         : 'Bạn có thể rời trang và quay lại xem tiến trình.';
                 } catch {
                     hint.textContent = 'Chưa lấy được tiến trình. Trang sẽ tự kết nối lại.';

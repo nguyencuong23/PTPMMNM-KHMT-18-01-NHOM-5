@@ -130,7 +130,7 @@ class ProductFormTest extends TestCase
             ->assertSee('<p role="status">Đã thêm sản phẩm thành công.</p>', false)
             ->assertSee('KDR-01')
             ->assertSee('Kem đánh răng bạc hà')
-            ->assertSee('32000.00')
+            ->assertSee('32.000 VNĐ')
             ->assertSee('Đang bán');
     }
 
@@ -163,7 +163,7 @@ class ProductFormTest extends TestCase
             ->assertSee('<p role="status">Đã cập nhật sản phẩm thành công.</p>', false)
             ->assertSee('BC-01')
             ->assertSee('Bàn chải tre mới')
-            ->assertSee('24500.50')
+            ->assertSee('24.500,50 VNĐ')
             ->assertDontSee('CHANGED-CODE');
 
         $this->actingAs($owner)->patch(route('admin.products.update', $product), [

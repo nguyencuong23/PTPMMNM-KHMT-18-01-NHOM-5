@@ -45,6 +45,23 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
+    private function checkout()
+    {
+        return $this->post('/checkout', ['version' => $this->get('/cart')->viewData('version')]);
+    }
+
+    public function test_stale_cart_requires_confirmation_again(): void
+    {
+        $product = Product::factory()->create();
+        $this->actingAs(User::factory()->create())->post("/cart/$product->id");
+        $version = $this->get('/cart')->viewData('version');
+        $this->patch("/cart/$product->id", ['action' => 'plus']);
+        $this->post('/checkout', compact('version'))->assertRedirect('/cart')->assertSessionHas('error');
+        $this->post('/checkout')->assertSessionHas('error');
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseHas('cart_items', ['quantity' => 2]);
+    }
+
     public function test_checkout_consumes_cart_once_and_preserves_name_and_local_time(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 17)->setTime(18, 30));
@@ -52,7 +69,7 @@ class ShoppingTest extends TestCase
         $name = 'Bộ làm chim nhỏ bằng giấy';
         $product = Product::factory()->create(['name' => $name]);
         $this->actingAs($buyer)->post("/cart/$product->id");
-        $this->post('/checkout')->assertRedirect();
+        $this->checkout()->assertRedirect();
         $this->post('/checkout')->assertSessionHas('error');
         $order = DB::table('orders')->sole();
         $this->assertEquals($buyer->id, $order->user_id);
@@ -67,7 +84,7 @@ class ShoppingTest extends TestCase
         $buyer = User::factory()->create(['is_owner' => false]);
         $product = Product::factory()->create();
         $this->actingAs($buyer)->post("/cart/$product->id");
-        $this->post('/checkout');
+        $this->checkout();
         $order = DB::table('orders')->sole();
         $url = "/orders/$order->order_code/cancel";
         $review = "/admin/cancellations/$order->id";
@@ -79,7 +96,8 @@ class ShoppingTest extends TestCase
         $this->patch($review, ['decision' => 'approved'])->assertForbidden();
         $this->assertDatabaseHas('order_cancellations', ['status' => 'pending']);
         $admin = User::factory()->create(['is_owner' => true]);
-        $this->actingAs($admin)->get('/admin/cancellations')->assertOk()->assertSee('Đặt nhầm');
+        $this->actingAs($admin)->get('/admin/cancellations')->assertOk()->assertSee('Đặt nhầm')
+            ->assertSee('Gửi lúc '.now('Asia/Ho_Chi_Minh')->format('d/m/Y H:i'));
         $this->patch($review, ['decision' => 'approved'])->assertSessionHas('status');
         $this->patch($review, ['decision' => 'rejected'])->assertSessionHas('error');
         $this->assertDatabaseHas('order_cancellations', ['status' => 'approved', 'reviewed_by' => $admin->id]);
@@ -94,7 +112,7 @@ class ShoppingTest extends TestCase
         $product = Product::factory()->create(['name' => 'Bàn chải mềm']);
         for ($i = 0; $i < 6; $i++) {
             $this->post("/cart/$product->id");
-            $this->post('/checkout')->assertRedirect();
+            $this->checkout()->assertRedirect();
         }
         $codes = DB::table('orders')->orderByDesc('id')->pluck('order_code');
         $this->get('/my-orders')->assertOk()->assertSee('Bàn chải mềm')
@@ -124,7 +142,7 @@ class ShoppingTest extends TestCase
         $this->patch("/cart/$paste->id", ['action' => 'remove']);
         $this->get('/cart')->assertSee('Tổng tiền 40.000 đ')->assertDontSee('Kem đánh răng');
 
-        $response = $this->post('/checkout');
+        $response = $this->checkout();
         $this->assertDatabaseCount('cart_items', 0);
         $order = DB::table('orders')->sole();
         $response->assertRedirect("/orders/$order->order_code");
@@ -143,7 +161,7 @@ class ShoppingTest extends TestCase
         $this->actingAs($buyer);
         $product = Product::factory()->create();
         $this->post("/cart/$product->id");
-        $this->post('/checkout');
+        $this->checkout();
         $code = DB::table('orders')->value('order_code');
         $this->flushSession();
         $this->get("/orders/$code")->assertOk();
@@ -166,9 +184,11 @@ class ShoppingTest extends TestCase
         $this->post("/cart/$product->id");
         $product->update(['unit_price' => 21500]);
         $this->patch("/cart/$product->id", ['action' => 'plus']);
-        $this->get('/cart')->assertSee('Tổng tiền 43.000 đ');
+        $version = $this->get('/cart')->assertSee('Tổng tiền 43.000 đ')->viewData('version');
         $product->update(['unit_price' => '21000.50']);
-        $this->post('/checkout')->assertRedirect();
+        $this->post('/checkout', compact('version'))->assertSessionHas('error');
+        $this->assertDatabaseCount('orders', 0);
+        $this->checkout()->assertRedirect();
         $this->assertDatabaseHas('orders', ['total_amount' => 42001]);
         $this->assertDatabaseHas('order_items', ['quantity' => 2, 'unit_price' => 21000.50]);
     }

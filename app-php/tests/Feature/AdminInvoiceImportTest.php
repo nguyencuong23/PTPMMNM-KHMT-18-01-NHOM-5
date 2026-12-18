@@ -96,6 +96,31 @@ class AdminInvoiceImportTest extends TestCase
         $this->assertDatabaseCount('invoice_items', 0);
     }
 
+    public function test_invalid_or_conflicting_rows_exclude_the_whole_invoice_until_corrected(): void
+    {
+        $this->actingAs($this->createOwner());
+        $csv = "InvoiceNo,StockCode,Quantity,InvoiceDate,UnitPrice\n"
+            ."A1,X,1,2010-01-01,1\nA1,Y,bad,2010-01-01,1\n"
+            ."A2,X,1,2010-01-01,1\nA2,Y,1,2011-12-30,1\nA3,X,1,2010-01-01,1\n";
+        foreach ([1, 4] as $valid) {
+            $this->post('/admin/invoices/import/preview', [
+                'import_file' => UploadedFile::fake()->createWithContent('test.csv', $csv),
+            ])->assertRedirect();
+            $preview = $this->get('/admin/invoices/import')->viewData('preview');
+            $this->assertSame($valid, $preview['valid_rows_count']);
+            $this->post('/admin/invoices/import/confirm', ['token' => session('invoice_import_preview.token')])
+                ->assertSessionHas('status');
+            if ($valid === 1) {
+                $this->assertSame(2, $preview['error_count']);
+                $this->assertSame(2, $preview['skipped']['invalid_invoice']);
+                $this->assertDatabaseCount('invoices', 1);
+                $this->assertDatabaseHas('invoices', ['invoice_no' => 'A3']);
+                $csv = str_replace(['bad', '2011-12-30'], ['1', '2010-01-01'], $csv);
+            }
+        }
+        $this->assertDatabaseCount('invoice_items', 5);
+    }
+
     public function test_confirm_import_saves_valid_items_skips_duplicates_and_preserves_hidden_products(): void
     {
         $owner = $this->createOwner();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -75,6 +76,23 @@ class PasswordResetTest extends TestCase
             ->assertSee('Gửi lại liên kết');
         $this->post('/login', ['login' => $user->email, 'password' => 'new-password'])
             ->assertRedirect(route('admin'));
+    }
+
+    public function test_reset_revokes_only_the_users_database_sessions(): void
+    {
+        $user = User::factory()->create();
+        config(['session.driver' => 'database']);
+        foreach ([$user->id, $user->id + 1] as $id) {
+            DB::table('sessions')->insert(['id' => (string) $id, 'user_id' => $id, 'payload' => '', 'last_activity' => time()]);
+        }
+        $this->post(route('password.update'), [
+            'email' => $user->email,
+            'token' => Password::createToken($user),
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertRedirect(route('login'));
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $user->id + 1]);
     }
 
     public function test_expired_reset_token_does_not_change_password(): void

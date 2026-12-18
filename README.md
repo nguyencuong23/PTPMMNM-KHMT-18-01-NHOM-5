@@ -93,7 +93,7 @@ python -m venv app-python\.venv
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Đặt khóa vào `RECOMMENDER_TOKEN` trong `app-php/.env`. Đặt `CACHE_STORE=database`, chạy migration ở bước 4 và khởi động lại Laravel. Giữ thêm hai terminal mở từ thư mục gốc.
+Đặt khóa vào `RECOMMENDER_TOKEN` trong `app-php/.env`. Đặt `CACHE_STORE=file`, chạy migration ở bước 4 và khởi động lại Laravel. Giữ thêm hai terminal mở từ thư mục gốc.
 
 **Terminal Python** dùng cùng khóa với Laravel.
 
@@ -106,8 +106,10 @@ Set-Location app-python
 
 ```powershell
 Set-Location app-php
-php artisan queue:work recommendations
+php artisan queue:listen recommendations --timeout=0 --rest=3
 ```
+
+Web và worker dùng chung thư mục trên một máy. Laravel tạo tiến trình mới cho mỗi lượt lấy việc. Nếu mất kết nối, tiến trình nghe vẫn tiếp tục. Kiểm tra kết quả trên trang quản trị và gửi lại yêu cầu đã thất bại hoặc hết hạn sau 2 phút chờ.
 
 Hàng đợi và khóa cache gợi ý được tách theo tên máy và đường dẫn dự án. Nếu hai môi trường trùng cả hai, đặt `RECOMMENDER_INSTANCE` khác nhau trong từng file `.env`. Web và worker cùng môi trường phải dùng cùng cấu hình và dịch vụ Python.
 

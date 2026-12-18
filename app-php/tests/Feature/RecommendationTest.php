@@ -30,7 +30,10 @@ class RecommendationTest extends TestCase
         Http::assertNothingSent();
         $this->travel(121)->seconds();
         $this->getJson($url.'/progress')->assertJsonPath('stage', 'finished');
-        $this->get($url)->assertSee('Tiến trình không phản hồi');
+        $this->get($url)->assertSee('Yêu cầu đã hết hạn');
+        $this->artisan('queue:work recommendations --once')->assertSuccessful();
+        $this->assertDatabaseCount('failed_jobs', 1);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/train'));
     }
 
     public function test_timeout_releases_the_queue_and_displays_a_retry_message(): void
@@ -155,7 +158,7 @@ class RecommendationTest extends TestCase
             ->post('/admin/recommendations', ['source' => 'demo'])->assertSessionHas('status');
         $url = '/admin/recommendations';
         $pair = $url.'/pair?first=DEMO-BC&second=DEMO-KDR';
-        $this->get($url)->assertSee('6 hóa đơn');
+        $this->get($url.'?code=demo-bc')->assertSee('6 hóa đơn')->assertSee('DEMO-BC');
         $this->get($pair)->assertSee('6 hóa đơn mua cùng')->assertSee('8 hóa đơn có Bàn chải')
             ->assertSee('DEMO006')->assertDontSee('DEMO007');
         $invoice = Invoice::create(['invoice_no' => 'EXTRA011', 'invoice_date' => '2010-01-11']);

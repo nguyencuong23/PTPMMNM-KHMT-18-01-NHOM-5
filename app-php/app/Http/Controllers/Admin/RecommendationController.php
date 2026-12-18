@@ -30,11 +30,11 @@ class RecommendationController extends Controller
             if ($result && ! $result['error']) {
                 session()->now('status', $result['evaluation'] ? 'Đã đánh giá gợi ý.' : 'Đã cập nhật gợi ý trong giỏ hàng.');
             } else {
-                session()->now('error', $result['error'] ?? 'Tiến trình không phản hồi. Hãy kiểm tra worker và thử lại.');
+                session()->now('error', $result['error'] ?? TrainRecommendations::EXPIRED);
             }
         }
 
-        $code = trim($request->string('code')->limit(32, '')->toString());
+        $code = strtoupper(trim($request->string('code')->limit(32, '')->toString()));
         $data = $api->pairs(['code' => $code, 'page' => max(1, $request->integer('page'))]);
         $pairs = new LengthAwarePaginator($data['items'] ?? [], $data['total'] ?? 0, 20, $data['page'] ?? 1,
             ['path' => $request->url()]);
