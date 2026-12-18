@@ -25,6 +25,10 @@
             'q' => $search !== '' ? $search : null,
             'page' => $products->currentPage() > 1 ? $products->currentPage() : null,
         ], fn ($value): bool => $value !== null);
+        $exportParams = array_filter([
+            'status' => $statusFilter !== 'all' ? $statusFilter : null,
+            'q' => $search !== '' ? $search : null,
+        ], fn ($value): bool => $value !== null);
     @endphp
 
     <x-admin-shell :product-count="$storeTotal">
@@ -37,36 +41,6 @@
         >
             <div class="admin-header products-heading">
                 <h1>Sản phẩm</h1>
-                <form class="admin-filters" method="GET" action="{{ route('admin.products.index') }}" role="search" data-search-form>
-                    @if ($statusFilter !== 'all')
-                        <input type="hidden" name="status" value="{{ $statusFilter }}" data-search-status>
-                    @endif
-
-                    <div class="search-group">
-                        <label class="sr-only" for="product-search">Tìm mã hàng hoặc tên sản phẩm</label>
-                        <svg class="search-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"/>
-                            <path d="m21 21-4.3-4.3"/>
-                        </svg>
-                        <input
-                            id="product-search"
-                            name="q"
-                            type="search"
-                            value="{{ $search }}"
-                            placeholder="Nhập mã hoặc tên SP"
-                            autocomplete="off"
-                        >
-                        <button class="search-submit" type="submit">Tìm</button>
-                    </div>
-
-                    @if ($hasActiveFilters)
-                        <a
-                            class="button button-outline button-sm filter-clear"
-                            href="{{ route('admin.products.index', $statusFilter !== 'all' ? ['status' => $statusFilter] : []) }}"
-                            data-clear-filters
-                        >Xóa lọc</a>
-                    @endif
-                </form>
                 <a class="button" data-editor href="{{ route('admin.products.create') }}">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 5v14"/>
@@ -76,8 +50,22 @@
                 </a>
             </div>
 
-            <div class="admin-panel admin-table-panel">
-                <div class="admin-toolbar">
+            <x-admin-data-table
+                id="products-table"
+                :search-action="route('admin.products.index')"
+                :search-value="$search"
+                search-placeholder="Tìm mã hoặc tên SP..."
+                search-input-id="product-search"
+                search-label="Tìm mã hàng hoặc tên sản phẩm"
+                :reset-url="route('admin.products.index')"
+                :has-server-filters="$hasActiveFilters || $statusFilter !== 'all'"
+                :template-url="route('admin.products.template')"
+                :import-inline-action="route('admin.products.import')"
+                :export-url="route('admin.products.export', $exportParams)"
+                :empty="$products->isEmpty()"
+                data-products-table
+            >
+                <x-slot:tabs>
                     <nav class="filter-tabs" aria-label="Lọc theo trạng thái bán">
                         <a
                             class="filter-tab"
@@ -107,9 +95,15 @@
                             <span class="filter-count">{{ number_format($counts['hidden'], 0, ',', '.') }}</span>
                         </a>
                     </nav>
-                </div>
+                </x-slot:tabs>
 
-                @if ($products->isEmpty())
+                <x-slot:searchHidden>
+                    @if ($statusFilter !== 'all')
+                        <input type="hidden" name="status" value="{{ $statusFilter }}" data-search-status>
+                    @endif
+                </x-slot:searchHidden>
+
+                <x-slot:emptyState>
                     <div class="empty-state" data-server-empty>
                         @if ($storeTotal === 0)
                             <h2 data-empty-heading>Chưa có sản phẩm nào</h2>
@@ -124,85 +118,147 @@
                             <a class="button button-outline" href="{{ route('admin.products.index') }}" data-filter-reset>Xem tất cả</a>
                         @endif
                     </div>
-                @else
-                    <div class="table-scroll" data-products-table>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Mã SP</th>
-                                    <th scope="col">Tên sản phẩm</th>
-                                    <th scope="col" class="col-num">Đơn giá</th>
-                                    <th scope="col">Trạng thái</th>
-                                    <th scope="col" class="col-actions">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($products as $product)
-                                    <tr
-                                        @class(['row-hidden' => ! $product->is_active])
-                                        data-product-status="{{ $product->is_active ? 'active' : 'hidden' }}"
-                                    >
-                                        <td class="col-code">
-                                            <span class="stock-code">{{ $product->stock_code }}</span>
-                                        </td>
-                                        <td class="col-name">
-                                            <strong>{{ $product->name }}</strong>
-                                        </td>
-                                        <td class="col-num">{{ $product->formattedUnitPrice() }}</td>
-                                        <td class="col-status">
-                                            <span @class([
-                                                'status-badge',
-                                                'status-active' => $product->is_active,
-                                                'status-hidden' => ! $product->is_active,
-                                            ])>
-                                                <span class="status-dot" aria-hidden="true"></span>
-                                                {{ $product->statusLabel() }}
-                                            </span>
-                                        </td>
-                                        <td class="col-actions">
-                                            <div class="row-actions">
-                                                <a
-                                                    class="button button-outline button-sm"
-                                                    data-editor href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
-                                                    data-edit-link
-                                                    data-base-href="{{ route('admin.products.edit', $product) }}"
-                                                    aria-label="Sửa {{ $product->name }}"
-                                                >Sửa</a>
-                                                @if ($product->is_active)
-                                                    <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
-                                                        @if ($search !== '')
-                                                            <input type="hidden" name="q" value="{{ $search }}">
-                                                        @endif
-                                                        @if ($products->currentPage() > 1)
-                                                            <input type="hidden" name="page" value="{{ $products->currentPage() }}">
-                                                        @endif
-                                                        <button class="button button-outline button-sm" type="submit" aria-label="Ẩn {{ $product->name }}">Ẩn</button>
-                                                    </form>
-                                                @else
-                                                    <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
-                                                        @if ($search !== '')
-                                                            <input type="hidden" name="q" value="{{ $search }}">
-                                                        @endif
-                                                        @if ($products->currentPage() > 1)
-                                                            <input type="hidden" name="page" value="{{ $products->currentPage() }}">
-                                                        @endif
-                                                        <button class="button button-outline button-sm" type="submit" aria-label="Bỏ ẩn {{ $product->name }}">Bỏ ẩn</button>
-                                                    </form>
-                                                @endif
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+                </x-slot:emptyState>
 
+                <x-slot:head>
+                    @php
+                        $productColumns = [
+                            ['idx' => 0, 'label' => 'Mã SP', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo mã SP...'],
+                            ['idx' => 1, 'label' => 'Tên sản phẩm', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo tên sản phẩm...'],
+                            ['idx' => 2, 'label' => 'Đơn giá', 'type' => 'number', 'class' => 'col-num', 'placeholder' => 'Lọc theo đơn giá...'],
+                            ['idx' => 3, 'label' => 'Trạng thái', 'type' => 'text', 'class' => '', 'select' => true],
+                        ];
+                    @endphp
+                    @foreach ($productColumns as $col)
+                        <th scope="col" class="{{ $col['class'] }}" data-sort-col="{{ $col['idx'] }}" data-sort-type="{{ $col['type'] }}" aria-sort="none">
+                            <div class="adt-th-inner">
+                                <button type="button" class="adt-sort-btn" data-sort-trigger>
+                                    <span>{{ $col['label'] }}</span>
+                                    <span class="adt-sort-icon" aria-hidden="true">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="adt-col-filter-btn"
+                                    data-col-filter-trigger="{{ $col['idx'] }}"
+                                    aria-expanded="false"
+                                    title="Lọc cột {{ $col['label'] }}"
+                                    aria-label="Lọc cột {{ $col['label'] }}"
+                                >
+                                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="adt-col-popover" data-col-popover="{{ $col['idx'] }}" hidden>
+                                <span class="adt-col-popover-label">Lọc theo {{ $col['label'] }}</span>
+                                @if (! empty($col['select']))
+                                    <select class="adt-col-filter" data-col-filter="{{ $col['idx'] }}" data-filter-mode="exact" aria-label="Lọc theo trạng thái">
+                                        <option value="">Tất cả trạng thái</option>
+                                        <option value="active">Đang bán</option>
+                                        <option value="hidden">Đã ẩn</option>
+                                    </select>
+                                @else
+                                    <input class="adt-col-filter" type="text" data-col-filter="{{ $col['idx'] }}" placeholder="{{ $col['placeholder'] }}" aria-label="Lọc theo {{ $col['label'] }}">
+                                @endif
+                                <div class="adt-col-popover-actions">
+                                    <button type="button" class="adt-pop-btn adt-pop-btn-clear" data-col-popover-clear>Xóa</button>
+                                    <button type="button" class="adt-pop-btn" data-col-popover-close>Đóng</button>
+                                </div>
+                            </div>
+                        </th>
+                    @endforeach
+                    <th scope="col" class="col-actions">Thao tác</th>
+                </x-slot:head>
+
+                <x-slot:body>
+                    @foreach ($products as $product)
+                        <tr
+                            @class(['row-hidden' => ! $product->is_active])
+                            data-product-status="{{ $product->is_active ? 'active' : 'hidden' }}"
+                        >
+                            <td class="col-code" data-sort-value="{{ $product->stock_code }}">
+                                <span class="stock-code">{{ $product->stock_code }}</span>
+                            </td>
+                            <td class="col-name" data-sort-value="{{ $product->name }}">
+                                <strong>{{ $product->name }}</strong>
+                            </td>
+                            <td class="col-num" data-sort-value="{{ (float) $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
+                            <td class="col-status" data-sort-value="{{ $product->statusLabel() }}" data-filter-value="{{ $product->is_active ? 'active' : 'hidden' }}">
+                                <span @class([
+                                    'status-badge',
+                                    'status-active' => $product->is_active,
+                                    'status-hidden' => ! $product->is_active,
+                                ])>
+                                    <span class="status-dot" aria-hidden="true"></span>
+                                    {{ $product->statusLabel() }}
+                                </span>
+                            </td>
+                            <td class="col-actions">
+                                <div class="row-actions">
+                                    <a
+                                        class="adt-row-icon-btn adt-row-edit"
+                                        data-editor href="{{ route('admin.products.edit', array_merge(['product' => $product], $listState)) }}"
+                                        data-edit-link
+                                        data-base-href="{{ route('admin.products.edit', $product) }}"
+                                        title="Sửa {{ $product->name }}"
+                                        aria-label="Sửa {{ $product->name }}"
+                                    >
+                                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 20h9"/>
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                        </svg>
+                                        <span class="sr-only">Sửa</span>
+                                    </a>
+                                    @if ($product->is_active)
+                                        <form class="inline-action" method="POST" action="{{ route('admin.products.hide', $product) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
+                                            @if ($search !== '')
+                                                <input type="hidden" name="q" value="{{ $search }}">
+                                            @endif
+                                            @if ($products->currentPage() > 1)
+                                                <input type="hidden" name="page" value="{{ $products->currentPage() }}">
+                                            @endif
+                                            <button class="adt-row-icon-btn adt-row-hide" type="submit" title="Ẩn {{ $product->name }}" aria-label="Ẩn {{ $product->name }}">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                                                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                                                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                                                    <line x1="2" x2="22" y1="2" y2="22"/>
+                                                </svg>
+                                                <span class="sr-only">Ẩn</span>
+                                            </button>
+                                        </form>
+                                    @else
+                                        <form class="inline-action" method="POST" action="{{ route('admin.products.unhide', $product) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $statusFilter !== 'all' ? $statusFilter : '' }}" data-return-status>
+                                            @if ($search !== '')
+                                                <input type="hidden" name="q" value="{{ $search }}">
+                                            @endif
+                                            @if ($products->currentPage() > 1)
+                                                <input type="hidden" name="page" value="{{ $products->currentPage() }}">
+                                            @endif
+                                            <button class="adt-row-icon-btn adt-row-unhide" type="submit" title="Bỏ ẩn {{ $product->name }}" aria-label="Bỏ ẩn {{ $product->name }}">
+                                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                                                    <circle cx="12" cy="12" r="3"/>
+                                                </svg>
+                                                <span class="sr-only">Bỏ ẩn</span>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-slot:body>
+
+                <x-slot:footer>
                     @if ($canFilterLocally)
                         <div class="empty-state" data-filter-empty hidden>
                             <h2>Không có sản phẩm phù hợp</h2>
@@ -212,8 +268,8 @@
                     @endif
 
                     <x-pagination :paginator="$products" label="Phân trang sản phẩm" unit="sản phẩm" />
-                @endif
-            </div>
+                </x-slot:footer>
+            </x-admin-data-table>
         </section>
     </x-admin-shell>
 @endsection
