@@ -253,18 +253,30 @@
             @else
                 <ul class="mp-product-grid">
                     @foreach ($products as $product)
+                        @php($stock = $product->stockSummary())
                         <li class="mp-card">
                             <div class="mp-card-media">
                                 <x-catalog-photo :product="$product" />
+                                @if ($stock['level'] === 'low')
+                                    <span class="mp-card-stock-tag is-low">Sắp hết</span>
+                                @elseif ($stock['level'] === 'out')
+                                    <span class="mp-card-stock-tag is-out">Hết hàng</span>
+                                @endif
                             </div>
                             <div class="mp-card-body">
-                                <span class="mp-card-sku">Mã {{ $product->stock_code }}</span>
+                                <div class="mp-card-meta">
+                                    <span class="mp-card-cat">{{ $product->categoryLabel() }}</span>
+                                    <span class="mp-card-sku">{{ $product->stock_code }}</span>
+                                </div>
                                 <h3 class="mp-card-title">
                                     <a href="{{ route('products.show', $product) }}">{{ $product->name }}</a>
                                 </h3>
                                 <div class="mp-card-foot">
                                     <p class="mp-card-price">{{ $product->formattedUnitPrice() }}</p>
-                                    <span class="mp-card-status">Còn hàng</span>
+                                    <span class="mp-card-status is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
+                                </div>
+                                <div class="mp-stock-meter" aria-hidden="true">
+                                    <span class="mp-stock-fill is-{{ $stock['level'] }}" style="width: {{ $stock['percent'] }}%"></span>
                                 </div>
                             </div>
                         </li>

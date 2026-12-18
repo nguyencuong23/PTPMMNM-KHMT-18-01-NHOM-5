@@ -75,31 +75,18 @@ class HomeController extends Controller
             ->limit(6)
             ->get();
 
-        $essentialsNames = [
-            'Kem đánh răng',
-            'Kem đánh răng thượng hạng',
-            'Bàn chải đánh răng',
-            'Bàn chải',
-        ];
-
-        $items = $products->map(function (Product $product) use ($essentialsNames): array {
-            $isEssentials = in_array($product->name, $essentialsNames, true);
-            $tile = $product->catalogTile();
-            $sheet = $tile < 16 ? 0 : ($tile < 41 ? 1 : 2);
-            $size = $sheet === 0 ? 4 : 5;
-            $index = $tile - [0, 16, 41][$sheet];
-
+        $items = $products->map(function (Product $product): array {
             return [
                 'id' => $product->id,
                 'name' => $product->name,
                 'stock_code' => $product->stock_code,
                 'price' => $product->formattedUnitPrice(),
                 'url' => route('products.show', $product),
-                'image' => $isEssentials ? asset('images/essentials.jpg') : asset("images/catalog-{$sheet}.webp"),
-                'is_essentials' => $isEssentials,
-                'size' => $size,
-                'col' => $index % $size,
-                'row' => intdiv($index, $size),
+                'image' => asset($product->photoPath()),
+                'is_essentials' => true,
+                'size' => 1,
+                'col' => 0,
+                'row' => 0,
             ];
         })->values();
 

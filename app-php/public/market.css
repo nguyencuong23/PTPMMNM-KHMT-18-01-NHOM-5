@@ -409,6 +409,47 @@
 .mp-card-media {
     position: relative;
     overflow: hidden;
+    background: var(--color-surface-subtle);
+}
+
+.mp-card-stock-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 2;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+    pointer-events: none;
+}
+
+.mp-card-stock-tag.is-low {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+    border: 1px solid var(--color-accent);
+}
+
+.mp-card-stock-tag.is-out {
+    background: var(--color-error);
+    color: var(--color-on-primary);
+}
+
+.mp-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.mp-card-cat {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .mp-card-media .catalog-photo img {
@@ -491,9 +532,17 @@
     align-items: center;
     gap: 5px;
     font-size: .74rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--color-success);
     white-space: nowrap;
+}
+
+.mp-card-status.is-low {
+    color: var(--color-accent-ink);
+}
+
+.mp-card-status.is-out {
+    color: var(--color-error);
 }
 
 .mp-card-status::before {
@@ -502,6 +551,30 @@
     height: 6px;
     border-radius: 50%;
     background: currentColor;
+}
+
+.mp-stock-meter {
+    height: 4px;
+    width: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    overflow: hidden;
+    margin-top: 2px;
+}
+
+.mp-stock-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary);
+}
+
+.mp-stock-fill.is-low {
+    background: var(--color-accent);
+}
+
+.mp-stock-fill.is-out {
+    background: var(--color-error);
 }
 
 .mp-empty-state {

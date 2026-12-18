@@ -166,19 +166,12 @@
                                         @foreach ($miniCartItems->take(5) as $miniItem)
                                             @php
                                                 $miniProduct = $miniItem->product;
-                                                $miniIsEssentials = $miniProduct && in_array($miniProduct->name, ['Kem đánh răng', 'Kem đánh răng thượng hạng', 'Bàn chải đánh răng', 'Bàn chải'], true);
-                                                $miniTile = $miniProduct ? $miniProduct->catalogTile() : 40;
-                                                $miniSheet = $miniTile < 16 ? 0 : ($miniTile < 41 ? 1 : 2);
-                                                $miniSize = $miniSheet === 0 ? 4 : 5;
-                                                $miniIdx = $miniTile - [0, 16, 41][$miniSheet];
                                             @endphp
                                             <li>
                                                 <a class="mp-mini-cart-item" href="{{ $miniProduct ? route('products.show', $miniProduct) : route('cart') }}">
                                                     <span class="mp-suggest-thumb" aria-hidden="true">
-                                                        @if ($miniIsEssentials)
-                                                            <img src="{{ asset('images/essentials.jpg') }}" alt="" style="width:100%;height:100%;object-fit:cover">
-                                                        @elseif ($miniProduct)
-                                                            <img src="{{ asset("images/catalog-$miniSheet.webp") }}" alt="" style="width:{{ $miniSize * 100 }}%;left:-{{ ($miniIdx % $miniSize) * 100 }}%;top:-{{ intdiv($miniIdx, $miniSize) * 100 }}%">
+                                                        @if ($miniProduct)
+                                                            <img src="{{ asset($miniProduct->photoPath()) }}" alt="" style="width:100%;height:100%;object-fit:cover;position:static">
                                                         @endif
                                                     </span>
                                                     <span class="mp-mini-cart-meta">
