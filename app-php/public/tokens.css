@@ -1,0 +1,113 @@
+/* ==========================================================================
+   Tiệm Thiết Yếu — Design Tokens (Single Source of Truth)
+   3-Layer Architecture: Primitive -> Semantic -> Component
+   See: app-php/design-system/tiem-thiet-yeu/MASTER.md
+   ========================================================================== */
+
+:root {
+    /* 1. Primitive Tokens */
+    --primitive-emerald-50: #ecfdf5;
+    --primitive-emerald-100: #d1fae5;
+    --primitive-emerald-200: #a7f3d0;
+    --primitive-emerald-600: #059669;
+    --primitive-emerald-700: #047857;
+    --primitive-emerald-800: #065f46;
+    --primitive-emerald-900: #064e3b;
+
+    --primitive-amber-100: #fef3c7;
+    --primitive-amber-200: #fde68a;
+    --primitive-amber-500: #f59e0b;
+    --primitive-amber-700: #b45309;
+    --primitive-amber-800: #92400e;
+
+    --primitive-neutral-0: #ffffff;
+    --primitive-neutral-50: #f8faf9;
+    --primitive-neutral-100: #f3f7f5;
+    --primitive-neutral-200: #e8f0ec;
+    --primitive-neutral-300: #d6e4dd;
+    --primitive-neutral-400: #9bb5a9;
+    --primitive-neutral-600: #4b5e57;
+    --primitive-neutral-950: #0f1f1a;
+
+    --primitive-red-50: #fef2f2;
+    --primitive-red-200: #fecaca;
+    --primitive-red-700: #b91c1c;
+    --primitive-red-800: #991b1b;
+
+    --primitive-warm-sand: #f4f1ea;
+
+    /* 2. Semantic Tokens */
+    --color-bg: var(--primitive-neutral-0);
+    --color-surface: var(--primitive-neutral-0);
+    --color-surface-subtle: var(--primitive-neutral-50);
+    --color-surface-muted: var(--primitive-neutral-200);
+    --color-photo-bg: var(--primitive-warm-sand);
+
+    --color-ink: var(--primitive-neutral-950);
+    --color-muted: var(--primitive-neutral-600);
+
+    --color-primary: var(--primitive-emerald-700);
+    --color-primary-hover: var(--primitive-emerald-800);
+    --color-primary-deep: var(--primitive-emerald-900);
+    --color-on-primary: var(--primitive-neutral-0);
+    --color-focus: var(--primitive-emerald-600);
+
+    --color-tint: var(--primitive-emerald-50);
+    --color-tint-strong: var(--primitive-emerald-100);
+    --color-tint-border: var(--primitive-emerald-200);
+
+    --color-accent: var(--primitive-amber-500);
+    --color-accent-soft: var(--primitive-amber-100);
+    --color-accent-hover: var(--primitive-amber-200);
+    --color-accent-ink: var(--primitive-amber-800);
+    --color-badge: var(--primitive-amber-700);
+    --color-on-badge: var(--primitive-neutral-0);
+    --color-canvas: var(--primitive-neutral-100);
+
+    --color-divider: var(--primitive-neutral-300);
+    --color-border: var(--primitive-neutral-400);
+
+    --color-success: var(--primitive-emerald-700);
+    --color-success-dot: var(--primitive-emerald-600);
+    --color-success-soft: var(--primitive-emerald-100);
+
+    --color-warning: var(--primitive-amber-700);
+    --color-warning-soft: var(--primitive-amber-100);
+
+    --color-error: var(--primitive-red-700);
+    --color-error-hover: var(--primitive-red-800);
+    --color-error-soft: var(--primitive-red-50);
+    --color-error-border: var(--primitive-red-200);
+
+    --color-backdrop: rgb(15 31 26 / 48%);
+
+    /* 3. Typography, Radius, Elevation & Motion */
+    --font-sans: "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 1px 2px rgb(15 31 26 / 6%);
+    --shadow-md: 0 8px 24px rgb(15 31 26 / 8%);
+    --shadow-lg: 0 20px 52px rgb(15 31 26 / 14%);
+
+    --motion-fast: 150ms ease;
+    --motion-base: 220ms cubic-bezier(.2, .8, .2, 1);
+
+    color: var(--color-ink);
+    background: var(--color-bg);
+    font: 16px/1.55 var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
