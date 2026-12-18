@@ -22,7 +22,13 @@
     @php
         $isAdmin = request()->routeIs('admin', 'admin.*');
         $theme = $isAdmin ? 'admin-theme.css' : 'store-theme.css';
-        $cartCount = auth()->user()?->cartItems()->sum('quantity') ?? 0;
+        $miniCartItems = (! $isAdmin && auth()->check())
+            ? auth()->user()->cartItems()->with('product')->latest('id')->get()
+            : collect();
+        $cartCount = $isAdmin
+            ? (auth()->user()?->cartItems()->sum('quantity') ?? 0)
+            : (int) $miniCartItems->sum('quantity');
+        $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
         $headerQuery = request()->query('q', '');
     @endphp
     <link rel="stylesheet" href="{{ asset($theme) }}?v={{ filemtime(public_path($theme)) }}">
@@ -141,13 +147,90 @@
                     </div>
 
                     <div class="mp-actions">
-                        <a class="mp-cart-btn" href="{{ route('cart') }}" @if(request()->routeIs('cart')) aria-current="page" @endif aria-label="Giỏ hàng ({{ $cartCount }} sản phẩm)">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
-                            </svg>
-                            <span class="mp-cart-label">Giỏ hàng</span>
-                            <span class="mp-cart-badge">{{ $cartCount }}</span>
-                        </a>
+                        <div class="mp-cart-wrap" data-mini-cart>
+                            <button
+                                type="button"
+                                class="mp-cart-btn @if(request()->routeIs('cart')) is-active @endif"
+                                data-mini-cart-trigger
+                                aria-expanded="false"
+                                aria-controls="header-mini-cart"
+                                aria-label="Giỏ hàng ({{ $cartCount }} sản phẩm)"
+                            >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+                                </svg>
+                                <span class="mp-cart-label">Giỏ hàng</span>
+                                <span class="mp-cart-badge">{{ $cartCount }}</span>
+                            </button>
+
+                            <div id="header-mini-cart" class="mp-mini-cart" data-mini-cart-panel role="region" aria-label="Xem nhanh giỏ hàng" hidden>
+                                <div class="mp-mini-cart-head">
+                                    <strong>Sản phẩm mới thêm</strong>
+                                    @if ($cartCount > 0)
+                                        <span class="mp-mini-cart-count">{{ $cartCount }} sản phẩm</span>
+                                    @endif
+                                </div>
+
+                                @guest
+                                    <div class="mp-mini-cart-empty">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+                                        </svg>
+                                        <p>Đăng nhập để xem giỏ hàng và lưu sản phẩm của bạn.</p>
+                                        <a class="button mp-mini-cart-cta" href="{{ route('login') }}">Đăng nhập</a>
+                                    </div>
+                                @elseif ($miniCartItems->isEmpty())
+                                    <div class="mp-mini-cart-empty">
+                                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+                                        </svg>
+                                        <p>Chưa có sản phẩm nào trong giỏ hàng.</p>
+                                        <a class="button mp-mini-cart-cta" href="{{ route('home') }}#san-pham">Mua sắm ngay</a>
+                                    </div>
+                                @else
+                                    <ul class="mp-mini-cart-list">
+                                        @foreach ($miniCartItems->take(5) as $miniItem)
+                                            @php
+                                                $miniProduct = $miniItem->product;
+                                                $miniIsEssentials = $miniProduct && in_array($miniProduct->name, ['Kem đánh răng', 'Kem đánh răng thượng hạng', 'Bàn chải đánh răng', 'Bàn chải'], true);
+                                                $miniTile = $miniProduct ? $miniProduct->catalogTile() : 40;
+                                                $miniSheet = $miniTile < 16 ? 0 : ($miniTile < 41 ? 1 : 2);
+                                                $miniSize = $miniSheet === 0 ? 4 : 5;
+                                                $miniIdx = $miniTile - [0, 16, 41][$miniSheet];
+                                            @endphp
+                                            <li>
+                                                <a class="mp-mini-cart-item" href="{{ $miniProduct ? route('products.show', $miniProduct) : route('cart') }}">
+                                                    <span class="mp-suggest-thumb" aria-hidden="true">
+                                                        @if ($miniIsEssentials)
+                                                            <img src="{{ asset('images/essentials.jpg') }}" alt="" style="width:100%;height:100%;object-fit:cover">
+                                                        @elseif ($miniProduct)
+                                                            <img src="{{ asset("images/catalog-$miniSheet.webp") }}" alt="" style="width:{{ $miniSize * 100 }}%;left:-{{ ($miniIdx % $miniSize) * 100 }}%;top:-{{ intdiv($miniIdx, $miniSize) * 100 }}%">
+                                                        @endif
+                                                    </span>
+                                                    <span class="mp-mini-cart-meta">
+                                                        <strong class="mp-mini-cart-name">{{ $miniProduct?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                                                        <span class="mp-mini-cart-qty">Số lượng: {{ $miniItem->quantity }}</span>
+                                                    </span>
+                                                    <span class="mp-mini-cart-price">{{ $miniItem->formattedLineTotal() }}</span>
+                                                </a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+
+                                    <div class="mp-mini-cart-foot">
+                                        <div class="mp-mini-cart-total">
+                                            @if ($miniCartItems->count() > 5)
+                                                <span class="mp-mini-cart-more">Còn {{ $miniCartItems->count() - 5 }} sản phẩm khác</span>
+                                            @else
+                                                <span class="mp-mini-cart-more">Tạm tính</span>
+                                            @endif
+                                            <strong>{{ \App\Models\InvoiceItem::formatMoney($miniCartTotal) }} VNĐ</strong>
+                                        </div>
+                                        <a class="button mp-mini-cart-cta" href="{{ route('cart') }}">Xem giỏ hàng</a>
+                                    </div>
+                                @endguest
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -209,6 +292,7 @@
             </div>
         </footer>
         <script defer src="{{ asset('search-suggest.js') }}?v={{ filemtime(public_path('search-suggest.js')) }}"></script>
+        <script defer src="{{ asset('mini-cart.js') }}?v={{ filemtime(public_path('mini-cart.js')) }}"></script>
     @endif
 </body>
 </html>

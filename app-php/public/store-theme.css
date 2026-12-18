@@ -384,6 +384,10 @@
     align-items: center;
 }
 
+.mp-cart-wrap {
+    position: relative;
+}
+
 .mp-cart-btn {
     position: relative;
     display: inline-flex;
@@ -391,18 +395,177 @@
     gap: 8px;
     min-height: 48px;
     padding: 6px 14px;
+    border: 0;
     border-radius: var(--radius-md);
     background: rgb(255 255 255 / 12%);
     color: var(--color-on-primary);
     text-decoration: none;
+    font: inherit;
     font-weight: 650;
     font-size: .9375rem;
+    cursor: pointer;
     transition: background-color var(--motion-fast);
 }
 
 .mp-cart-btn:hover,
-.mp-cart-btn[aria-current="page"] {
+.mp-cart-btn.is-active,
+.mp-cart-wrap.is-open .mp-cart-btn {
     background: rgb(255 255 255 / 22%);
+}
+
+/* Shopee-style Mini Cart Dropdown */
+.mp-mini-cart {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 45;
+    width: min(390px, calc(100vw - 24px));
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.mp-mini-cart::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    right: 26px;
+    width: 12px;
+    height: 12px;
+    background: var(--color-surface);
+    border-left: 1px solid var(--color-divider);
+    border-top: 1px solid var(--color-divider);
+    transform: rotate(45deg);
+}
+
+.mp-mini-cart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-divider);
+    font-size: .88rem;
+    color: var(--color-muted);
+}
+
+.mp-mini-cart-head strong {
+    color: var(--color-ink);
+    font-weight: 700;
+}
+
+.mp-mini-cart-count {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-tint);
+    color: var(--color-primary);
+    font-size: .76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-mini-cart-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px 0;
+    max-height: 310px;
+    overflow-y: auto;
+}
+
+.mp-mini-cart-item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 8px 16px;
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background-color var(--motion-fast);
+}
+
+.mp-mini-cart-item:hover {
+    background: var(--color-tint);
+}
+
+.mp-mini-cart-meta {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mp-mini-cart-name {
+    font-size: .88rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp-mini-cart-qty {
+    font-size: .76rem;
+    color: var(--color-muted);
+}
+
+.mp-mini-cart-price {
+    font-size: .88rem;
+    font-weight: 800;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.mp-mini-cart-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--color-surface-subtle);
+    border-top: 1px solid var(--color-divider);
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.mp-mini-cart-total {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mp-mini-cart-more {
+    font-size: .76rem;
+    color: var(--color-muted);
+}
+
+.mp-mini-cart-total strong {
+    font-size: .98rem;
+    font-weight: 800;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-mini-cart-cta {
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: .88rem;
+    white-space: nowrap;
+}
+
+.mp-mini-cart-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: .9rem;
+}
+
+.mp-mini-cart-empty svg {
+    color: var(--color-primary);
+    opacity: .65;
 }
 
 .mp-cart-badge {
@@ -504,4 +667,7 @@
     .mp-search-btn { padding-inline: 14px; }
     .mp-suggest-item { grid-template-columns: 40px minmax(0, 1fr); }
     .mp-suggest-price { grid-column: 2; justify-self: start; font-size: .85rem; }
+    .mp-mini-cart { width: calc(100vw - 24px); right: -4px; }
+    .mp-mini-cart-foot { flex-direction: column; align-items: stretch; }
+    .mp-mini-cart-cta { width: 100%; }
 }
