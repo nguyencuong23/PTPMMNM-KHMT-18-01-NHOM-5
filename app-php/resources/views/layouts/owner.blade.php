@@ -3,13 +3,17 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@hasSection('title')@yield('title') · Tiệm Thiết Yếu@else Tiệm Thiết Yếu · Siêu thị đồ thiết yếu hằng ngày @endif</title>
+    @php
+        $pageTitle = trim($__env->yieldContent('title'));
+        $fullTitle = $pageTitle !== '' ? $pageTitle.' · Tiệm Thiết Yếu' : 'Tiệm Thiết Yếu · Siêu thị đồ thiết yếu hằng ngày';
+    @endphp
+    <title>{{ $fullTitle }}</title>
     <meta name="description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng, giao nhanh và gợi ý mua cùng thông minh.')">
     <meta name="theme-color" content="#047857">
     <meta property="og:locale" content="vi_VN">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Tiệm Thiết Yếu">
-    <meta property="og:title" content="@hasSection('title')@yield('title') · Tiệm Thiết Yếu@else Tiệm Thiết Yếu · Siêu thị đồ thiết yếu hằng ngày @endif">
+    <meta property="og:title" content="{{ $fullTitle }}">
     <meta property="og:description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng, giao nhanh và gợi ý mua cùng thông minh.')">
     <meta property="og:image" content="{{ asset('images/banners/hero-essentials.jpg') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -136,14 +140,16 @@
                             </button>
                         </form>
                         <div id="global-search-suggestions" class="mp-suggest-panel" data-suggest-panel role="listbox" aria-label="Gợi ý tìm kiếm" hidden></div>
-                        <div class="mp-hot-keywords" aria-label="Từ khóa phổ biến">
-                            <a href="{{ route('home', ['q' => 'Kem đánh răng']) }}#san-pham">Kem đánh răng</a>
-                            <a href="{{ route('home', ['q' => 'Bàn chải']) }}#san-pham">Bàn chải</a>
-                            <a href="{{ route('home', ['q' => 'BAG']) }}#san-pham">Túi đựng</a>
-                            <a href="{{ route('home', ['q' => 'MUG']) }}#san-pham">Cốc & ly</a>
-                            <a href="{{ route('home', ['q' => 'LIGHT']) }}#san-pham">Đèn trang trí</a>
-                            <a href="{{ route('home', ['q' => 'CLOCK']) }}#san-pham">Đồng hồ</a>
-                        </div>
+                        @if (request()->routeIs('home'))
+                            <div class="mp-hot-keywords" aria-label="Từ khóa phổ biến">
+                                <a href="{{ route('home', ['q' => 'Kem đánh răng']) }}#san-pham">Kem đánh răng</a>
+                                <a href="{{ route('home', ['q' => 'Bàn chải']) }}#san-pham">Bàn chải</a>
+                                <a href="{{ route('home', ['q' => 'BAG']) }}#san-pham">Túi đựng</a>
+                                <a href="{{ route('home', ['q' => 'MUG']) }}#san-pham">Cốc & ly</a>
+                                <a href="{{ route('home', ['q' => 'LIGHT']) }}#san-pham">Đèn trang trí</a>
+                                <a href="{{ route('home', ['q' => 'CLOCK']) }}#san-pham">Đồng hồ</a>
+                            </div>
+                        @endif
                     </div>
 
                     <div class="mp-actions">

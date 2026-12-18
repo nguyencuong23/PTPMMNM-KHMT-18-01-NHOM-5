@@ -39,19 +39,31 @@
                     <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
                 </svg>
             </div>
-            <h2>Giỏ hàng của bạn còn trống</h2>
+            <h2>Giỏ hàng đang trống.</h2>
             <p class="muted">Hãy chọn thêm các sản phẩm thiết yếu đang bán để bắt đầu đặt đơn.</p>
             <a class="button" href="{{ route('home') }}#san-pham">Mua sắm ngay</a>
         </div>
     @else
-        <div class="cart-panel">
-            <div class="cart-list-card">
-                <div class="cart-table-head" aria-hidden="true">
-                    <span>Sản phẩm</span>
-                    <span class="cart-col-right">Đơn giá</span>
-                    <span class="cart-col-center">Số lượng</span>
-                    <span class="cart-col-right">Số tiền</span>
-                    <span class="cart-col-right">Thao tác</span>
+        {{-- Shopee-style Full-Width Cart Table --}}
+        <div class="cart-shopee-stack">
+            <div class="cart-head-card" aria-hidden="true">
+                <span>Sản phẩm</span>
+                <span class="cart-col-right">Đơn giá</span>
+                <span class="cart-col-center">Số lượng</span>
+                <span class="cart-col-right">Số tiền</span>
+                <span class="cart-col-center">Thao tác</span>
+            </div>
+
+            <div class="cart-shop-card">
+                <div class="cart-shop-bar">
+                    <div class="cart-shop-brand">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"/>
+                            <path d="m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"/>
+                        </svg>
+                        <strong>Tiệm Thiết Yếu</strong>
+                    </div>
+                    <span class="cart-shop-perk">Miễn phí vận chuyển nội thành</span>
                 </div>
 
                 <ul class="cart-lines">
@@ -69,7 +81,10 @@
                                 <div class="cart-info-text">
                                     @if ($product)
                                         <a class="cart-item-name" href="{{ route('products.show', $product) }}">{{ $product->name }}</a>
-                                        <span class="cart-item-sku">Mã {{ $product->stock_code }}</span>
+                                        <div class="cart-item-meta">
+                                            <span class="cart-item-sku">Mã {{ $product->stock_code }}</span>
+                                            <span class="cart-item-mobile-unit">{{ App\Cart::display($product->unit_price) }} / món</span>
+                                        </div>
                                     @else
                                         <strong class="cart-item-name">Sản phẩm đã ngừng bán</strong>
                                         <span class="cart-item-badge-off">Không khả dụng</span>
@@ -130,55 +145,38 @@
                 </ul>
             </div>
 
-            <aside class="cart-footer" aria-label="Tóm tắt đơn hàng">
-                <div class="cart-summary-head">
-                    <strong>Tóm tắt đơn hàng</strong>
+            {{-- Shopee-style Sticky Bottom Checkout Bar --}}
+            <aside class="cart-checkout-bar" aria-label="Tóm tắt và xác nhận đơn hàng">
+                <div class="cart-checkout-left">
+                    <span class="cart-free-badge">Miễn phí vận chuyển</span>
+                    <span class="cart-checkout-note">Kiểm tra hàng khi nhận · Đổi trả trong 7 ngày</span>
                 </div>
 
-                <div class="cart-summary-rows">
-                    <p>
-                        <span>Tạm tính ({{ $totalQty }} sản phẩm)</span>
-                        <strong>{{ App\Cart::display(App\Cart::decimal($total)) }}</strong>
-                    </p>
-                    <p>
-                        <span>Phí vận chuyển</span>
-                        <span class="cart-free-badge">Miễn phí</span>
-                    </p>
-                </div>
+                <div class="cart-checkout-right">
+                    @if (!$available)
+                        <p class="cart-warn">Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>
+                    @endif
 
-                <div class="cart-total-row">
-                    <div>
-                        <span>Tổng thanh toán</span>
-                        <small class="muted">Đã bao gồm VAT (nếu có)</small>
+                    <div class="cart-checkout-total">
+                        <span class="cart-checkout-label">({{ $totalQty }} sản phẩm)</span>
+                        <h2>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
                     </div>
-                    <h2>{{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+
+                    @if ($available)
+                        <form method="post" action="{{ route('checkout') }}">
+                            @csrf
+                            <input type="hidden" name="version" value="{{ $version }}">
+                            <button class="button cart-checkout-btn">Xác nhận đơn</button>
+                        </form>
+                    @endif
                 </div>
-
-                @if (!$available)
-                    <p class="cart-warn">Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>
-                @endif
-
-                @if ($available)
-                    <form method="post" action="{{ route('checkout') }}">
-                        @csrf
-                        <input type="hidden" name="version" value="{{ $version }}">
-                        <button class="button cart-checkout-btn">Xác nhận đơn</button>
-                    </form>
-                @endif
-
-                <p class="cart-trust-note">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
-                    </svg>
-                    <span>Kiểm tra hàng khi nhận · Đổi trả 7 ngày</span>
-                </p>
             </aside>
         </div>
     @endif
 
     <section class="suggestions" aria-labelledby="suggestions-title">
         <div class="suggestions-head">
-            <h2 id="suggestions-title">Thường mua cùng</h2>
+            <h2 id="suggestions-title">Có thể bạn cũng thích · Thường mua cùng</h2>
             <span class="muted">Gợi ý từ các hóa đơn mua kèm thực tế</span>
         </div>
         @if ($suggestions === null)

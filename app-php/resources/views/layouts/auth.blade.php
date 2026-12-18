@@ -3,7 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@hasSection('title')@yield('title') · Tiệm Thiết Yếu@else Tài khoản · Tiệm Thiết Yếu @endif</title>
+    @php
+        $pageTitle = trim($__env->yieldContent('title'));
+        $fullTitle = $pageTitle !== '' ? $pageTitle.' · Tiệm Thiết Yếu' : 'Tài khoản · Tiệm Thiết Yếu';
+    @endphp
+    <title>{{ $fullTitle }}</title>
     <meta name="description" content="@yield('meta_description', 'Đăng nhập hoặc tạo tài khoản Tiệm Thiết Yếu để lưu giỏ hàng, đặt đơn nhanh và theo dõi đơn mua.')">
     <meta name="theme-color" content="#047857">
     <meta name="robots" content="noindex, nofollow">
