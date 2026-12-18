@@ -41,35 +41,40 @@
     .products-heading .admin-filters { order: 1; width: 100%; }
     .products-heading .search-group { flex-basis: 180px; }
 }
-.search-submit { background: var(--color-primary); color: white; }
+.search-submit { background: var(--color-primary); color: var(--color-on-primary); }
 .search-submit:hover { background: var(--color-primary-hover); }
 .invoice-count-summary strong { color: var(--color-ink); font-size: 1.25rem; }
-.data-table thead th { background: #eaf0fc; color: #334873; }
-.data-table :is(th,td) { padding: 12px clamp(10px, 1.2vw, 18px); }
+.admin-table-panel { overflow-x: auto; max-width: 100%; }
+.data-table thead th { background: var(--color-tint); color: var(--color-primary-deep); }
+.data-table :is(th, td) { padding: 12px clamp(10px, 1.2vw, 18px); }
 .data-table { font-size: .94rem; }
 .invoice-code-link:hover { text-decoration: underline; }
-.status-badge { padding: 0; background: none; }
-.status-active { color: #116749; }
-.col-actions .button { min-height: 38px; border-color: #c6d2eb; padding: 6px 12px; }
+.status-badge { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--color-surface-muted); font-size: .85rem; font-weight: 600; }
+.status-active { background: var(--color-success-soft); color: var(--color-success); }
+.col-actions .button { min-height: 44px; border-color: var(--color-divider); padding: 8px 14px; }
 .row-actions button { border-color: transparent; color: var(--color-muted); }
+
 .live-pairs {
     display: flow-root;
     padding: 24px;
-    background: #dceaff;
-    color: #172f75;
-    border-radius: 14px;
+    background: var(--color-tint);
+    border: 1px solid var(--color-tint-border);
+    color: var(--color-primary-deep);
+    border-radius: var(--radius-md);
 }
 .live-pairs svg { float: right; width: 155px; margin-left: 16px; }
 .live-pairs strong { font-size: 1.35rem; }
-.live-pairs .muted { color: #3b527d; }
+.live-pairs .muted { color: var(--color-muted); }
 .live-pairs a { font-weight: 700; }
+
 .training, #evaluation, .pair-list { padding: clamp(18px, 2.4vw, 32px); }
 .training > p, #evaluation > p { max-width: 76ch; }
 .training-fields { min-width: 0; margin-inline: 0; }
-.training-fields :is(select,input), .pair-search input { min-width: 0; border-color: #9dacc9; background: white; }
+.training-fields :is(select, input), .pair-search input { min-width: 0; border-color: var(--color-border); background: var(--color-surface); }
 #date-note { font-size: .9rem; }
-.pair-list { background: white; border-radius: 12px; border: 1px solid var(--color-divider); }
+.pair-list { background: var(--color-surface); border-radius: var(--radius-md); border: 1px solid var(--color-divider); }
 .pair-row:hover { background: var(--color-tint); }
+
 @media (max-width: 860px), (min-width: 1024px) and (max-width: 1140px) {
     .data-table, .data-table tbody { display: block; min-width: 0; }
     .data-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -98,10 +103,9 @@
     .live-pairs { padding: 18px; }
     .live-pairs svg { width: 75px; margin: 0 0 4px 6px; }
     .training-fields { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .training-fields :is(select,input) { width: 100%; }
+    .training-fields :is(select, input) { width: 100%; }
     .admin-header { flex-wrap: wrap; }
 }
-
 @media (max-width: 420px) {
     .filter-tabs .filter-tab { flex: 1; flex-direction: column; align-items: center; gap: 0; padding-block: 8px; }
 }

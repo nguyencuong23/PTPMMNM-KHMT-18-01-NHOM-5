@@ -1,33 +1,52 @@
+/* Admin workspace semantic overrides */
 :root {
-    --color-bg: #f4f6fa;
-    --color-ink: #192644;
-    --color-muted: #53617a;
-    --color-primary: #2546ac;
-    --color-primary-hover: #19358c;
-    --color-focus: #345dda;
-    --color-divider: #dce2ed;
-    --color-tint: #e2e9fc;
-    --color-accent: #ffdf79;
-    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    --color-bg: var(--primitive-neutral-100);
 }
+
 .wrap-admin { max-width: 1380px; }
-.brand { color: var(--color-ink); }
+.brand { color: var(--color-primary-deep); }
 .admin-shell { grid-template-columns: minmax(0, 1fr); }
 .admin-sidebar { background: transparent; border: none; padding: 0; }
 .sidebar-nav { overflow: visible; }
-.sidebar-link:hover { background: #e9eef7; }
+.sidebar-link:hover { background: var(--color-surface-muted); }
 .admin .sidebar-label { display: none; }
+
 @media (min-width: 1024px) {
-    .admin-shell { grid-template-columns: 232px minmax(0, 1fr); }
+    .admin-shell { grid-template-columns: 236px minmax(0, 1fr); }
     .admin-sidebar { position: sticky; top: 24px; }
     .sidebar-nav { flex-direction: column; }
 }
+
 @media (max-width: 1023px) {
-    .admin-sidebar { position: static; }
-    .sidebar-nav { flex-direction: row; }
-    .sidebar-link { width: auto; }
+    .admin-sidebar { position: static; min-width: 0; }
+    .sidebar-nav {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+    .sidebar-link {
+        width: auto;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 44px;
+        padding: 8px 14px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-divider);
+        border-radius: var(--radius-md);
+    }
+    .sidebar-link[aria-current="page"] {
+        background: var(--color-tint);
+        border-color: var(--color-primary);
+        color: var(--color-primary-deep);
+    }
 }
+
 @media (max-width: 740px) {
-    .sidebar-link { font-size: .875rem; padding: 6px; gap: 6px; }
+    .sidebar-link { font-size: .875rem; padding: 8px 12px; gap: 6px; }
     .admin-main h1 { font-size: 1.5rem; }
 }
