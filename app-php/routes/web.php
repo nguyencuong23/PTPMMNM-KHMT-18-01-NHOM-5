@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PasswordResetController;
@@ -55,6 +56,12 @@ Route::middleware(['auth', 'owner'])->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
+        Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');
+        Route::get('/recommendations/progress', [RecommendationController::class, 'progress'])->name('recommendations.progress');
+        Route::post('/recommendations', [RecommendationController::class, 'train'])->name('recommendations.train');
+        Route::post('/recommendations/evaluate', [RecommendationController::class, 'evaluate'])->name('recommendations.evaluate');
+
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');

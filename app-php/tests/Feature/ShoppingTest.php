@@ -6,11 +6,18 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ShoppingTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::fake(['*/recommend' => Http::response(['codes' => []])]);
+    }
 
     public function test_guests_cannot_use_carts_or_place_orders(): void
     {

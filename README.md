@@ -83,4 +83,47 @@ php artisan serve
 
 Mở trình duyệt và truy cập `http://127.0.0.1:8000`.
 
+## 4. Chạy gợi ý mua cùng
+
+Dùng Python 3.12. Từ thư mục gốc, chạy PowerShell để cài thư viện và tạo khóa một lần.
+
+```powershell
+python -m venv app-python\.venv
+.\app-python\.venv\Scripts\python.exe -m pip install -r app-python\requirements.txt
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
+
+Đặt khóa vào `RECOMMENDER_TOKEN` trong `app-php/.env`. Đặt `CACHE_STORE=database`, chạy migration ở bước 4 và khởi động lại Laravel. Giữ thêm hai terminal mở từ thư mục gốc.
+
+**Terminal Python** dùng cùng khóa với Laravel.
+
+```powershell
+Set-Location app-python
+.\.venv\Scripts\python.exe main.py
+```
+
+**Terminal Laravel** chạy tiến trình nền.
+
+```powershell
+Set-Location app-php
+php artisan queue:work recommendations
+```
+
+Hàng đợi và khóa cache gợi ý được tách theo tên máy và đường dẫn dự án. Nếu hai môi trường trùng cả hai, đặt `RECOMMENDER_INSTANCE` khác nhau trong từng file `.env`. Web và worker cùng môi trường phải dùng cùng cấu hình và dịch vụ Python.
+
+Sau khi nâng cấp, khởi động lại Python và worker trước khi tính lại. Xem [lệnh tạo dữ liệu demo](docs/COMMANDS.txt) và [kiểm thử PHP–Python](docs/API.md).
+
+## 5. Đánh giá gợi ý
+
+Trong **Quản trị → Gợi ý mua cùng**, chọn nguồn, nhập ngày cuối và bấm **Tính lại gợi ý**. Khi hoàn tất, bấm **Đánh giá gợi ý**. Ngày cuối thuộc tập huấn luyện. Các hóa đơn sau ngày đó của cùng nguồn thuộc tập thử. Để trống ngày sẽ dùng toàn bộ dữ liệu và không có tập thử. Hệ thống loại mã hóa đơn bắt đầu bằng C, dòng trả hàng và mã phí. Đơn mua mô phỏng nằm riêng.
+
+Mỗi hóa đơn thử có ít nhất hai mã khác nhau được che một mã. Mã hóa đơn làm hạt giống để lần sau che đúng món đó. Hai phương pháp cùng loại các mã còn trong giỏ và thử tìm món bị che trong tối đa ba mã. Mốc so sánh dùng tổng số lượng bán trên tập huấn luyện, hòa thì xếp theo mã. Phép đo dùng mã trong lịch sử bán, trước khi lọc danh mục đang bán. Kết quả hiển thị trong 24 giờ cho bộ gợi ý đã đánh giá.
+
+Trên bản [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail) cục bộ đã lọc, chuẩn hóa mã hàng thành chữ hoa và loại demo, mốc 30/11/2011 cho 18.957 hóa đơn huấn luyện. Trong 816 hóa đơn sau mốc, 58 hóa đơn chỉ có một mã nên được bỏ qua.
+
+| Phương pháp | Tìm lại đúng | Tỷ lệ |
+|---|---:|---:|
+| Thường mua cùng | 94/758 | 12,40% |
+| Ba món bán chạy | 3/758 | 0,40% |
+
+Ở hóa đơn 579899, món bị che là `23129`. Ba mã gợi ý là `22578`, `20969` và `23300`, đều sai. Kết quả phụ thuộc dữ liệu nhập và ngày chia tập.

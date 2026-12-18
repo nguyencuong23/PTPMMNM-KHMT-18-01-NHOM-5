@@ -143,12 +143,15 @@
                         </svg>
                     </a>
 
-                    <div class="module-item module-item-upcoming" aria-disabled="true">
+                    <a class="module-item module-item-interactive" href="{{ route('admin.recommendations.index') }}">
                         <div class="module-body">
                             <strong>Gợi ý mua cùng</strong>
-                            <p class="muted">Cặp mặt hàng và hóa đơn liên quan</p>
+                            <p class="muted">Tính lại gợi ý cho giỏ hàng</p>
                         </div>
-                    </div>
+                        <svg class="module-arrow" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="m9 18 6-6-6-6"/>
+                        </svg>
+                    </a>
                 </div>
             </section>
         </div>

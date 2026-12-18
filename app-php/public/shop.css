@@ -291,6 +291,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 }
 .sidebar-nav {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -834,6 +835,39 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     .pagination-num, .pagination-ellipsis { min-width: 36px; min-height: 36px; font-size: .875rem; }
 }
 .cart-page { max-width: 960px; font-variant-numeric: tabular-nums; }
+.suggestions { margin-top: 32px; }
+.suggestions h2, .training h2, .training-summary h2 { font-size: 1.25rem; margin-bottom: 12px; }
+.suggestion, .training-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.suggestion { justify-content: space-between; padding: 16px 0; border-top: 1px solid var(--color-divider); }
+.suggestion .cart-info { flex: 1 1 240px; min-width: 0; }
+.training-fields { align-items: end; margin: 20px 0 12px; border: 0; padding: 0; min-width: 0; }
+.training-progress { margin-block: 20px; font-variant-numeric: tabular-nums; }
+.training-fields:disabled .button { opacity: .6; cursor: wait; }
+.training-progress progress { display: block; width: 100%; height: 16px; margin-block: 8px; accent-color: var(--color-primary); }
+.training-fields .field { min-width: 0; flex: 1 1 210px; }
+.training-fields select, .training-fields input { min-width: 0; min-height: 44px; }
+.training-summary { margin-top: 32px; font-variant-numeric: tabular-nums; }
+.training-summary strong { font-size: 1.125rem; }
+#evaluation dl { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0; }
+#evaluation dd { margin: 0; }
+#evaluation form { margin-top: 16px; }
+.pair-list { margin-top: 32px; }
+.pair-list h2, .pair-detail h2 { font-size: 1.25rem; }
+.pair-search, .pair-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-block: 16px; }
+.pair-search .field { min-width: 0; }
+.pair-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 16px; padding: 16px 8px; border-top: 1px solid var(--color-divider); overflow-wrap: anywhere; text-decoration: none; }
+.pair-row:hover, .pair-row:focus-visible { background: var(--color-tint); }
+.pair-row small { display: block; }
+.pair-row > :last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+.pair-detail, .pair-links a { overflow-wrap: anywhere; }
+.pair-detail p { margin-top: 12px; }
+@media (max-width: 680px) {
+    .pair-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .pair-search .field { flex: 1 1 160px; }
+}
+@media (max-width: 520px) {
+    .suggestion .button, .training-fields .button { width: 100%; }
+}
 .cart-heading, .cart-footer, .admin-lookup {
     display: flex;
     align-items: center;

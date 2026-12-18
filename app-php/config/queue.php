@@ -34,6 +34,14 @@ return [
             'driver' => 'sync',
         ],
 
+        'recommendations' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'recommendations-'.substr(hash('sha256', env('RECOMMENDER_INSTANCE', gethostname().'|'.base_path())), 0, 20),
+            'retry_after' => 3600,
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),
