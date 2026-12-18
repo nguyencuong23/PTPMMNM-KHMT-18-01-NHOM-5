@@ -13,6 +13,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ShopController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('products.suggest');
 
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::middleware('auth')->group(function () {
