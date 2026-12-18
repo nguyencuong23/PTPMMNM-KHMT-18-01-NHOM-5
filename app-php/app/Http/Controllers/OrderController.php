@@ -38,10 +38,14 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $user = $request->user();
-        $code = Cart::change($user, function ($items) use ($user) {
+        $code = Cart::change($user, function ($items) use ($user, $request) {
             $priced = Cart::price($user, true);
             if (!$priced['available']) {
                 return null;
+            }
+
+            if ($request->input('version') !== $priced['version']) {
+                return false;
             }
 
             $code = 'DH-'.strtoupper(Str::random(16));
@@ -68,6 +72,9 @@ class OrderController extends Controller
             return $code;
         });
 
+        if ($code === false) {
+            return redirect()->route('cart')->with('error', 'Giỏ hàng hoặc giá đã thay đổi. Vui lòng kiểm tra lại trước khi xác nhận.');
+        }
         if (!$code) {
             return redirect()->route('cart')->with('error', 'Giỏ trống hoặc có món đã ngừng bán.');
         }

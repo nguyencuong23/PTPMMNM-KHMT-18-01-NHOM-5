@@ -78,10 +78,11 @@ Mở thêm một cửa sổ tại thư mục gốc để chạy tiến trình n�
 này mở cùng Laravel và Python. Khởi động lại worker sau khi đổi mã hoặc .env.
 
     Set-Location app-php
-    php artisan queue:work recommendations
+    php artisan queue:listen recommendations --timeout=0 --rest=3
 
-Dùng CACHE_STORE=database để web và worker đọc chung tiến trình. Cần các
-bảng jobs và cache đã có trong migration mặc định. Nếu sau 2 phút chưa
+Dùng CACHE_STORE=file khi web và worker chạy trong cùng thư mục trên một máy.
+Hàng đợi vẫn dùng bảng jobs. Lệnh trên tiếp tục nhận việc sau khi tiến trình
+con mất kết nối. Gửi lại các yêu cầu đã báo lỗi. Nếu sau 2 phút chưa
 có worker nhận việc, mở worker rồi bấm tính lại.
 
 Vào Quản trị → Gợi ý mua cùng → chọn nguồn → Tính lại gợi ý.

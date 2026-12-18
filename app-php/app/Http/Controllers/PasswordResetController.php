@@ -7,6 +7,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -68,9 +69,16 @@ class PasswordResetController extends Controller
         ]);
 
         $status = Password::reset($credentials, function (User $user, string $password): void {
-            $user->password = $password;
-            $user->setRememberToken(Str::random(60));
-            $user->save();
+            DB::transaction(function () use ($user, $password) {
+                $user->password = $password;
+                $user->setRememberToken(Str::random(60));
+                $user->save();
+
+                if (config('session.driver') === 'database') {
+                    DB::connection(config('session.connection'))->table(config('session.table'))
+                        ->where('user_id', $user->id)->delete();
+                }
+            });
 
             event(new PasswordReset($user));
         });

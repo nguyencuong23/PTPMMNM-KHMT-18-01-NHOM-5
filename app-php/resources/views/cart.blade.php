@@ -48,6 +48,7 @@
     @if ($available)
         <form method="post" action="{{ route('checkout') }}">
             @csrf
+            <input type="hidden" name="version" value="{{ $version }}">
             <button class="button">Xác nhận đơn</button>
         </form>
     @endif

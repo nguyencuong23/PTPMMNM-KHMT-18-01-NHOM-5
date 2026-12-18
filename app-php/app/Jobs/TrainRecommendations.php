@@ -15,6 +15,8 @@ class TrainRecommendations implements ShouldQueue
 {
     use Queueable;
 
+    public const EXPIRED = 'Yêu cầu đã hết hạn hoặc mất trạng thái. Hãy kiểm tra tiến trình nền rồi gửi lại yêu cầu.';
+
     public static function key(string $suffix): string
     {
         return config('queue.connections.recommendations.queue').'.'.$suffix;
@@ -30,9 +32,7 @@ class TrainRecommendations implements ShouldQueue
 
     public function handle(Recommender $api): void
     {
-        if (! $this->progress('loading')) {
-            return;
-        }
+        $this->progress('loading');
 
         $query = DB::table('invoices')->whereRaw("UPPER(invoice_no) NOT LIKE 'C%'");
         if ($this->source !== 'all') {
@@ -50,9 +50,7 @@ class TrainRecommendations implements ShouldQueue
         $sold = [];
         $done = 0;
         foreach ($ids->chunk(500) as $batch) {
-            if (! $this->progress('reading', $done, $ids->count())) {
-                return;
-            }
+            $this->progress('reading', $done, $ids->count());
             $rows = DB::table('invoice_items')->whereIntegerInRaw('invoice_id', $batch)
                 ->where('quantity', '>', 0)
                 ->whereNotIn('stock_code', SalesCsvImportService::FEE_CODES)
@@ -77,9 +75,7 @@ class TrainRecommendations implements ShouldQueue
                 : 'Không có hóa đơn phù hợp. Hãy đổi nguồn hoặc ngày giới hạn.');
             return;
         }
-        if (! $this->progress('training')) {
-            return;
-        }
+        $this->progress('training');
 
         try {
             rewind($invoices);
@@ -105,19 +101,19 @@ class TrainRecommendations implements ShouldQueue
         }
     }
 
-    private function progress(string $stage, int $done = 0, int $total = 0): bool
+    private function progress(string $stage, int $done = 0, int $total = 0): void
     {
         $current = Cache::get(self::key('active'));
         if (($current['id'] ?? null) !== $this->id) {
-            return false;
+            throw new \RuntimeException(self::EXPIRED);
         }
         Cache::put(self::key('active'), compact('stage', 'done', 'total') + $current, 1800);
-        return true;
     }
 
     public function failed(?Throwable $exception): void
     {
-        $this->finish('Không thể hoàn tất tính gợi ý. Hãy kiểm tra kết nối dữ liệu và thử lại.');
+        $this->finish($exception?->getMessage() === self::EXPIRED ? self::EXPIRED
+            : 'Không thể hoàn tất tính gợi ý. Hãy kiểm tra kết nối dữ liệu và thử lại.');
     }
 
     private function finish(?string $error): void

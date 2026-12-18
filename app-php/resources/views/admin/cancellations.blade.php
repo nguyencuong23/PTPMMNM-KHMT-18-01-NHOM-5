@@ -9,7 +9,7 @@
                 <a href="{{ route('orders.show', $entry->order_code) }}">{{ $entry->order_code }}</a>
                 <x-order-state :status="$entry->status" />
             </div>
-            <p class="muted">Gửi lúc {{ $entry->requested_at }}</p>
+            <p class="muted">Gửi lúc {{ \Carbon\Carbon::parse($entry->requested_at)->tz('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</p>
             <p><strong>Lý do hủy</strong> · {{ $entry->reason }}</p>
             @if ($entry->status === 'pending')
                 <form class="confirm-bar" method="post" action="{{ route('admin.cancellations.review', $entry->order_id) }}">
@@ -19,7 +19,7 @@
                     <button class="button button-outline" name="decision" value="rejected">Từ chối</button>
                 </form>
             @else
-                <p class="muted">Đã xử lý lúc {{ $entry->reviewed_at }}</p>
+                <p class="muted">Đã xử lý lúc {{ \Carbon\Carbon::parse($entry->reviewed_at)->tz('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</p>
             @endif
         </article>
     @empty

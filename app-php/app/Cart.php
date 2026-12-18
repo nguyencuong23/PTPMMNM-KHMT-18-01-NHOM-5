@@ -28,18 +28,23 @@ class Cart
         $items = [];
         $total = 0;
         $available = $cart !== [];
+        $snapshot = [];
         foreach ($cart as $id => $quantity) {
             $product = $products->get($id);
             $price = $product ? (int) str_replace('.', '', $product->unit_price) : 0;
             if ($price <= 0 || $quantity < 1 || $quantity > 999) {
                 $available = false;
             }
+            $snapshot[$id] = [$quantity, $price, $product?->name];
             $subtotal = $quantity * $price;
             $total += $subtotal;
             $items[] = compact('id', 'product', 'quantity', 'subtotal');
         }
 
-        return compact('items', 'total', 'available');
+        ksort($snapshot);
+        $version = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
+
+        return compact('items', 'total', 'available', 'version');
     }
 
     public static function decimal(int $cents): string

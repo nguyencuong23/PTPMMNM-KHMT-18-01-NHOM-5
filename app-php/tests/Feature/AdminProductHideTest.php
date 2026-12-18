@@ -246,6 +246,6 @@ class AdminProductHideTest extends TestCase
             ->assertSee('Đã ẩn sản phẩm &quot;Món bị ẩn trang hai&quot;.', false)
             ->assertSee('STAY-P2')
             ->assertDontSee('HIDE-P2')
-            ->assertSee('Trang 2 / 2');
+            ->assertSee('Hiển thị 26–26 / 26 sản phẩm');
     }
 }
