@@ -77,7 +77,7 @@ Từ thư mục `~/PTPMMNM-KHMT-18-01-NHOM-5` (mặc định dùng SQLite để 
 
 ```bash
 bash scripts/install.sh   # Cài thư viện PHP/Python, tạo .env và chạy migration
-bash scripts/seed.sh      # Nạp 2 sản phẩm và 10 hóa đơn demo
+bash scripts/seed.sh      # Nạp demo; hỏi thêm tạo chủ cửa hàng & nhập danh mục UCI
 bash scripts/start.sh     # Chạy FastAPI và Laravel (thêm --with-worker nếu huấn luyện lại)
 bash scripts/test.sh      # Chạy kiểm thử PHP, Python và JavaScript
 ```
