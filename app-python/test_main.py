@@ -10,6 +10,25 @@ import main
 
 
 class RecommendationTest(unittest.TestCase):
+    def test_pretrained_model(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ), patch.object(
+            main, "database", Path(temp) / "model.sqlite"
+        ):
+            os.environ["MODEL_DB"] = str(main.database)
+            main.install_pretrained()
+            self.assertFalse(main.database.exists())
+            del os.environ["MODEL_DB"]
+            main.install_pretrained()
+            self.assertEqual(main.status()["invoices"], 19699)
+            self.assertEqual(main.recommend(main.Cart(codes=["22910"]))["codes"][:3],
+                             ["22086", "22952", "22909"])
+            os.environ["RECOMMENDER_TOKEN"] = "test"
+            pair = main.pair_detail("DEMO-BC", "DEMO-KDR", "Bearer test")
+            self.assertEqual((len(pair["invoices"]), pair["first_total"]), (6, 8))
+            main.database.write_bytes(b"local model")
+            main.install_pretrained()
+            self.assertEqual(main.database.read_bytes(), b"local model")
+
     def test_demo_and_atomic_replacement(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(
             main, "database", Path(temp) / "rules.sqlite"
