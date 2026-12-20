@@ -2,10 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Models\CartItem;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Validator;
 
 class StoreOrderRequest extends FormRequest
 {
@@ -14,56 +11,30 @@ class StoreOrderRequest extends FormRequest
         return $this->user() !== null;
     }
 
-    /**
-     * @return array<string, list<mixed>>
-     */
     public function rules(): array
     {
-        return [];
+        return [
+            'recipient_name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'regex:/^\+?[0-9][0-9 ()-]{6,18}[0-9]$/', 'regex:/^(?:\D*\d){8,15}\D*$/'],
+            'province' => ['required', 'string', 'max:120'],
+            'ward' => ['required', 'string', 'max:120'],
+            'address' => ['required', 'string', 'max:255'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'shipping_method_id' => ['required', 'integer', 'min:1'],
+            'payment_method' => ['required', 'in:cod'],
+            'checkout_key' => ['required', 'uuid'],
+            'version' => ['required', 'string', 'size:64'],
+            'quoted_fee' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+        ];
     }
 
-    /**
-     * @return list<Closure(Validator): void>
-     */
-    public function after(): array
+    public function messages(): array
     {
         return [
-            function (Validator $validator): void {
-                $user = $this->user();
-                if ($user === null) {
-                    return;
-                }
-
-                $items = $user->cartItems()->with('product')->get();
-                if ($items->isEmpty()) {
-                    $validator->errors()->add('cart', 'Giỏ hàng đang trống.');
-
-                    return;
-                }
-
-                foreach ($items as $item) {
-                    /** @var CartItem $item */
-                    $product = $item->product;
-                    if ($product === null || ! $product->is_active) {
-                        $name = $product?->name ?? '#'.$item->product_id;
-                        $validator->errors()->add('cart', "Sản phẩm \"{$name}\" không còn bán.");
-
-                        return;
-                    }
-
-                    if ($item->quantity < 1 || $item->quantity > 999) {
-                        $validator->errors()->add('cart', "Số lượng của \"{$product->name}\" phải từ 1 đến 999.");
-
-                        return;
-                    }
-
-                    if ((float) $product->unit_price <= 0) {
-                        $validator->errors()->add('cart', "Đơn giá của \"{$product->name}\" không hợp lệ.");
-
-                        return;
-                    }
-                }
-            },
+            'required' => 'Vui lòng điền hoặc chọn thông tin này.',
+            'phone.regex' => 'Vui lòng nhập số điện thoại hợp lệ (8–15 chữ số).',
+            'max.string' => 'Vui lòng nhập tối đa :max ký tự.',
+            'payment_method.in' => 'Vui lòng chọn thanh toán khi nhận hàng.',
         ];
     }
 }
