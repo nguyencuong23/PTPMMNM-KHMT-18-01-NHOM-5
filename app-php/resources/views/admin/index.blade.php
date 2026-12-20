@@ -95,6 +95,12 @@
             </div>
         </section>
 
+        <nav class="adm-tasks" aria-label="Việc cần kiểm tra">
+            <a href="{{ route('admin.sales.index',['status'=>'pending']) }}">Đơn chờ xác nhận</a>
+            <a href="{{ route('admin.skus.index',['status'=>'low']) }}">Sắp hết hàng</a>
+            <a href="{{ route('admin.skus.index',['status'=>'out']) }}">Đã hết hàng</a>
+        </nav>
+
         <section class="adm-insights" aria-label="Phân tích bán hàng">
             <article class="adm-card adm-bestsellers">
                 <div class="adm-card-head">

@@ -679,10 +679,10 @@
     .cup-rim[aria-expanded=true] ~ .cup-preview { transform: translate(0, 0); }
     .tableware-picks h2 { font-size: 1.04rem; }
     .tableware-picks header { padding: 0 0 10px; }
-    .tableware-picks ul { grid-auto-columns: 43%; }
-    .tableware-picks ul[aria-busy=true] { min-height: 180px; }
+    .tableware-picks ul { grid-auto-columns: 85%; }
+    .tableware-picks ul[aria-busy=true] { min-height: 106px; }
     .tableware-picks [role=status] {
-        min-height: 180px;
+        min-height: 106px;
         margin: 0;
         display: grid;
         place-content: center;
@@ -690,9 +690,9 @@
         background: var(--color-surface-subtle);
         border-radius: var(--radius-md);
     }
-    .tableware-picks a { flex-direction: column; align-items: stretch; border: none; padding: 0 0 8px; }
-    .tableware-picks a svg:first-child { width: 100%; height: 94px; padding: 8px; }
-    .tableware-picks a span { padding-inline: 5px; display: flex; flex-direction: column; flex: 1; gap: 6px; }
+    .tableware-picks a { border: none; padding: 4px 0; align-items:center; }
+    .tableware-picks a svg:first-child { width: 76px; height: 76px; padding: 4px; }
+    .tableware-picks a span { display:grid; gap:3px; min-width:0; }
     .tableware-picks b { margin-top: auto; }
     .mp-hero-side { grid-template-columns: 1fr; }
     .mp-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -778,3 +778,12 @@
     .mp-pdp .mp-pdp-mobile-bar { display: none; }
     .mp-pdp .mp-pdp-actions .mp-pdp-cta { display: inline-flex; }
 }
+
+.home-apartment {
+    display:flex; justify-content:center; align-items:center; gap:clamp(12px,4vw,64px);
+    background:var(--color-photo-bg); color:var(--color-primary); border-radius:var(--radius-lg);
+    padding:10px 16px; text-decoration:none; font-weight:600; font-size:.9rem;
+}
+.home-apartment img { width:min(36%,178px); height:auto; mix-blend-mode:multiply; border-radius:var(--radius-md); }
+.home-apartment strong { display:block; color:var(--color-primary-deep); font-size:clamp(1rem,2vw,1.6rem); letter-spacing:-.035em; margin-bottom:6px; }
+.home-apartment:hover { box-shadow:var(--shadow-md); }

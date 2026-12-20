@@ -133,3 +133,7 @@ Trên bản [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+r
 ## Bán hàng theo SKU và COD
 
 Xem [hướng dẫn vận hành giai đoạn 4](docs/GIAI_DOAN_4.md) trước khi nâng cấp cơ sở dữ liệu. Trong quản trị, mở **Sản phẩm → SKU và tồn kho** để kiểm kê. Mở **Đơn hàng → Phương thức giao hàng** để khai báo vùng phục vụ và phí. Khi chưa có phương thức khớp địa chỉ, khách chưa thể xác nhận COD. Xử lý đơn trực tuyến tại `/admin/sales`.
+
+## Khám phá không gian sống 3D
+
+Sau khi chạy Laravel, mở [căn hộ](http://127.0.0.1:8000/explore-3d) trên cổng ứng dụng. Three.js nằm trong public/living. Không cần thêm bundler hoặc migration riêng cho 5A. Dịch vụ Python hiện có bổ sung gợi ý. Xem [cách chạy, mở rộng và fallback](docs/3D_LIVING_SPACE.md) và [kiểm thử](docs/3D_TEST_REPORT.md).

@@ -23,6 +23,7 @@
 
             form.setAttribute('aria-busy', 'true');
             const buttons = form.querySelectorAll('button');
+            const restoreFocus = document.activeElement === submitter;
             buttons.forEach((b) => { b.disabled = true; });
 
             try {
@@ -46,6 +47,7 @@
                     return;
                 }
 
+                document.querySelector('[data-cart-error]').hidden = true;
                 if (qtyEl) qtyEl.textContent = String(data.quantity);
                 if (subtotalEl && data.subtotal_formatted) subtotalEl.textContent = data.subtotal_formatted;
                 if (totalHeading && data.total_formatted) {
@@ -102,6 +104,9 @@
                 form.removeAttribute('aria-busy');
                 busy = false;
                 buttons.forEach(b => b.disabled = b.value === 'plus' && Number(qtyEl.textContent) >= Number(form.dataset.limit));
+                if (restoreFocus && document.activeElement === document.body) {
+                    (submitter.disabled ? minusBtn : submitter).focus({preventScroll:true});
+                }
             }
         });
     });

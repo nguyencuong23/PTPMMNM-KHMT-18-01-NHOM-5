@@ -64,6 +64,7 @@
                     </li>
                 @endforeach
             </ul>
+            <p class="receipt-payment">{{ $order->shippingLabel() }} · {{ $order->paymentLabel() }}</p>
             <div class="receipt-summary">
                 <span>Tổng tiền <strong>{{ App\Cart::display($order->total_amount) }}</strong></span>
                 <a class="button button-outline" href="{{ route('orders.show', $order->order_code) }}">Xem chi tiết</a>

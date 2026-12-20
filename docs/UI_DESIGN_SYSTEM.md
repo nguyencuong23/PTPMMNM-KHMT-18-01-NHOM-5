@@ -52,3 +52,11 @@ Một thay đổi có thể ảnh hưởng nhiều dòng. Ví dụ khi đổi c�
 ## Chuyển động và phản hồi
 
 Dùng token thời gian và easing chung. Chuyển động dẫn mắt đến trạng thái vừa thay đổi. Duy trì nhãn chữ, focus và phương án giảm chuyển động. Xem [quy chuẩn chuyển động](MOTION_DESIGN_SYSTEM.md).
+
+## Vùng tương tác và lựa chọn địa chỉ
+
+Dùng x-pagination cả ở quản trị giao hàng. Giữ vùng bấm tối thiểu 44 × 44 px khi thanh công cụ co lại. Chỉ cuộn bên trong danh sách dài. Đặt danh sách địa chỉ phía có đủ chỗ giữa header và cạnh viewport hiển thị. Khi mở lại, đồng bộ mục đang chọn, aria-activedescendant và vị trí cuộn. Dùng mã đơn nguyên khối nếu còn chỗ và cho phép ngắt mã quá dài.
+
+## Căn hộ 3D
+
+Dùng layouts.owner và token cửa hàng. Dấu cộng có vùng chạm 44px. Màu hổ phách đánh dấu món mua cùng. Trên màn hình đến 760px dùng bảng dưới có nút mở rộng. Giữ danh sách liên kết theo phòng ngay dưới cảnh. Ghi rõ ảnh nhóm và mô hình minh họa.

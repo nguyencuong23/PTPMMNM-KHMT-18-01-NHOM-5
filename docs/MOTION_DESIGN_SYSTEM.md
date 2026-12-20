@@ -55,3 +55,11 @@ Số liệu có nhiễu giữa các lần chạy. Mẫu nhỏ không kết luậ
 - Thử chọn địa chỉ bằng phím và chạm, đổi tỉnh, đổi phí, sửa lỗi điện thoại, xác nhận COD trên bản sao, xem đơn và tải lại. Thử đăng nhập, lỗi đăng ký, mở nhóm menu, đóng drawer bằng Escape, focus, bán hàng và giảm chuyển động.
 - Đo chiều rộng tại 360, 375, 390, 768, 1024, 1280, 1440 và 1920 px trên các màn hình chính. Chưa kiểm đủ mọi tổ hợp trạng thái ở mỗi kích thước. Mạng chậm được mô phỏng ở request ảnh và tìm kiếm. Lỗi offline chủ động là một phần ca thử.
 - Kiểm tra trình duyệt sau mỗi thay đổi và cập nhật tài liệu cùng lượt. Luôn thử trường hợp máy chủ từ chối thao tác. Không gửi đơn thật khi thử.
+
+## Địa chỉ và cập nhật giỏ
+
+Đổi hướng danh sách theo vùng nhìn thấy ngay khi mở hoặc đổi kích thước. Cuộn tới lựa chọn trong danh sách, tránh kéo trang theo focus. Khi cập nhật số lượng, kiểm tra phản hồi từ máy chủ và vị trí focus cả khi tắt chuyển động. Không phát hiệu ứng thành công cho yêu cầu lỗi.
+
+## Chuyển động trong căn hộ
+
+Mở đầu 1.350ms một lần mỗi phiên tab, chuyển phòng 780ms, tập trung món đồ 620ms, trở lại 560ms, zoom bằng nút 210ms. Chuyển từ tư thế hiện tại, ngắt khi kéo. Tắt chuyển cảnh tự động khi giảm chuyển động. Chỉ cho ảnh bay sau khi server xác nhận.

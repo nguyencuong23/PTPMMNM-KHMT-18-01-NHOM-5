@@ -21,7 +21,7 @@
     @endif
     <header class="receipt-heading buy-banner">
         <div>
-            <h1>Đơn {{ $order->order_code }}</h1>
+            <h1 class="receipt-id">Đơn <span>{{ $order->order_code }}</span></h1>
             <p>Đặt lúc {{ $order->formattedOrderedAt() }}</p>
         </div>
     </header>

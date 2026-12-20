@@ -1,0 +1,55 @@
+{
+  "1440full": {
+    "idle": 0,
+    "frame": 353,
+    "calls": 123,
+    "triangles": 151516,
+    "points": 0,
+    "lines": 0,
+    "geometries": 133,
+    "textures": 9,
+    "dpr": 1,
+    "frames": 127,
+    "fps": 43.4
+  },
+  "1440lite": {
+    "idle": 0,
+    "frame": 528,
+    "calls": 123,
+    "triangles": 151516,
+    "points": 0,
+    "lines": 0,
+    "geometries": 133,
+    "textures": 9,
+    "dpr": 0.85,
+    "frames": 173,
+    "fps": 60.2
+  },
+  "390full": {
+    "idle": 0,
+    "frame": 921,
+    "calls": 123,
+    "triangles": 151516,
+    "points": 0,
+    "lines": 0,
+    "geometries": 133,
+    "textures": 9,
+    "dpr": 1,
+    "frames": 172,
+    "fps": 60.1
+  },
+  "390lite": {
+    "idle": 0,
+    "frame": 1095,
+    "calls": 123,
+    "triangles": 151516,
+    "points": 0,
+    "lines": 0,
+    "geometries": 133,
+    "textures": 9,
+    "dpr": 0.85,
+    "frames": 172,
+    "fps": 60.3
+  },
+  "bytes": 1214577
+}

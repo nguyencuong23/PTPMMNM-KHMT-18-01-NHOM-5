@@ -61,6 +61,18 @@ class ShopController extends Controller
     public function add(CartAddItemRequest $request, int $id, Recommender $recommender)
     {
         $response = $this->change($request, $id, 'add');
+        if ($request->expectsJson()) {
+            if (!$response->isSuccessful()) {
+                return $response;
+            }
+            $miniCartItems = $request->user()->cartItems()->with(['product', 'sku.product'])->latest('id')->get();
+            $cartCount = (int) $miniCartItems->sum('quantity');
+            $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
+            return response()->json([
+                'ok' => true, 'quantity' => $cartCount,
+                'miniCart' => view('components.mini-cart-contents', compact('miniCartItems', 'cartCount', 'miniCartTotal'))->render(),
+            ]);
+        }
         if ($response->getTargetUrl() === route('products.show', $id) && $request->session()->has('status')) {
             $codes = $request->user()->cartItems()->join('products', 'products.id', '=', 'cart_items.product_id')
                 ->where('products.is_active', true)->distinct()->pluck('products.stock_code')->all();
@@ -88,7 +100,9 @@ class ShopController extends Controller
         $user = $request->user();
 
         return Cart::change($user, function ($items) use ($user, $request, $id, $action) {
-            $fail = fn ($message) => redirect()->route('cart')->with('error', $message);
+            $fail = fn ($message, bool $goBack = false) => $action === 'add' && $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : ($goBack ? back() : redirect()->route('cart'))->with('error', $message);
             if ($request->has('version') && Cart::price($user, true)['version'] !== $request->input('version')) {
                 return $fail('Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng kiểm tra lại.');
             }
@@ -105,7 +119,7 @@ class ShopController extends Controller
                 return redirect()->route('cart');
             }
             if (! $sku) {
-                return back()->with('error', 'Vui lòng chọn đúng quy cách sản phẩm.');
+                return $fail('Vui lòng chọn đúng quy cách sản phẩm.', true);
             }
             $item = (clone $items)->where('sku_id', $sku->id)->lockForUpdate()->first();
             if (! $item && $action !== 'add') {
@@ -124,7 +138,7 @@ class ShopController extends Controller
                     return $fail('Quy cách này chưa thể mua. Vui lòng chọn lại.');
                 }
                 if ($request->has('quoted_price') && (float) $request->input('quoted_price') !== (float) $target->unit_price) {
-                    return back()->with('error', 'Giá đã thay đổi. Vui lòng kiểm tra lại.');
+                    return $fail('Giá đã thay đổi. Vui lòng kiểm tra lại.', true);
                 }
                 $dest = $target->is($sku) ? $item : (clone $items)->where('sku_id', $target->id)->lockForUpdate()->first();
                 $quantity = ($dest?->quantity ?? 0) + match ($action) {
@@ -134,7 +148,7 @@ class ShopController extends Controller
                     default => 1,
                 };
                 if ($quantity > min(999, $target->stock)) {
-                    return back()->with('error', 'Chỉ có thể mua tối đa '.min(999, $target->stock).' sản phẩm này.');
+                    return $fail('Chỉ có thể mua tối đa '.min(999, $target->stock).' sản phẩm này.', true);
                 }
                 if ($dest && $dest->quoted_price !== null && $dest->quoted_price !== $target->unit_price && $action !== 'accept') {
                     return $fail('Vui lòng xác nhận giá mới trong giỏ hàng.');
@@ -159,6 +173,10 @@ class ShopController extends Controller
                     'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
                     'total_qty' => array_sum(array_column($cart['items'], 'quantity')),
                 ]);
+            }
+
+            if ($action === 'add' && $request->expectsJson()) {
+                return response()->noContent();
             }
 
             return $action === 'add' ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.') : redirect()->route('cart');

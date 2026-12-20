@@ -91,3 +91,9 @@ Các đường dẫn sau dùng phiên đăng nhập, CSRF và phương thức gi
 | PATCH /admin/cancellations/{id} | decision là approved hoặc rejected |
 
 Xem [vòng đời đơn](GIAI_DOAN_4.md). Hợp đồng FastAPI giữ nguyên. Giỏ chuyển tập mã sản phẩm gốc đã loại trùng cho dịch vụ gợi ý.
+
+## Căn hộ 3D trên Laravel
+
+- `GET /explore-3d` là trang Blade công khai. Query tùy chọn `sku` chỉ mở một mã trong danh sách đang hiển thị. `POST /login` nhận thêm `living` từ trang này. Với khách mua đã xác thực, mã hợp lệ chỉ dẫn về route cố định explore.3d. Không nhận URL bên ngoài.
+- `GET /explore-3d/related/{id}` chỉ dành cho ID sản phẩm đã ánh xạ. Lỗi 404 nếu ngoài phạm vi, giới hạn 60 lần/phút. Trả `available` và `items` gồm name, url và code. Code null dẫn đến chi tiết thường. Dịch vụ không khả dụng trả available=false. Danh sách rỗng với available=true nghĩa là chưa có gợi ý phù hợp.
+- `POST /cart/{id}` dùng form hiện tại, session đăng nhập, CSRF và Accept application/json. Gửi sku_id, quantity và quoted_price. Thành công trả ok, quantity tổng và miniCart do Blade render. Lỗi nghiệp vụ 422 có message hoặc errors. 401/419 cần đăng nhập hoặc tải lại. Không tự gửi lại khi mất mạng. Không thay đổi hợp đồng redirect của form HTML.

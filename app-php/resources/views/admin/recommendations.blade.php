@@ -22,7 +22,7 @@
             </svg>
             <h2>Gợi ý đang dùng</h2>
             @if ($stats === null)
-                <p role="alert">Chưa lấy được danh sách cặp. Hãy kiểm tra dịch vụ Python và khóa kết nối. <a href="{{ request()->fullUrl() }}">Thử lại</a></p>
+                <p role="alert">Chưa tải được các sản phẩm mua cùng. Nếu thử lại vẫn gặp lỗi, hãy báo quản trị viên kiểm tra kết nối. <a class="button button-outline" href="{{ request()->fullUrl() }}">Thử lại</a></p>
             @elseif ($stats)
                 <p><strong>{{ number_format($stats['invoices'], 0, ',', '.') }} hóa đơn</strong> · <strong>{{ number_format($stats['pairs'], 0, ',', '.') }} cặp sản phẩm</strong></p>
                 <p class="muted">{{ $sources[$stats['source']] ?? $stats['source'] }}
@@ -125,7 +125,7 @@
                 queued: 'Đang chờ xử lý…',
                 loading: 'Đang lấy danh sách hóa đơn…',
                 reading: 'Đang đọc hóa đơn',
-                training: @js($active['evaluate'] ? 'Đang đánh giá trên tập thử…' : 'Đang gửi dữ liệu sang Python…'),
+                training: @js($active['evaluate'] ? 'Đang đánh giá trên tập thử…' : 'Đang tính gợi ý…'),
                 counting: 'Đang tính các cặp mua cùng',
                 saving: 'Đang lưu gợi ý theo sản phẩm',
             };
