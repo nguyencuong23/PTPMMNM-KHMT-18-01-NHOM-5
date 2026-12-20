@@ -44,44 +44,10 @@
 
     @if (! $isAdmin)
         <header class="site-header mp-header">
-            <div class="mp-topbar">
-                <div class="wrap mp-topbar-inner">
-                    <div class="mp-topbar-left">
-                        <span>Hàng thiết yếu chính hãng</span>
-                        <span class="mp-sep" aria-hidden="true">•</span>
-                        <span>Giao nhanh nội thành</span>
-                        <span class="mp-sep" aria-hidden="true">•</span>
-                        <span>Đổi trả trong 7 ngày</span>
-                    </div>
-                    <nav class="mp-topbar-right" aria-label="Tài khoản và tiện ích">
-                        @auth
-                            <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif>Đơn mua của tôi</a>
-                            @if (auth()->user()->is_owner)
-                                <a href="{{ route('admin') }}">Kênh người bán</a>
-                            @endif
-                            <p class="nav-account">{{ auth()->user()->name }}</p>
-                            <form method="POST" action="{{ route('logout') }}" class="mp-logout-form">
-                                @csrf
-                                <button type="submit" class="mp-topbar-btn">Đăng xuất</button>
-                            </form>
-                        @else
-                            <a href="{{ route('register') }}">Đăng ký</a>
-                            <span class="mp-sep" aria-hidden="true">|</span>
-                            <a href="{{ route('login') }}">Đăng nhập</a>
-                        @endauth
-                    </nav>
-                </div>
-            </div>
-
             <div class="mp-mainbar">
                 <div class="wrap mp-mainbar-inner">
                     <a class="brand mp-brand" href="{{ route('home') }}">
-                        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 16h28v19H6z" fill="var(--color-tint-strong)"/>
-                            <path d="M12 35V23h9v12m4-12h5v6h-5z" fill="var(--color-surface)"/>
-                            <path d="M3 15 8 5h24l5 10v2a4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0A4.25 4.25 0 0 1 3 17z" fill="var(--color-accent-soft)"/>
-                            <path d="M11.5 17 14 5h6v12a4.25 4.25 0 0 1-8.5 0Zm17 0L26 5h6l5 10v2a4.25 4.25 0 0 1-8.5 0Z" fill="var(--color-primary)"/>
-                        </svg>
+                        <x-brand-mark size="44" />
                         <span>Tiệm Thiết Yếu</span>
                     </a>
 
@@ -91,9 +57,11 @@
                             <input
                                 id="global-product-search"
                                 name="q"
-                                type="search"
+                                type="text"
+                                inputmode="search"
+                                enterkeyhint="search"
                                 value="{{ is_string($headerQuery) ? $headerQuery : '' }}"
-                                placeholder="Tìm kem đánh răng, bàn chải, túi, cốc, đèn, mã sản phẩm..."
+                                placeholder="Tìm tên hoặc mã hàng"
                                 autocomplete="off"
                                 role="combobox"
                                 aria-autocomplete="list"
@@ -104,23 +72,50 @@
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
                                 </svg>
-                                <span>Tìm</span>
+                                <span>Tìm kiếm</span>
                             </button>
                         </form>
                         <div id="global-search-suggestions" class="mp-suggest-panel" data-suggest-panel role="listbox" aria-label="Gợi ý tìm kiếm" hidden></div>
-                        @if (request()->routeIs('home'))
-                            <div class="mp-hot-keywords" aria-label="Từ khóa phổ biến">
-                                <a href="{{ route('home', ['q' => 'Kem đánh răng']) }}#san-pham">Kem đánh răng</a>
-                                <a href="{{ route('home', ['q' => 'Bàn chải']) }}#san-pham">Bàn chải</a>
-                                <a href="{{ route('home', ['q' => 'BAG']) }}#san-pham">Túi đựng</a>
-                                <a href="{{ route('home', ['q' => 'MUG']) }}#san-pham">Cốc & ly</a>
-                                <a href="{{ route('home', ['q' => 'LIGHT']) }}#san-pham">Đèn trang trí</a>
-                                <a href="{{ route('home', ['q' => 'CLOCK']) }}#san-pham">Đồng hồ</a>
-                            </div>
-                        @endif
                     </div>
 
                     <div class="mp-actions">
+                        <button type="button" class="mp-account-btn" popovertarget="header-account" aria-label="Tài khoản">
+                            @auth
+                                <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(trim(auth()->user()->name), 0, 1)) }}</span>
+                            @else
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="12" cy="7.5" r="4"/>
+                                <path d="M4.5 21a7.5 6.5 0 0 1 15 0"/>
+                            </svg>
+                            @endauth
+                            <span>Tài khoản</span>
+                            <svg class="mp-account-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 5 4 4 4-4"/></svg>
+                        </button>
+                        <nav id="header-account" class="mp-account-menu" popover aria-label="Tài khoản và tiện ích">
+                            @auth
+                                <div class="account-profile">
+                                    <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(trim(auth()->user()->name), 0, 1)) }}</span>
+                                    <div>
+                                        <p class="nav-account">{{ auth()->user()->name }}</p>
+                                        <small>{{ auth()->user()->is_owner ? 'Tài khoản quản trị' : 'Tài khoản khách hàng' }}</small>
+                                    </div>
+                                </div>
+                                <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 5h4"/></svg>Đơn mua của tôi</a>
+                                @if (auth()->user()->is_owner)
+                                    <a href="{{ route('admin') }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-6 1-4 4-8 0-4 4-6-1Zm7 12v-6h6v6"/></svg>Kênh người bán</a>
+                                @endif
+                                <form method="POST" action="{{ route('logout') }}" class="mp-logout-form">
+                                    @csrf
+                                    <button type="submit" class="mp-logout-btn"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>Đăng xuất</button>
+                                </form>
+                            @else
+                                <div class="account-profile">
+                                    <div><strong>Tài khoản</strong><small>Đăng nhập để mua hàng và theo dõi đơn.</small></div>
+                                </div>
+                                <a class="account-signin" href="{{ route('login') }}">Đăng nhập</a>
+                                <a class="account-register" href="{{ route('register') }}">Đăng ký</a>
+                            @endauth
+                        </nav>
                         <div class="mp-cart-wrap" data-mini-cart>
                             <button
                                 type="button"
@@ -134,7 +129,7 @@
                                     <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
                                 </svg>
                                 <span class="mp-cart-label">Giỏ hàng</span>
-                                <span class="mp-cart-badge">{{ $cartCount }}</span>
+                                <span class="mp-cart-badge" @if(session('status') === 'Đã thêm sản phẩm vào giỏ.') data-cart-added @endif>{{ $cartCount }}</span>
                             </button>
 
                             <div id="header-mini-cart" class="mp-mini-cart" data-mini-cart-panel role="region" aria-label="Xem nhanh giỏ hàng" hidden>

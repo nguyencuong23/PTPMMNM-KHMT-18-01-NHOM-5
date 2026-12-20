@@ -9,7 +9,6 @@
     @endphp
     <title>{{ $fullTitle }}</title>
     <meta name="description" content="@yield('meta_description', 'Đăng nhập hoặc tạo tài khoản Tiệm Thiết Yếu để lưu giỏ hàng, đặt đơn nhanh và theo dõi đơn mua.')">
-    <meta name="theme-color" content="#047857">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
@@ -34,54 +33,74 @@
     @endif
 
     <main id="main" class="auth-viewport" tabindex="-1">
+        <header class="auth-header">
+            <a class="auth-brand" href="{{ route('home') }}">
+                <span class="auth-brand-mark">
+                    <x-brand-mark size="32" />
+                </span>
+                Tiệm Thiết Yếu
+            </a>
+            <a class="auth-back-link" href="{{ route('home') }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5m7-7-7 7 7 7"/>
+                </svg>
+                Về cửa hàng
+            </a>
+        </header>
+
         <div class="auth-shell">
-            <aside class="auth-aside" aria-label="Giới thiệu Tiệm Thiết Yếu">
-                <div class="auth-aside-top">
-                    <a class="auth-brand" href="{{ route('home') }}">
-                        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 16h28v19H6z" fill="var(--color-tint-strong)"/>
-                            <path d="M12 35V23h9v12m4-12h5v6h-5z" fill="var(--color-surface)"/>
-                            <path d="M3 15 8 5h24l5 10v2a4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0A4.25 4.25 0 0 1 3 17z" fill="var(--color-accent-soft)"/>
-                            <path d="M11.5 17 14 5h6v12a4.25 4.25 0 0 1-8.5 0Zm17 0L26 5h6l5 10v2a4.25 4.25 0 0 1-8.5 0Z" fill="var(--color-primary)"/>
-                        </svg>
-                        <span>Tiệm Thiết Yếu</span>
-                    </a>
-                    <a class="auth-back-link" href="{{ route('home') }}">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M19 12H5m6-6-6 6 6 6"/>
-                        </svg>
-                        Về cửa hàng
-                    </a>
-                </div>
-
+            <aside class="auth-aside" aria-labelledby="auth-aside-title">
                 <div class="auth-aside-copy">
-                    <p class="auth-eyebrow">Mua sắm hàng ngày gọn nhẹ</p>
-                    <h2>Mọi món đồ thiết yếu, chỉ một chạm là tới.</h2>
-                    <ul class="auth-highlights">
-                        <li>Lưu giỏ hàng đồng bộ và đặt đơn nhanh chóng</li>
-                        <li>Theo dõi trạng thái và lịch sử đơn mua rõ ràng</li>
-                        <li>Gợi ý sản phẩm thường mua cùng tiện lợi</li>
-                    </ul>
+                    <h2 id="auth-aside-title">Món quen mỗi ngày,<br><span>gói gọn trong giỏ.</span></h2>
+                    <p>Lưu giỏ hàng, đặt mua và theo dõi đơn hàng từ một tài khoản.</p>
                 </div>
 
-                <img class="auth-illustration" src="{{ asset('images/basket.svg') }}" width="320" height="242" alt="">
+                <svg class="auth-illustration" viewBox="0 0 570 380" fill="none" aria-hidden="true">
+                    <circle cx="291" cy="178" r="144" fill="var(--color-primary-hover)"/>
+                    <g stroke="var(--color-tint-strong)" opacity=".25">
+                        <circle cx="291" cy="178" r="171"/>
+                        <circle cx="291" cy="178" r="143"/>
+                        <path d="M57 295h456M96 323h380M159 351h248"/>
+                    </g>
+                    <ellipse cx="296" cy="320" rx="191" ry="19" fill="var(--color-ink)" opacity=".35"/>
+                    <path d="M113 191h333l-30 116a22 22 0 0 1-21 16H165a22 22 0 0 1-21-16l-31-116Z" fill="var(--color-accent-ink)"/>
+                    <g transform="rotate(-14 190 150)" stroke="var(--color-primary-deep)" stroke-width="3" stroke-linejoin="round">
+                        <path d="M152 83h81l11 135h-103l11-135Z" fill="var(--color-tint-strong)"/>
+                        <path d="M153 83l15-24h49l16 24H153Z" fill="var(--color-tint)"/>
+                        <path d="M168 59V48h49v11m-76 143h103"/>
+                        <path d="M182 156c0-13 12-25 12-25s12 12 12 25a12 12 0 0 1-24 0Z" fill="var(--color-primary)"/>
+                    </g>
+                    <g transform="rotate(14 373 145)" stroke="var(--color-primary-deep)" stroke-width="3" stroke-linejoin="round">
+                        <path d="M351 91h39v33l20 25v79h-79v-79l20-25V91Z" fill="var(--color-tint-border)"/>
+                        <rect x="346" y="76" width="49" height="20" rx="5" fill="var(--color-accent-soft)"/>
+                        <path d="M331 163h79v45h-79z" fill="var(--color-tint)"/>
+                        <path d="M357 187h27m-20 8h13" stroke-linecap="round"/>
+                    </g>
+                    <g stroke="var(--color-primary-deep)" stroke-width="3">
+                        <path d="M268 152c-12-22-9-43 0-60 22 12 30 31 24 56-3-26 12-50 35-64 8 27-2 57-30 72" fill="var(--color-tint-border)"/>
+                        <path d="M277 159c-15-10-29-11-43-4 4 14 18 23 43 24" fill="var(--color-primary)"/>
+                        <path d="M293 159c20-11 37-8 49 1-7 14-24 21-47 18" fill="var(--color-primary)"/>
+                        <path d="M302 159c16 7 17 23 8 39l-21 37a9 9 0 0 1-17-5l5-43c2-18 11-33 25-28Z" fill="var(--color-accent)"/>
+                    </g>
+                    <path d="M133 198h333l-30 108a22 22 0 0 1-21 17H185a22 22 0 0 1-21-17l-31-108Z" fill="var(--color-accent)" stroke="var(--color-accent-ink)" stroke-width="3"/>
+                    <rect x="122" y="188" width="353" height="29" rx="10" fill="var(--color-accent-hover)" stroke="var(--color-accent-ink)" stroke-width="3"/>
+                    <path d="m178 236 16 62m28-40 8 40m32-40 3 40m41-40-3 40m44-40-8 40m44-40-12 40m46-62-17 62" stroke="var(--color-accent-ink)" stroke-linecap="round" stroke-width="5" opacity=".5"/>
+                    <path d="M207 195l27 40a15 15 0 0 0 12 6h108a15 15 0 0 0 12-6l28-40" stroke="var(--color-accent-ink)" stroke-width="11" stroke-linecap="round"/>
+                    <g stroke="var(--color-accent-hover)" stroke-width="2.5" stroke-linecap="round">
+                        <path d="M91 121v18m-9-9h18m355-64v24m-12-12h24m25 75v14m-7-7h14"/>
+                        <circle cx="115" cy="78" r="4"/>
+                        <circle cx="475" cy="119" r="4"/>
+                    </g>
+                </svg>
             </aside>
 
-            <section class="auth-main">
-                <div class="auth-mobile-bar">
-                    <a class="auth-brand" href="{{ route('home') }}">
-                        <svg width="30" height="30" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M6 16h28v19H6z" fill="var(--color-tint-strong)"/>
-                            <path d="M12 35V23h9v12m4-12h5v6h-5z" fill="var(--color-surface)"/>
-                            <path d="M3 15 8 5h24l5 10v2a4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0A4.25 4.25 0 0 1 3 17z" fill="var(--color-accent-soft)"/>
-                            <path d="M11.5 17 14 5h6v12a4.25 4.25 0 0 1-8.5 0Zm17 0L26 5h6l5 10v2a4.25 4.25 0 0 1-8.5 0Z" fill="var(--color-primary)"/>
+            <section class="auth-main" aria-labelledby="auth-heading">
+                <div class="auth-panel">
+                    <span class="auth-form-mark" aria-hidden="true">
+                        <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            @yield('form_icon')
                         </svg>
-                        <span>Tiệm Thiết Yếu</span>
-                    </a>
-                    <a class="auth-back-link" href="{{ route('home') }}">Về cửa hàng</a>
-                </div>
-
-                <div class="auth-card">
+                    </span>
                     @yield('content')
                 </div>
             </section>
