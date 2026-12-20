@@ -5,10 +5,55 @@
 @endpush
 @section('content')
 <section class="wrap storefront receipt">
+    <nav class="mp-breadcrumb" aria-label="Đường dẫn">
+        <a href="{{ route('home') }}">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        @auth
+            <a href="{{ route('orders.index') }}">Đơn mua</a>
+            <span aria-hidden="true">/</span>
+        @endauth
+        <span aria-current="page">{{ $order->order_code }}</span>
+    </nav>
+
     <header class="receipt-heading">
         <h1>Chi tiết đơn hàng</h1>
         <x-order-state :status="$cancellation?->status" />
     </header>
+
+    {{-- Order Progress Timeline --}}
+    @php
+        $cancelStatus = $cancellation?->status;
+        $steps = match ($cancelStatus) {
+            'pending' => [
+                ['label' => 'Đã đặt hàng', 'state' => 'done'],
+                ['label' => 'Chờ duyệt hủy', 'state' => 'warn'],
+                ['label' => 'Hoàn tất xử lý', 'state' => 'pending'],
+            ],
+            'approved' => [
+                ['label' => 'Đã đặt hàng', 'state' => 'done'],
+                ['label' => 'Đã gửi yêu cầu hủy', 'state' => 'done'],
+                ['label' => 'Đơn đã được hủy', 'state' => 'error'],
+            ],
+            'rejected' => [
+                ['label' => 'Đã đặt hàng', 'state' => 'done'],
+                ['label' => 'Từ chối yêu cầu hủy', 'state' => 'warn'],
+                ['label' => 'Đơn tiếp tục hiệu lực', 'state' => 'done'],
+            ],
+            default => [
+                ['label' => 'Đã đặt hàng', 'state' => 'done'],
+                ['label' => 'Đã xác nhận đơn', 'state' => 'done'],
+                ['label' => 'Đang chuẩn bị giao', 'state' => 'active'],
+            ],
+        };
+    @endphp
+    <ol class="order-timeline" aria-label="Tiến trình đơn hàng">
+        @foreach ($steps as $i => $step)
+            <li class="order-step is-{{ $step['state'] }}">
+                <span class="order-step-dot" aria-hidden="true">{{ $i + 1 }}</span>
+                <span class="order-step-label">{{ $step['label'] }}</span>
+            </li>
+        @endforeach
+    </ol>
     <dl class="receipt-meta">
         <div>
             <dt>Mã đơn hàng</dt>

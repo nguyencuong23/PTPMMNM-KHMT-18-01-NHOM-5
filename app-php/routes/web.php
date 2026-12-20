@@ -13,6 +13,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ShopController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('products.suggest');
 
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::middleware('auth')->group(function () {
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::post('/recommendations/evaluate', [RecommendationController::class, 'evaluate'])->name('recommendations.evaluate');
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/template', [ProductController::class, 'template'])->name('products.template');
+        Route::get('/products/export', [ProductController::class, 'export'])->name('products.export');
+        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
@@ -71,6 +75,8 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::patch('/products/{product}/unhide', [ProductController::class, 'unhide'])->name('products.unhide');
 
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/template', [InvoiceController::class, 'template'])->name('invoices.template');
+        Route::get('/invoices/export', [InvoiceController::class, 'export'])->name('invoices.export');
         Route::get('/invoices/import', [InvoiceController::class, 'createImport'])->name('invoices.import');
         Route::post('/invoices/import/preview', [InvoiceController::class, 'previewImport'])->name('invoices.import.preview');
         Route::post('/invoices/import/confirm', [InvoiceController::class, 'confirmImport'])->name('invoices.import.confirm');

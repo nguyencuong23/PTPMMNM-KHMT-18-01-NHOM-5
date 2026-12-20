@@ -1,0 +1,97 @@
+.counter-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.counter-head .button { gap: 8px; }
+
+.counter-search {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-block: 24px;
+    padding: 26px 32px 30px;
+    background: linear-gradient(135deg, var(--color-primary-deep) 0%, var(--color-primary) 100%);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+}
+.printer { position: absolute; bottom: 0; right: 3%; width: 28%; max-width: 204px; z-index: -1; opacity: .92; }
+.counter-search .admin-lookup {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin: 0;
+    max-width: min(68%, 580px);
+}
+.counter-search .field { flex: 1; min-width: 0; margin: 0; }
+.counter-search label { display: block; font-size: 1.35rem; color: var(--color-on-primary); font-weight: 650; }
+.counter-search input { width: 100%; min-width: 0; height: 48px; border: none; padding-inline: 16px; color: var(--color-ink); }
+.counter-search .button { background: var(--color-accent-soft); color: var(--color-accent-ink); min-height: 48px; font-weight: 700; }
+.counter-search .button:hover { background: var(--color-accent-hover); }
+.counter-search :focus-visible { outline: 2px solid var(--color-on-primary); outline-offset: 3px; }
+
+.inventory {
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-md);
+    font-variant-numeric: tabular-nums;
+    --inset: clamp(14px, 2vw, 28px);
+    box-shadow: var(--shadow-sm);
+}
+.stock { display: flex; border-bottom: 1px solid var(--color-divider); }
+.stock a {
+    flex: 1;
+    padding: 18px var(--inset);
+    text-decoration: none;
+    color: var(--color-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+    transition: background-color var(--motion-fast);
+}
+.stock a:hover { background: var(--color-surface-subtle); text-decoration: underline; }
+.stock strong { font-size: 1.55rem; color: var(--color-ink); }
+.inventory .counter-head { padding: 24px var(--inset) 18px; }
+.inventory h2 { font-size: 1.3rem; letter-spacing: -.02em; }
+.inventory a { font-weight: 600; font-size: .94rem; }
+.inventory table { text-align: left; width: 100%; border-collapse: collapse; font-size: .94rem; }
+.inventory :is(th, td) { padding: 15px var(--inset); overflow-wrap: anywhere; }
+.inventory th { font-weight: 600; }
+.inventory thead { background: var(--color-surface-subtle); color: var(--color-muted); font-size: .875rem; }
+.inventory thead th { padding-block: 10px; white-space: nowrap; }
+.inventory tbody tr + tr { border-top: 1px solid var(--color-divider); }
+.inventory td:nth-child(2), .inventory td:last-child { color: var(--color-muted); }
+.inventory tr > :nth-child(n+3) { text-align: right; }
+.inventory td span { white-space: nowrap; }
+.inventory td span::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+    background: var(--color-border);
+}
+.inventory .selling { color: var(--color-success); }
+.inventory .selling::before { background: var(--color-success-dot); }
+
+@media (max-width: 740px) {
+    .counter-search { padding: 18px; margin-block: 18px; }
+    .counter-search .admin-lookup { max-width: none; flex-wrap: wrap; }
+    .counter-search .field { flex-basis: 100%; }
+    .printer { width: 96px; }
+    .stock a { flex-direction: column; font-size: .8125rem; text-align: center; justify-content: space-between; padding: 14px 4px; }
+    .stock strong { font-size: 1.25rem; }
+    .inventory thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .inventory table, .inventory tbody { display: block; }
+    .inventory tbody tr { display: grid; grid-template-columns: 1fr 40%; gap: 4px; padding: 14px var(--inset); }
+    .inventory tbody tr:first-child { border-top: 1px solid var(--color-divider); }
+    .inventory :is(th, td) { padding: 0; }
+    .inventory td:nth-child(2) { grid-row: 2; }
+    .inventory td:nth-child(even) { font-size: .8125rem; }
+}

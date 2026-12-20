@@ -24,29 +24,12 @@
 .product-state { padding: 5px 12px; background: var(--color-tint); color: var(--color-primary); border-radius: 20px; font-size: .875rem; }
 .product-state::before { content: ""; background: var(--color-focus); width: 7px; height: 7px; border-radius: 50%; }
 .product-sheet h1 { padding: 20px var(--inset) 32px; font-size: clamp(1.375rem, 3vw, 2rem); line-height: 1.3; letter-spacing: -.02em; }
-.product-buy { background: #fafbf7; border-top: 1px solid var(--color-divider); }
+.product-buy { background: var(--color-surface-subtle); border-top: 1px solid var(--color-divider); }
 .product-buy p { font-size: .9375rem; }
 .product-buy strong { color: var(--color-primary); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .product-buy .button { gap: 10px; padding: 12px 24px; }
 @media (max-width: 520px) {
     .product-buy form, .product-buy .button { width: 100%; }
-}
-:root {
-    --color-bg: #f5f5ef;
-    --color-surface: #fff;
-    --color-ink: #19291f;
-    --color-muted: #526359;
-    --color-primary: #204938;
-    --color-primary-hover: #16362a;
-    --color-tint: #e8f1e8;
-    --color-accent: #f4d4a8;
-    --color-border: #65746a;
-    --color-focus: #27634e;
-    --color-error: #9a2727;
-    --color-divider: #d5dfd5;
-    color: var(--color-ink);
-    background: var(--color-bg);
-    font: 16px/1.5 Inter, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -174,14 +157,16 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
     align-items: center;
     gap: 8px;
     padding: 8px 8px 8px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-tint-border);
     background: var(--color-tint);
-    color: var(--color-ink);
-    box-shadow: 0 6px 20px rgb(25 41 31 / .16);
+    color: var(--color-primary-deep);
+    box-shadow: var(--shadow-md);
 }
-.toast p { min-inline-size: 0; }
+.toast p { min-inline-size: 0; font-weight: 500; }
 .toast-error {
-    background: color-mix(in srgb, var(--color-error) 8%, var(--color-surface));
+    background: var(--color-error-soft);
+    border-color: var(--color-error-border);
     color: var(--color-error);
 }
 .toast-close {
@@ -325,19 +310,13 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .sidebar-link-disabled:hover svg { color: var(--color-muted); }
 .sidebar-count {
     margin-inline-start: auto;
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--color-bg);
-    border: 1px solid var(--color-divider);
     color: var(--color-muted);
-    font-size: .8125rem;
-    font-weight: 700;
+    font-size: .875rem;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
 }
-.sidebar-link[aria-current="page"] .sidebar-count {
-    background: var(--color-surface);
-    color: var(--color-primary);
-}
+.sidebar-link[aria-current="page"] .sidebar-count,
+.sidebar-link:hover .sidebar-count { color: inherit; }
 .sidebar-footer { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-divider); }
 .admin-header {
     display: flex;
@@ -613,14 +592,8 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .data-table tbody tr.row-hidden .col-num { color: var(--color-muted); }
 .col-code { white-space: nowrap; width: 1%; }
 .stock-code {
-    display: inline-block;
-    padding: 3px 9px;
-    border: 1px solid var(--color-divider);
-    border-radius: 6px;
-    background: var(--color-bg);
-    color: var(--color-ink);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: .875rem;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
 }
 .col-name { overflow-wrap: anywhere; }
@@ -715,7 +688,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 }
 .invoice-count-summary { margin-top: 0; font-size: .9375rem; }
 .invoice-code-link { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.invoice-code-link:hover .stock-code { border-color: var(--color-primary); color: var(--color-primary); }
+.invoice-code-link .stock-code { color: var(--color-primary); }
 .import-form { display: grid; gap: 18px; }
 .field input[type="file"] { padding: 8px 12px; cursor: pointer; }
 .import-rules {
@@ -767,7 +740,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .summary-stat-label { font-size: .875rem; font-weight: 650; color: var(--color-muted); }
 .summary-stat-value {
     font-size: clamp(1.35rem, 2.5vw, 1.75rem);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
@@ -948,7 +921,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .receipt-row strong { font-weight: 600; }
 .receipt-labels { padding-block: 16px; }
 .receipt-labels h2 { font-size: 1.125rem; letter-spacing: normal; }
-.receipt-summary { padding: 22px var(--receipt-pad); background: #fafbf7; }
+.receipt-summary { padding: 22px var(--receipt-pad); background: var(--color-surface-subtle); }
 .receipt-summary h2 { font-size: 1rem; letter-spacing: normal; font-weight: 500; line-height: 1.4; }
 .receipt-summary strong { font-size: 1.5rem; color: var(--color-primary); }
 .receipt-panel footer { padding: 16px var(--receipt-pad); border-top: 1px dashed var(--color-divider); text-align: right; }
@@ -978,7 +951,7 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 .cancel-section form { display: grid; gap: 10px; margin-top: 16px; }
 .cancel-section textarea { width: 100%; padding: 12px; font: inherit; border: 1px solid var(--color-border); border-radius: 8px; resize: vertical; }
 .cancel-section button { justify-self: start; }
-.receipt-status.pending { background: #fff1d6; color: #75420c; }
-.receipt-status.approved, .receipt-status.rejected { background: #fce8e6; color: #892622; }
+.receipt-status.pending { background: var(--color-warning-soft); color: var(--color-warning); }
+.receipt-status.approved, .receipt-status.rejected { background: var(--color-error-soft); color: var(--color-error); }
 .cancel-review { background: var(--color-surface); border: 1px solid var(--color-divider); border-radius: 12px; padding: 20px; margin: 16px 0; overflow-wrap: anywhere; }
 .cancel-review p, .cancel-review form { margin-top: 12px; }

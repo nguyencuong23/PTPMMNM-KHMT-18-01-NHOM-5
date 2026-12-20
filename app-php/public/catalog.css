@@ -1,26 +1,9 @@
-.catalog-heading, .catalog-results { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-.catalog-heading { justify-content: space-between; }
-.catalog-heading h2 { margin: 0; }
-.catalog-heading .search-group { flex: 1 1 280px; max-width: 380px; }
-.store-card { padding: 14px; gap: 8px; position: relative; transition: border-color .2s, box-shadow .2s; }
-.store-card:hover, .store-card:focus-within { border-color: var(--color-primary); box-shadow: 0 5px 16px #17392814; }
-.store-card-name a { text-decoration: none; }
-.store-card-name a::after { content: ""; position: absolute; inset: 0; }
-.store-card-price { padding-top: 4px; }
-.catalog-photo { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: #f4ede3; }
-.catalog-photo img { position: absolute; max-width: none; height: auto; transform: scale(1.003); }
-.store-card .catalog-photo { margin: -14px -14px 5px; border-radius: 11px 11px 0 0; }
-.product-sheet .catalog-photo { width: min(100%, 340px); margin: auto; border-radius: 12px; }
+.catalog-photo { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: var(--color-photo-bg); text-align: left; }
+.catalog-photo img { position: absolute; top: 0; left: 0; max-width: none; height: auto; transform: scale(1.003); }
+.product-sheet .catalog-photo { width: min(100%, 340px); margin: auto; border-radius: var(--radius-md); }
 .product-sheet figure { margin: 20px auto 0; text-align: center; }
-.product-sheet figcaption, .collection .photo-note { font-size: .875rem; margin: 8px 0 16px; }
-@media (max-width: 530px) {
-    .collection .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .store-card { padding: 10px; }
-    .store-card .catalog-photo { margin: -10px -10px 2px; }
-    .store-card-name { font-size: .9375rem; }
-    .store-card-price { font-size: 1rem; }
-}
+.product-sheet figcaption { font-size: .875rem; margin: 8px 0 16px; }
 
 .cart-info, .purchased-product { display: flex; align-items: center; gap: 14px; }
-.cart-info .catalog-photo, .purchased-product .catalog-photo { flex: 0 0 clamp(64px, 9vw, 88px); border-radius: 10px; }
+.cart-info .catalog-photo, .purchased-product .catalog-photo { flex: 0 0 clamp(64px, 9vw, 88px); border-radius: var(--radius-sm); }
 .cart-info > div, .purchased-product, .purchased-product strong { min-width: 0; overflow-wrap: anywhere; }

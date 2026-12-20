@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Cart;
+use App\Models\InvoiceItem;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\Recommender;
 use Illuminate\Http\Request;
@@ -11,7 +13,46 @@ class ShopController extends Controller
 {
     public function show(int $id)
     {
-        return view('product', ['product' => Product::active()->findOrFail($id)]);
+        $product = Product::active()->findOrFail($id);
+
+        $soldFromInvoices = (int) InvoiceItem::where('stock_code', $product->stock_code)
+            ->where('quantity', '>', 0)
+            ->sum('quantity');
+        $soldFromOrders = (int) OrderItem::where('product_id', $product->id)->sum('quantity');
+        $soldCount = $soldFromInvoices + $soldFromOrders;
+
+        $categoryKeyword = match ($product->categoryKey()) {
+            'personal' => 'Kem',
+            'bag' => 'BAG',
+            'mug' => 'MUG',
+            'lamp' => 'LIGHT',
+            'box' => 'BOX',
+            'clock' => 'CLOCK',
+            'gift' => 'CARD',
+            default => '',
+        };
+
+        $relatedQuery = Product::active()->where('id', '!=', $product->id);
+        if ($categoryKeyword !== '') {
+            $relatedQuery->whereRaw('LOWER(name) LIKE LOWER(?)', ['%'.$categoryKeyword.'%']);
+        }
+        $relatedProducts = $relatedQuery->orderByDesc('id')->limit(8)->get();
+
+        if ($relatedProducts->count() < 4) {
+            $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
+            $fallback = Product::active()
+                ->whereNotIn('id', $excludeIds)
+                ->orderByDesc('id')
+                ->limit(8 - $relatedProducts->count())
+                ->get();
+            $relatedProducts = $relatedProducts->concat($fallback);
+        }
+
+        return view('product', [
+            'product' => $product,
+            'soldCount' => $soldCount,
+            'relatedProducts' => $relatedProducts,
+        ]);
     }
 
     public function add(Request $request, int $id, Recommender $recommender)
@@ -37,13 +78,35 @@ class ShopController extends Controller
     public function update(Request $request, int $id)
     {
         $action = $request->validate(['action' => 'required|string|in:plus,minus,remove'])['action'];
+        $response = $this->change($request, $id, $action);
 
-        return $this->change($request, $id, $action);
+        if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
+            $cart = Cart::price($request->user());
+            $updatedItem = collect($cart['items'])->firstWhere('id', $id);
+            $totalQty = array_sum(array_column($cart['items'], 'quantity'));
+
+            return response()->json([
+                'ok' => ! $request->session()->has('error'),
+                'error' => $request->session()->pull('error'),
+                'item_id' => $id,
+                'quantity' => $updatedItem['quantity'] ?? 0,
+                'subtotal_formatted' => $updatedItem ? Cart::display(Cart::decimal($updatedItem['subtotal'])) : '',
+                'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
+                'total_qty' => $totalQty,
+                'version' => $cart['version'],
+            ]);
+        }
+
+        return $response;
     }
 
     private function change(Request $request, int $id, string $action)
     {
-        return Cart::change($request->user(), function ($items) use ($id, $action) {
+        $addQty = $action === 'add'
+            ? max(1, min(99, (int) $request->input('quantity', 1)))
+            : 1;
+
+        return Cart::change($request->user(), function ($items) use ($id, $action, $addQty) {
             $item = $items->where('product_id', $id)->lockForUpdate()->first();
             if (!$item && $action !== 'add') {
                 return redirect()->route('cart')->with('error', 'Sản phẩm không còn trong giỏ. Vui lòng kiểm tra lại.');
@@ -60,13 +123,13 @@ class ShopController extends Controller
                 if (!Product::active()->whereKey($id)->lockForUpdate()->first()) {
                     return redirect()->route('cart')->with('error', 'Sản phẩm đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.');
                 }
-                if ($item?->quantity >= 999) {
+                if (($item?->quantity ?? 0) + $addQty > 999) {
                     return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
                 }
                 if ($item) {
-                    $item->increment('quantity');
+                    $item->increment('quantity', $addQty);
                 } else {
-                    $items->create(['product_id' => $id, 'quantity' => 1]);
+                    $items->create(['product_id' => $id, 'quantity' => $addQty]);
                 }
             }
 
