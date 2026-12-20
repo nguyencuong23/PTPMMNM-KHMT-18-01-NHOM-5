@@ -1,0 +1,21 @@
+{
+  "suggestion": "/products/4332193",
+  "category": [
+    143.96875,
+    132
+  ],
+  "mini": [
+    375,
+    297.65625,
+    284.078125
+  ],
+  "dropdown": [
+    800,
+    969.375
+  ],
+  "fail": "Chưa xác nhận được thay đổi. Vui lòng tải lại giỏ hàng trước khi thử lại.",
+  "recovered": [
+    "2",
+    true
+  ]
+}
