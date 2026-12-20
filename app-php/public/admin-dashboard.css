@@ -413,3 +413,11 @@
     .adm-recent-table tbody td:last-child { text-align: right; }
     .adm-recent-table .adm-col-price { font-size: .85rem; }
 }
+.adm-tasks { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; }
+.adm-tasks a { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; font-weight:600; color:var(--color-primary-deep); text-decoration:none; }
+.adm-tasks a::after { content:'→'; color:var(--color-primary); }
+.adm-tasks a:hover { text-decoration:underline; }
+@media(max-width:640px) {
+    .adm-tasks { gap:0; }
+    .adm-tasks a { width:100%; border-bottom:1px solid var(--color-divider); }
+}

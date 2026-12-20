@@ -36,6 +36,6 @@
             </form>
         </details>
     @endforeach
-    {{ $methods->links() }}
+    <x-pagination :paginator="$methods" label="Phân trang phương thức giao hàng" unit="phương thức" />
 </x-admin-shell>
 @endsection

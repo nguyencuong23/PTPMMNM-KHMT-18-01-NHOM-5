@@ -805,7 +805,8 @@ h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
 }
 .pagination-ellipsis { min-width: 26px; padding-inline: 2px; color: var(--color-muted); }
 @media (max-width: 640px) {
-    .pagination-num, .pagination-ellipsis { min-width: 36px; min-height: 36px; font-size: .875rem; }
+    .pagination-pages { justify-content:center; }
+    .pagination-num { font-size: .875rem; }
 }
 .cart-page { max-width: 960px; font-variant-numeric: tabular-nums; }
 .suggestions { margin-top: 32px; }
