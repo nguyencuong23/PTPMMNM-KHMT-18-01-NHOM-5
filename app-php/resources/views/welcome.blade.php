@@ -142,6 +142,13 @@
             @endif
         </section>
 
+        @if (!$isFiltering && $products->onFirstPage())
+            <a class="home-apartment" href="{{ route('explore.3d') }}">
+                <img src="{{ asset('living/preview.webp') }}" loading="lazy" width="232" height="148" alt="">
+                <span><strong>Mua sắm theo từng góc nhà</strong>Khám phá căn hộ 3D <span aria-hidden="true">↗</span></span>
+            </a>
+        @endif
+
         @unless ($isFiltering)
                 <div class="mp-hero-side">
                     <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Kem']) }}#san-pham">
