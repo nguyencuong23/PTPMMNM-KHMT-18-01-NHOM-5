@@ -25,7 +25,7 @@
 
 ## Giai đoạn 3 — Hoàn thiện bàn giao kỹ thuật
 
-- [ ] **12.** Viết script Shell để cài đặt, nạp dữ liệu mẫu, khởi chạy và kiểm thử.
+- [x] **12.** Viết script Shell để cài đặt, nạp dữ liệu mẫu, khởi chạy và kiểm thử (`scripts/install.sh`, `scripts/seed.sh`, `scripts/start.sh`, `scripts/test.sh`).
 - [ ] **13.** Viết hướng dẫn cài đặt và chạy trên Linux.
 - [ ] **14.** Hoàn thiện [README](../README.md) với môi trường đã thử, vai trò, chức năng, lệnh chạy, kiểm thử và cách dùng trang HTML độc lập.
 - [ ] **15.** Lập danh mục nguồn và giấy phép của thư viện, dữ liệu, mô hình và tài nguyên bên thứ ba.
