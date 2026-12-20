@@ -61,12 +61,38 @@ dpkg-query -W ca-certificates curl unzip python3-venv php8.2-{curl,mbstring,mysq
 
 ## 3. Chạy dự án local
 
-**Bước 1. Clone repository và vào thư mục mã nguồn PHP**
+**Clone repository**
 
 ```bash
 cd ~
 git clone https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5.git
-cd PTPMMNM-KHMT-18-01-NHOM-5/app-php
+cd PTPMMNM-KHMT-18-01-NHOM-5
+```
+
+Chọn **một trong hai cách** dưới đây.
+
+### Cách 1: Chạy nhanh bằng script Shell
+
+Từ thư mục `~/PTPMMNM-KHMT-18-01-NHOM-5` (mặc định dùng SQLite để chạy nhanh):
+
+```bash
+bash scripts/install.sh   # Cài thư viện PHP/Python, tạo .env và chạy migration
+bash scripts/seed.sh      # Nạp 2 sản phẩm và 10 hóa đơn demo
+bash scripts/start.sh     # Chạy FastAPI và Laravel (thêm --with-worker nếu huấn luyện lại)
+bash scripts/test.sh      # Chạy kiểm thử PHP, Python và JavaScript
+```
+
+- [Trang chủ](http://127.0.0.1:8000)
+- [Trang demo gợi ý](http://127.0.0.1:8000/demo)
+
+Dự án có sẵn [mô hình](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo.
+
+### Cách 2: Cài đặt và chạy thủ công (MySQL)
+
+**Bước 1. Vào thư mục mã nguồn PHP**
+
+```bash
+cd ~/PTPMMNM-KHMT-18-01-NHOM-5/app-php
 ```
 
 **Bước 2. Cài đặt thư viện PHP**
