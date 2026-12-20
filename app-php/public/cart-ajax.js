@@ -6,8 +6,6 @@
     const qtyLabels = document.querySelectorAll('[data-cart-total-qty]');
     const headerBadges = document.querySelectorAll('.mp-cart-badge');
     const versionInput = document.querySelector('input[name="version"]');
-    const removeDialog = document.getElementById('remove-item');
-    const confirmRemoval = removeDialog?.querySelector('[value="remove"]');
 
     forms.forEach((form) => {
         form.addEventListener('submit', async (event) => {
@@ -29,7 +27,7 @@
                 const body = new FormData(form);
                 body.set('action', action);
 
-                const res = await fetch(form.action, {
+                const res = await fetch(form.getAttribute('action'), {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     body,
@@ -57,6 +55,12 @@
                 headerBadges.forEach((badge) => {
                     badge.textContent = String(data.total_qty);
                 });
+                requestAnimationFrame(() => {
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                    for (const element of [qtyEl, subtotalEl, totalHeading, ...headerBadges]) {
+                        element?.animate?.([{opacity: .4, transform: 'translateY(-4px)'}, {opacity: 1, transform: 'none'}], 220);
+                    }
+                });
                 if (versionInput && data.version) {
                     versionInput.value = data.version;
                 }
@@ -69,19 +73,12 @@
                         minusBtn.removeAttribute('value');
                         minusBtn.setAttribute('data-confirm-remove', '');
                         minusBtn.setAttribute('aria-haspopup', 'dialog');
-                        minusBtn.onclick = () => {
-                            if (confirmRemoval && removeDialog) {
-                                confirmRemoval.setAttribute('form', form.id);
-                                removeDialog.showModal();
-                            }
-                        };
                     } else {
                         minusBtn.type = 'submit';
                         minusBtn.setAttribute('name', 'action');
                         minusBtn.setAttribute('value', 'minus');
                         minusBtn.removeAttribute('data-confirm-remove');
                         minusBtn.removeAttribute('aria-haspopup');
-                        minusBtn.onclick = null;
                     }
                 }
             } catch {

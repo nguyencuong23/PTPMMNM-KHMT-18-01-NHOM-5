@@ -1,21 +1,15 @@
 (() => {
-    // 1. Product Gallery Thumbnail Switcher
-    const mainImg = document.querySelector('[data-pdp-main-img]');
-    const thumbBtns = Array.from(document.querySelectorAll('[data-pdp-thumb]'));
-    if (mainImg && thumbBtns.length > 0) {
-        thumbBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const src = btn.getAttribute('data-pdp-thumb');
-                if (!src) return;
-                mainImg.src = src;
-                thumbBtns.forEach((other) => {
-                    const active = other === btn;
-                    other.classList.toggle('is-active', active);
-                    other.setAttribute('aria-pressed', active ? 'true' : 'false');
-                });
-            });
-        });
-    }
+    const zoom = document.querySelector('[data-zoom]');
+    const image = document.querySelector('[data-pdp-main-img]');
+    zoom.addEventListener('click', () => {
+        const enlarged = zoom.getAttribute('aria-pressed') !== 'true';
+        zoom.setAttribute('aria-pressed', String(enlarged));
+        image.classList.toggle('is-enlarged', enlarged);
+    });
+    image.addEventListener('click', () => zoom.click());
+    zoom.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && image.classList.contains('is-enlarged')) zoom.click();
+    });
 
     // 2. Interactive Product Variants Selector
     const variantBtns = Array.from(document.querySelectorAll('[data-variant-btn]'));
