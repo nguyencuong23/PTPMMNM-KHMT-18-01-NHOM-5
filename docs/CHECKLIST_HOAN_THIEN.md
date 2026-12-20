@@ -8,20 +8,20 @@
 
 ## Giai đoạn 1 — Đảm bảo demo chạy được
 
-- [ ] **01.** Đối chiếu và thống nhất nghiệp vụ tồn kho giữa `dev` và `cuongnm/dev`.
-- [ ] **02.** Sửa lệnh `php artisan demo:seed-invoices` để cả bàn chải và kem đánh răng đều mua được.
-- [ ] **03.** Loại sản phẩm hết hàng khỏi gợi ý.
-- [ ] **04.** Chạy lại toàn bộ kiểm thử PHP và Python, bao gồm ca tích hợp với FastAPI thật.
-- [ ] **05.** Kiểm tra lại ca 10 hóa đơn từ CSDL trống. Xác nhận 6/8 hóa đơn có bàn chải cũng có kem đánh răng. Khi thêm kem đánh răng vào giỏ, tổng tiền cập nhật và gợi ý đó biến mất.
-- [ ] **06.** Hoàn thiện trang HTML độc lập để nhóm khác chọn bàn chải và xem gợi ý kem đánh răng cùng số hóa đơn mua chung.
+- [x] **01.** Đối chiếu và thống nhất nghiệp vụ tồn kho giữa `dev` và `cuongnm/dev`.
+- [x] **02.** Sửa lệnh `php artisan demo:seed-invoices` để cả bàn chải và kem đánh răng đều mua được.
+- [x] **03.** Loại sản phẩm hết hàng khỏi gợi ý.
+- [x] **04.** Chạy lại toàn bộ kiểm thử PHP và Python, bao gồm ca tích hợp với FastAPI thật.
+- [x] **05.** Kiểm tra lại ca 10 hóa đơn từ CSDL trống. Xác nhận 6/8 hóa đơn có bàn chải cũng có kem đánh răng. Khi thêm kem đánh răng vào giỏ, tổng tiền cập nhật và gợi ý đó biến mất.
+- [x] **06.** Hoàn thiện [trang HTML độc lập](../app-php/public/demo.html) để nhóm khác chọn bàn chải và xem gợi ý kem đánh răng cùng số hóa đơn mua chung.
 
 ## Giai đoạn 2 — Đáp ứng yêu cầu dữ liệu và mô hình
 
-- [ ] **07.** Loại thông tin khách hàng, gồm cột `CustomerID`, khỏi dữ liệu trong bản phát hành.
-- [ ] **08.** Ghi rõ nguồn, phiên bản, cách tải và giấy phép của UCI Online Retail.
-- [ ] **09.** Cấu hình giới hạn tải tệp của PHP và Laravel để nhập được bộ dữ liệu đầy đủ.
-- [ ] **10.** Chạy lại đánh giá trên toàn bộ dữ liệu, chia tập theo thời gian và so sánh với ba sản phẩm bán chạy nhất.
-- [ ] **11.** Bổ sung ví dụ dự đoán đúng và phân tích một trường hợp dự đoán sai.
+- [x] **07.** Loại thông tin khách hàng, gồm cột `CustomerID`, khỏi dữ liệu trong bản phát hành.
+- [x] **08.** Ghi rõ [nguồn, phiên bản, cách tải và giấy phép của UCI Online Retail](../dataset/README.md).
+- [x] **09.** Cấu hình giới hạn tải tệp của PHP và Laravel để nhập được bộ dữ liệu đầy đủ.
+- [x] **10.** Chạy lại đánh giá trên toàn bộ dữ liệu, chia tập theo thời gian và so sánh với ba sản phẩm bán chạy nhất.
+- [x] **11.** Bổ sung ví dụ dự đoán đúng và phân tích một trường hợp dự đoán sai trong [mục 5 của README](../README.md#5-đánh-giá-gợi-ý).
 
 ## Giai đoạn 3 — Hoàn thiện bàn giao kỹ thuật
 
