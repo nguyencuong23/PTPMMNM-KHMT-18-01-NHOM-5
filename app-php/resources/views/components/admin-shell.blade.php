@@ -5,8 +5,9 @@
     $invoiceCount ??= \App\Models\Invoice::count();
     $pendingCancellations ??= \Illuminate\Support\Facades\DB::table('order_cancellations')->where('status', 'pending')->count();
 
-    $isProductsOpen = request()->routeIs('admin.products.*');
-    $isOrdersOpen = request()->routeIs('admin.invoices.*', 'admin.cancellations', 'orders.lookup');
+    $isProductsOpen = request()->routeIs('admin.products.*', 'admin.skus.*');
+    $isOrdersOpen = request()->routeIs('admin.cancellations', 'admin.sales.*', 'admin.shipping.*', 'orders.lookup');
+    $isInvoicesOpen = request()->routeIs('admin.invoices.*');
     $isAnalyticsOpen = request()->routeIs('admin.recommendations.*');
 
     $adminUser = auth()->user();
@@ -14,7 +15,7 @@
     $adminInitial = mb_strtoupper(mb_substr(trim($adminName), 0, 1)) ?: 'A';
     $nowVn = now('Asia/Ho_Chi_Minh');
     $weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-    $initialClock = $weekdays[$nowVn->dayOfWeek].', '.$nowVn->format('d/m/Y · H:i:s');
+    $today = $weekdays[$nowVn->dayOfWeek].', '.$nowVn->format('d/m/Y');
 @endphp
 
 <div class="adm-app" data-admin-shell>
@@ -24,12 +25,7 @@
     <aside id="admin-sidebar-nav" class="adm-sidebar" data-admin-drawer aria-label="Điều hướng khu vực quản trị">
         <div class="adm-sidebar-brand">
             <a class="adm-brand-link" href="{{ route('admin') }}">
-                <svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 16h28v19H6z" fill="var(--color-tint-strong)"/>
-                    <path d="M12 35V23h9v12m4-12h5v6h-5z" fill="var(--color-surface)"/>
-                    <path d="M3 15 8 5h24l5 10v2a4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0 4.25 4.25 0 0 1-8.5 0A4.25 4.25 0 0 1 3 17z" fill="var(--color-accent-soft)"/>
-                    <path d="M11.5 17 14 5h6v12a4.25 4.25 0 0 1-8.5 0Zm17 0L26 5h6l5 10v2a4.25 4.25 0 0 1-8.5 0Z" fill="var(--color-primary)"/>
-                </svg>
+                <x-brand-mark size="34" />
                 <span class="adm-brand-copy">
                     <strong>Tiệm Thiết Yếu</strong>
                     <small>Kênh quản trị</small>
@@ -43,7 +39,8 @@
             </button>
         </div>
 
-        <nav class="adm-sidebar-scroll sidebar-nav">
+        <nav class="adm-sidebar-scroll">
+            <p class="adm-nav-caption">Quản lý</p>
             <a class="sidebar-link" href="{{ route('admin') }}" @if (request()->routeIs('admin')) aria-current="page" @endif>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="7" height="9" x="3" y="3" rx="1"/>
@@ -54,7 +51,7 @@
                 <span>Tổng quan</span>
             </a>
 
-            <details class="adm-menu-group" @if ($isProductsOpen || request()->routeIs('admin')) open @endif>
+            <details class="adm-menu-group" @if ($isProductsOpen) open @endif>
                 <summary class="adm-menu-summary @if ($isProductsOpen) is-group-active @endif">
                     <span class="adm-menu-label">
                         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -90,27 +87,22 @@
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" data-editor href="{{ route('admin.products.create') }}" @if (request()->routeIs('admin.products.create')) aria-current="page" @endif>
-                            + Thêm sản phẩm
-                        </a>
+                        <a class="adm-sublink" href="{{ route('admin.skus.index') }}" @if (request()->routeIs('admin.skus.*')) aria-current="page" @endif>SKU và tồn kho</a>
                     </li>
                 </ul>
             </details>
 
-            <details class="adm-menu-group" @if ($isOrdersOpen || request()->routeIs('admin')) open @endif>
+            <details class="adm-menu-group" @if ($isOrdersOpen) open @endif>
                 <summary class="adm-menu-summary @if ($isOrdersOpen) is-group-active @endif">
                     <span class="adm-menu-label">
                         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
-                            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+                            <path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>
                         </svg>
-                        <span>Đơn &amp; Hóa đơn</span>
+                        <span>Đơn hàng</span>
                     </span>
                     <span class="adm-menu-right">
                         @if ($pendingCancellations > 0)
                             <span class="sidebar-count sidebar-count-warn">{{ $pendingCancellations }}</span>
-                        @elseif ($invoiceCount !== null)
-                            <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
                         @endif
                         <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m6 9 6 6 6-6"/>
@@ -119,14 +111,7 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
-                            Danh sách hóa đơn
-                        </a>
-                    </li>
-                    <li>
-                        <a class="adm-sublink" href="{{ route('admin.invoices.import') }}" @if (request()->routeIs('admin.invoices.import')) aria-current="page" @endif>
-                            Nhập hóa đơn CSV
-                        </a>
+                        <a class="adm-sublink" href="{{ route('admin.sales.index') }}" @if (request()->routeIs('admin.sales.*')) aria-current="page" @endif>Danh sách đơn hàng</a>
                     </li>
                     <li>
                         <a class="adm-sublink" href="{{ route('admin.cancellations') }}" @if (request()->routeIs('admin.cancellations')) aria-current="page" @endif>
@@ -137,13 +122,38 @@
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" href="{{ route('orders.lookup') }}" @if (request()->routeIs('orders.lookup')) aria-current="page" @endif>
-                            Tra cứu đơn khách
+                        <a class="adm-sublink" href="{{ route('admin.shipping.index') }}" @if (request()->routeIs('admin.shipping.*')) aria-current="page" @endif>Phương thức giao hàng</a>
+                    </li>
+                </ul>
+            </details>
+
+            <details class="adm-menu-group" @if ($isInvoicesOpen || request()->routeIs('admin')) open @endif>
+                <summary class="adm-menu-summary @if ($isInvoicesOpen) is-group-active @endif">
+                    <span class="adm-menu-label">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+                            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+                        </svg>
+                        <span>Hóa đơn</span>
+                    </span>
+                    <span class="adm-menu-right">
+                        <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
+                        <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </span>
+                </summary>
+                <ul class="adm-submenu">
+                    <li>
+                        <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
+                            Danh sách hóa đơn
+                            <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
                         </a>
                     </li>
                 </ul>
             </details>
 
+            <p class="adm-nav-caption">Công cụ</p>
             <details class="adm-menu-group" @if ($isAnalyticsOpen) open @endif>
                 <summary class="adm-menu-summary @if ($isAnalyticsOpen) is-group-active @endif">
                     <span class="adm-menu-label">
@@ -151,7 +161,7 @@
                             <path d="M3 3v18h18"/>
                             <path d="m19 9-5 5-4-4-3 3"/>
                         </svg>
-                        <span>Phân tích &amp; AI</span>
+                        <span>Phân tích</span>
                     </span>
                     <span class="adm-menu-right">
                         <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -180,7 +190,7 @@
         </div>
     </aside>
 
-    {{-- Right Workspace: Topbar (Clock + Profile) + Main Content --}}
+    {{-- Right Workspace: Topbar + Main Content --}}
     <div class="adm-workspace">
         <header class="adm-topbar">
             <div class="adm-topbar-left">
@@ -197,16 +207,24 @@
                     </svg>
                 </button>
 
-                <div class="adm-clock-wrap" aria-label="Ngày và giờ hiện tại">
-                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="9"/>
-                        <path d="M12 7v5l3 2"/>
-                    </svg>
-                    <time class="adm-clock" data-admin-clock>{{ $initialClock }}</time>
-                </div>
+                @if (request()->routeIs('admin'))
+                    <div class="adm-lookup-panel">
+                        <x-order-lookup :compact="true" :action="route('orders.lookup')" />
+                    </div>
+                @else
+                    <time class="adm-date" datetime="{{ $nowVn->toDateString() }}">{{ $today }}</time>
+                @endif
             </div>
 
             <div class="adm-topbar-right">
+                <a class="adm-requests" href="{{ route('admin.cancellations') }}" aria-label="Yêu cầu hủy đơn đang chờ ({{ $pendingCancellations }})" title="Yêu cầu hủy đơn">
+                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                        <path d="M5 10a7 7 0 1 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20a2.3 2.3 0 0 0 4 0"/>
+                    </svg>
+                    @if ($pendingCancellations > 0)
+                        <span>{{ $pendingCancellations }}</span>
+                    @endif
+                </a>
                 <div class="adm-profile">
                     <span class="adm-avatar" aria-hidden="true">{{ $adminInitial }}</span>
                     <div class="adm-profile-info">
@@ -216,7 +234,7 @@
                 </div>
                 <form method="POST" action="{{ route('logout') }}" class="adm-logout-form">
                     @csrf
-                    <button class="adm-logout-btn" type="submit" title="Đăng xuất">
+                    <button class="adm-logout-btn" type="submit" aria-label="Đăng xuất" title="Đăng xuất">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>
                         </svg>

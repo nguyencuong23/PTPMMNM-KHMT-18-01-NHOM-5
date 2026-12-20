@@ -36,56 +36,56 @@
     @if (!$items)
         <div class="empty-basket">
             <div class="empty-basket-icon" aria-hidden="true">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
-                </svg>
+                <x-brand-mark size="56" />
             </div>
             <h2>Giỏ hàng đang trống.</h2>
-            <p class="muted">Hãy chọn thêm các sản phẩm thiết yếu đang bán để bắt đầu đặt đơn.</p>
-            <a class="button" href="{{ route('home') }}#san-pham">Mua sắm ngay</a>
+            <p class="muted">Chọn sản phẩm để thêm vào giỏ hàng.</p>
+            <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua sắm</a>
         </div>
     @else
-        {{-- Shopee-style Full-Width Cart Table --}}
-        <div class="cart-shopee-stack">
-            <div class="cart-head-card" aria-hidden="true">
-                <span>Sản phẩm</span>
-                <span class="cart-col-right">Đơn giá</span>
-                <span class="cart-col-center">Số lượng</span>
-                <span class="cart-col-right">Số tiền</span>
-                <span class="cart-col-center">Thao tác</span>
-            </div>
-
+        <div class="cart-layout">
             <div class="cart-shop-card">
-                <div class="cart-shop-bar">
-                    <div class="cart-shop-brand">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"/>
-                            <path d="m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"/>
-                        </svg>
-                        <strong>Tiệm Thiết Yếu</strong>
-                    </div>
-                    <span class="cart-shop-perk">Miễn phí vận chuyển nội thành</span>
-                </div>
-
+                <p class="cart-warn" role="alert" data-cart-error hidden></p>
                 <ul class="cart-lines">
                     @foreach ($items as $item)
                         @php($product = $item['product'])
-                        <li class="cart-line @if(!$product) is-unavailable @endif">
+                        @php($sku = $item['sku'])
+                        <li class="cart-line @if(!$item['valid']) is-unavailable @endif">
                             <div class="cart-info">
                                 <div class="cart-thumb">
                                     @if ($product)
-                                        <x-catalog-photo :product="$product" />
+                                        <x-catalog-photo :product="$product" :sku="$sku" />
                                     @else
                                         <span class="cart-thumb-fallback" aria-hidden="true">×</span>
                                     @endif
                                 </div>
                                 <div class="cart-info-text">
-                                    @if ($product)
-                                        <a class="cart-item-name" href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a>
+                                    @if ($product?->is_active && $sku)
+                                        <a class="cart-item-name" href="{{ route('products.show', [$product, 'sku' => $sku->id]) }}">{{ $product->displayName() }}</a>
                                         <div class="cart-item-meta">
-                                            <span class="cart-item-sku">Mã {{ $product->stock_code }}</span>
-                                            <span class="cart-item-mobile-unit">{{ App\Cart::display($product->unit_price) }} / món</span>
+                                            <span class="cart-item-sku">{{ $sku->code }} {{ $sku->label ? '· '.$sku->label : '' }}</span>
+                                            <span class="cart-item-mobile-unit">{{ App\Cart::display($sku->unit_price) }} / {{ $sku->unit ?: "món" }}</span>
                                         </div>
+                                        <span class="cart-stock">{{ $sku->stockSummary()['label'] }}</span>
+                                        @if ($sku->sellable() && $sku->stock < $item['quantity'])
+                                            <span class="cart-warn">Hãy giảm số lượng còn tối đa {{ $sku->stock }}.</span>
+                                        @endif
+                                        @if ($item['changed'])
+                                            <button class="button button-outline" form="quantity-{{ $item['lineId'] }}" name="action" value="accept">Chấp nhận giá mới {{ App\Cart::display($sku->unit_price) }}</button>
+                                        @endif
+                                        @if ($product->skus->count() > 1)
+                                            <form class="cart-switch" method="post" action="{{ route('cart.update', $product) }}">
+                                                @csrf @method('PATCH')
+                                                <input type="hidden" name="version" value="{{ $version }}">
+                                <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
+                                                <select class="choice" name="target_sku_id" aria-label="Quy cách {{ $product->displayName() }}">
+                                                    @foreach ($product->skus as $option)
+                                                        <option value="{{ $option->id }}" @selected($option->is($sku)) @disabled(!$option->sellable())>{{ $option->label ?: $option->code }} @unless($option->is($sku)) · {{ $option->formattedUnitPrice() }} · {{ $option->stockSummary()['label'] }} @endunless</option>
+                                                    @endforeach
+                                                </select>
+                                                <button class="button button-outline" name="action" value="switch">Đổi</button>
+                                            </form>
+                                        @endif
                                     @else
                                         <strong class="cart-item-name">Sản phẩm đã ngừng bán</strong>
                                         <span class="cart-item-badge-off">Không khả dụng</span>
@@ -93,25 +93,20 @@
                                 </div>
                             </div>
 
-                            <div class="cart-unit-price">
-                                @if ($product)
-                                    <span>{{ App\Cart::display($product->unit_price) }}</span>
-                                @else
-                                    <span class="muted">—</span>
-                                @endif
-                            </div>
-
-                            <form class="cart-stepper-form" id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
+                            <form class="cart-stepper-form" aria-label="{{ $product?->displayName() }} {{ $sku?->label ?: $sku?->code }}" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                                 @csrf @method('PATCH')
+                                <input type="hidden" name="version" value="{{ $version }}">
+                                <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
+                                <input type="hidden" name="line_id" value="{{ $item['lineId'] }}">
                                 <div class="cart-stepper-group">
                                     @if ($item['quantity'] === 1)
                                         <button type="button" class="cart-qty-btn" data-confirm-remove aria-haspopup="dialog" aria-label="Giảm số lượng">−</button>
                                     @else
                                         <button type="submit" class="cart-qty-btn" name="action" value="minus" aria-label="Giảm số lượng">−</button>
                                     @endif
-                                    <span class="cart-qty-value" aria-label="Số lượng hiện tại">{{ $item['quantity'] }}</span>
-                                    @if ($product)
-                                        <button type="submit" class="cart-qty-btn" name="action" value="plus" aria-label="Tăng số lượng">+</button>
+                                    <span class="cart-qty-value" aria-live="polite" aria-label="Số lượng hiện tại">{{ $item['quantity'] }}</span>
+                                    @if ($item['valid'] && !$item['changed'])
+                                        <button @disabled($item['quantity'] >= min(999, $sku->stock)) type="submit" class="cart-qty-btn" name="action" value="plus" aria-label="Tăng số lượng">+</button>
                                     @else
                                         <button type="button" class="cart-qty-btn" disabled aria-label="Không thể tăng">+</button>
                                     @endif
@@ -130,10 +125,10 @@
                                 <button
                                     type="button"
                                     class="cart-remove-btn"
-                                    form="quantity-{{ $item['id'] }}"
+                                    form="quantity-{{ $item['lineId'] }}"
                                     data-confirm-remove
                                     aria-haspopup="dialog"
-                                    aria-label="Xóa {{ $product?->name ?? 'sản phẩm' }}"
+                                    aria-label="Xóa {{ $product?->displayName() ?? 'sản phẩm' }} {{ $sku?->label }} {{ $sku?->code }}"
                                 >
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -146,29 +141,27 @@
                 </ul>
             </div>
 
-            {{-- Shopee-style Sticky Bottom Checkout Bar --}}
-            <aside class="cart-checkout-bar" aria-label="Tóm tắt và xác nhận đơn hàng">
-                <div class="cart-checkout-left">
-                    <span class="cart-free-badge">Miễn phí vận chuyển</span>
-                    <span class="cart-checkout-note">Kiểm tra hàng khi nhận · Đổi trả trong 7 ngày</span>
+            <aside class="cart-receipt" aria-label="Tóm tắt và xác nhận đơn hàng">
+                <div class="receipt-head">
+                    <h2>Đơn hàng của bạn</h2>
+                    <svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                        <path fill="var(--color-accent-hover)" d="m12 14 20-9 21 9v23l-21 10-20-10Z"/>
+                        <path d="m12 14 20 10 21-10M32 24v23M22 10l20 10v9l5-2v-9L27 7M17 31l8 4M4 21h4M1 28h6"/>
+                    </svg>
                 </div>
-
+                <div class="receipt-line">Số lượng <strong data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</strong></div>
+                <div class="receipt-line">Phí giao <strong>Tính theo địa chỉ</strong></div>
                 <div class="cart-checkout-right">
                     @if (!$available)
-                        <p class="cart-warn">Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>
+                        <p class="cart-warn">Kiểm tra giá mới, quy cách và số lượng các món trong giỏ.</p>
                     @endif
 
-                    <div class="cart-checkout-total">
-                        <span class="cart-checkout-label" data-cart-total-qty="parens">({{ $totalQty }} sản phẩm)</span>
-                        <h2 data-cart-total-heading>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+                    <div class="cart-checkout-total" aria-live="polite" aria-atomic="true">
+                        <h2 data-cart-total-heading>Tạm tính {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
                     </div>
 
                     @if ($available)
-                        <form method="post" action="{{ route('checkout') }}">
-                            @csrf
-                            <input type="hidden" name="version" value="{{ $version }}">
-                            <button class="button cart-checkout-btn">Xác nhận đơn</button>
-                        </form>
+                        <a class="button cart-checkout-btn" href="{{ route('checkout.create') }}">Tiếp tục đặt hàng <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
                     @endif
                 </div>
             </aside>
@@ -177,8 +170,7 @@
 
     <section class="suggestions" aria-labelledby="suggestions-title">
         <div class="suggestions-head">
-            <h2 id="suggestions-title">Có thể bạn cũng thích · Thường mua cùng</h2>
-            <span class="muted">Gợi ý từ các hóa đơn mua kèm thực tế</span>
+            <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
         </div>
         @if ($suggestions === null)
             <div class="suggestion-fallback">
@@ -195,11 +187,17 @@
                         <x-catalog-photo :product="$suggestion" />
                         <div class="suggestion-body">
                             <strong>{{ $suggestion->name }}</strong>
-                            <p class="suggestion-price">{{ App\Cart::display($suggestion->unit_price) }}</p>
+                            <p class="suggestion-price">{{ $suggestion->catalogPrice() }}</p>
                             @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
                                 <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
                             @endif
-                            <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
+                            @if ($suggestion->skus->count() === 1 && $suggestion->skus->first()->sellable())
+                                <input type="hidden" name="sku_id" value="{{ $suggestion->skus->first()->id }}">
+                                <input type="hidden" name="quoted_price" value="{{ $suggestion->skus->first()->unit_price }}">
+                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
+                            @else
+                                <a class="button button-outline" href="{{ route('products.show', $suggestion) }}">Xem quy cách</a>
+                            @endif
                         </div>
                     </form>
                 @endforeach
@@ -208,22 +206,29 @@
     </section>
 </section>
 
-<dialog id="remove-item" aria-labelledby="remove-question">
-    <strong id="remove-question">Bạn có chắc chắn muốn bỏ sản phẩm này?</strong>
+<dialog id="remove-item" aria-labelledby="remove-question" aria-describedby="remove-name">
+    <h2 id="remove-question">Bỏ sản phẩm khỏi giỏ?</h2>
+    <p id="remove-name" data-remove-name></p>
     <div class="confirm-bar">
-        <button type="button" class="button button-outline" autofocus>Không</button>
-        <button type="submit" class="button" name="action" value="remove">Đồng ý</button>
+        <button type="button" class="button button-outline" autofocus>Giữ lại</button>
+        <button type="submit" class="button" name="action" value="remove">Bỏ khỏi giỏ</button>
     </div>
 </dialog>
 
 <script>
     const removeDialog = document.getElementById('remove-item');
     const confirmRemoval = removeDialog.querySelector('[value="remove"]');
-    document.querySelectorAll('[data-confirm-remove]').forEach(button => {
-        button.addEventListener('click', () => {
-            confirmRemoval.setAttribute('form', button.form.id);
-            removeDialog.showModal();
-        });
+    document.querySelector('.cart-page').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-confirm-remove]');
+        if (!button) return;
+        const row = button.closest('.cart-line');
+        removeDialog.querySelector('[data-remove-name]').textContent = [
+            row.querySelector('.cart-item-name').textContent,
+            row.querySelector('.cart-item-sku')?.textContent,
+            'Số lượng ' + row.querySelector('.cart-qty-value').textContent
+        ].filter(Boolean).join(' · ');
+        confirmRemoval.setAttribute('form', button.form.id);
+        removeDialog.showModal();
     });
     removeDialog.querySelector('[autofocus]').addEventListener('click', () => removeDialog.close());
 </script>

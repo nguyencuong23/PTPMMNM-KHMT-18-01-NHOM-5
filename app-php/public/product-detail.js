@@ -1,68 +1,126 @@
 (() => {
-    // 1. Product Gallery Thumbnail Switcher
-    const mainImg = document.querySelector('[data-pdp-main-img]');
-    const thumbBtns = Array.from(document.querySelectorAll('[data-pdp-thumb]'));
-    if (mainImg && thumbBtns.length > 0) {
-        thumbBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const src = btn.getAttribute('data-pdp-thumb');
-                if (!src) return;
-                mainImg.src = src;
-                thumbBtns.forEach((other) => {
-                    const active = other === btn;
-                    other.classList.toggle('is-active', active);
-                    other.setAttribute('aria-pressed', active ? 'true' : 'false');
-                });
-            });
+    const zoom = document.querySelector('[data-zoom]');
+    const image = document.querySelector('[data-pdp-main-img]');
+    zoom.addEventListener('click', () => {
+        if (zoom.hidden) return;
+        const enlarged = zoom.getAttribute('aria-pressed') !== 'true';
+        zoom.setAttribute('aria-pressed', String(enlarged));
+        image.classList.toggle('is-enlarged', enlarged);
+    });
+    image.addEventListener('click', event => {
+        if (zoom.hidden) return;
+        const bounds = image.getBoundingClientRect();
+        if (!image.classList.contains('is-enlarged')) {
+            image.style.transformOrigin = ((event.clientX-bounds.left)/bounds.width*100)+'% '+((event.clientY-bounds.top)/bounds.height*100)+'%';
+        }
+        zoom.click();
+    });
+    let request = 0;
+    async function changePhoto(data) {
+        const revision = ++request;
+        const note = document.querySelector('[data-photo-note]');
+        const describe = () => {
+            zoom.hidden = data.ownPhoto !== '1';
+            note.hidden = zoom.hidden;
+            note.textContent = zoom.hidden ? '' : 'Ảnh của SKU ' + data.code;
+        };
+        if (image.src === data.photo) return describe();
+        zoom.hidden = true;
+        note.hidden = false;
+        note.textContent = 'Đang tải ảnh quy cách…';
+        const next = new Image();
+        next.src = data.photo;
+        try { await next.decode(); }
+        catch {
+            if (revision !== request) return;
+            image.src = image.parentElement.dataset.original;
+            note.hidden = true;
+            note.textContent = '';
+            return;
+        }
+        if (revision !== request) return;
+        const previous = image.cloneNode(false);
+        previous.removeAttribute('data-pdp-main-img');
+        previous.alt = '';
+        previous.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+        image.src = next.src;
+        describe();
+        const fade = window.shopMotion?.play(previous,[{opacity:1},{opacity:0}]);
+        if (fade) {
+            image.after(previous);
+            fade.oncancel = fade.onfinish = () => previous.remove();
+        }
+    }
+    zoom.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && image.classList.contains('is-enlarged')) zoom.click();
+    });
+
+    const variants = document.querySelectorAll('[data-variant-btn]');
+    const form = document.getElementById('pdp-add-form');
+    const qty = form?.elements.quantity;
+    const minus = form?.querySelector('[data-pdp-qty-minus]');
+    const plus = form?.querySelector('[data-pdp-qty-plus]');
+    const error = document.getElementById('quantity-error');
+
+    function validate(changed = true) {
+        if (!qty) return;
+        const max = Number(qty.max);
+        const value = qty.valueAsNumber;
+        const valid = !qty.disabled && Number.isInteger(value) && value >= 1 && value <= max;
+        minus.disabled = qty.disabled || value <= 1;
+        plus.disabled = qty.disabled || value >= max;
+        document.querySelectorAll('[data-add-sku]').forEach(button => {
+            button.disabled = !valid || !navigator.onLine;
         });
+        if (changed || !error.textContent) {
+            error.textContent = !navigator.onLine ? 'Mất kết nối. Vui lòng kiểm tra mạng.'
+                : valid || qty.disabled ? '' : `Nhập số nguyên từ 1 đến ${max}.`;
+        }
+        qty.setAttribute('aria-invalid', String(!qty.disabled && !valid));
     }
 
-    // 2. Interactive Product Variants Selector
-    const variantBtns = Array.from(document.querySelectorAll('[data-variant-btn]'));
-    const variantInput = document.querySelector('[data-variant-input]');
-    const variantLabel = document.querySelector('[data-variant-selected]');
-    const skuEl = document.querySelector('[data-pdp-sku-code]');
-    const baseSku = skuEl?.getAttribute('data-base-sku') || '';
-
-    if (variantBtns.length > 0) {
-        variantBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const code = btn.getAttribute('data-variant-code') || '';
-                const label = btn.getAttribute('data-variant-label') || '';
-
-                variantBtns.forEach((other) => {
-                    const active = other === btn;
-                    other.classList.toggle('is-active', active);
-                    other.setAttribute('aria-pressed', active ? 'true' : 'false');
-                });
-
-                if (variantInput) variantInput.value = code;
-                if (variantLabel) variantLabel.textContent = label;
-                if (skuEl && baseSku) {
-                    skuEl.textContent = code && code !== 'STD' ? `${baseSku}-${code}` : baseSku;
-                }
-            });
+    function selectVariant(variant) {
+        const data = variant.dataset;
+        variants.forEach(other => {
+            other.classList.toggle('is-active', other === variant);
+            other.setAttribute('aria-current', String(other === variant));
         });
+        document.querySelector('[data-pdp-sku-code]').textContent = data.code;
+        document.querySelector('[data-variant-selected]').textContent = data.label;
+        document.querySelector('[data-sku-unit]').textContent = data.unit || '—';
+        document.querySelector('[data-attributes-text]').textContent = data.attributes;
+        if (image.classList.contains('is-enlarged')) zoom.click();
+        image.parentElement.querySelector('img:not([data-pdp-main-img])')?.remove();
+        changePhoto(data);
+        window.shopMotion?.play(document.querySelector('.mp-price-box'),[{opacity:.55,translate:'0 3px'},{opacity:1,translate:'none'}]);
+        document.querySelectorAll('[data-price]').forEach(el => el.textContent = data.priceText);
+        document.querySelectorAll('[data-stock]').forEach(el => {
+            el.textContent = data.status;
+            el.className = el.className.replace(/is-\w+/, 'is-' + data.level);
+        });
+        if (!form) return;
+        form.elements.sku_id.value = data.id;
+        form.elements.quoted_price.value = data.quote;
+        qty.max = data.available || '1';
+        qty.value = '1';
+        qty.disabled = Number(data.available) === 0;
+        validate();
     }
 
-    // 3. Quantity Stepper
-    const qtyInput = document.querySelector('[data-pdp-qty-input]');
-    const minusBtn = document.querySelector('[data-pdp-qty-minus]');
-    const plusBtn = document.querySelector('[data-pdp-qty-plus]');
-    if (qtyInput && minusBtn && plusBtn) {
-        const maxQty = Number(qtyInput.getAttribute('max')) || 99;
-        const clamp = (val) => Math.max(1, Math.min(maxQty, val));
-
-        minusBtn.addEventListener('click', () => {
-            qtyInput.value = String(clamp((parseInt(qtyInput.value, 10) || 1) - 1));
-        });
-
-        plusBtn.addEventListener('click', () => {
-            qtyInput.value = String(clamp((parseInt(qtyInput.value, 10) || 1) + 1));
-        });
-
-        qtyInput.addEventListener('change', () => {
-            qtyInput.value = String(clamp(parseInt(qtyInput.value, 10) || 1));
+    variants.forEach(variant => variant.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        selectVariant(variant);
+        history.replaceState(null, '', variant.href);
+    }));
+    for (const [button,delta] of [[minus,-1],[plus,1]]) {
+        button?.addEventListener('click', () => {
+            qty.value = Math.max(1, Math.min(Number(qty.max), (parseInt(qty.value,10) || 0) + delta));
+            validate();
         });
     }
+    qty?.addEventListener('input', () => validate());
+    window.addEventListener('online', () => validate());
+    window.addEventListener('offline', () => validate());
+    validate(false);
 })();

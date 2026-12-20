@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Cart;
+use App\Http\Requests\CartAddItemRequest;
+use App\Http\Requests\CartUpdateItemRequest;
 use App\Models\InvoiceItem;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -13,12 +15,13 @@ class ShopController extends Controller
 {
     public function show(int $id)
     {
-        $product = Product::active()->findOrFail($id);
+        $product = Product::active()->with('skus')->findOrFail($id);
 
         $soldFromInvoices = (int) InvoiceItem::where('stock_code', $product->stock_code)
             ->where('quantity', '>', 0)
             ->sum('quantity');
-        $soldFromOrders = (int) OrderItem::where('product_id', $product->id)->sum('quantity');
+        $soldFromOrders = (int) OrderItem::where('product_id', $product->id)
+            ->whereHas('order', fn ($q) => $q->where('status', 'completed')->where('payment_status', 'paid'))->sum('quantity');
         $soldCount = $soldFromInvoices + $soldFromOrders;
 
         $categoryKeyword = match ($product->categoryKey()) {
@@ -32,7 +35,7 @@ class ShopController extends Controller
             default => '',
         };
 
-        $relatedQuery = Product::active()->where('id', '!=', $product->id);
+        $relatedQuery = Product::active()->with('skus')->where('id', '!=', $product->id);
         if ($categoryKeyword !== '') {
             $relatedQuery->whereRaw('LOWER(name) LIKE LOWER(?)', ['%'.$categoryKeyword.'%']);
         }
@@ -40,7 +43,7 @@ class ShopController extends Controller
 
         if ($relatedProducts->count() < 4) {
             $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
-            $fallback = Product::active()
+            $fallback = Product::active()->with('skus')
                 ->whereNotIn('id', $excludeIds)
                 ->orderByDesc('id')
                 ->limit(8 - $relatedProducts->count())
@@ -55,12 +58,24 @@ class ShopController extends Controller
         ]);
     }
 
-    public function add(Request $request, int $id, Recommender $recommender)
+    public function add(CartAddItemRequest $request, int $id, Recommender $recommender)
     {
         $response = $this->change($request, $id, 'add');
+        if ($request->expectsJson()) {
+            if (!$response->isSuccessful()) {
+                return $response;
+            }
+            $miniCartItems = $request->user()->cartItems()->with(['product', 'sku.product'])->latest('id')->get();
+            $cartCount = (int) $miniCartItems->sum('quantity');
+            $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
+            return response()->json([
+                'ok' => true, 'quantity' => $cartCount,
+                'miniCart' => view('components.mini-cart-contents', compact('miniCartItems', 'cartCount', 'miniCartTotal'))->render(),
+            ]);
+        }
         if ($response->getTargetUrl() === route('products.show', $id) && $request->session()->has('status')) {
             $codes = $request->user()->cartItems()->join('products', 'products.id', '=', 'cart_items.product_id')
-                ->where('products.is_active', true)->pluck('products.stock_code')->all();
+                ->where('products.is_active', true)->distinct()->pluck('products.stock_code')->all();
             $recommender->prefetch($codes);
         }
 
@@ -70,72 +85,101 @@ class ShopController extends Controller
     public function cart(Request $request, Recommender $recommender)
     {
         $cart = Cart::price($request->user());
-        $codes = collect($cart['items'])->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->values();
+        $codes = collect($cart['items'])->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values();
 
         return view('cart', $cart + ['suggestions' => $recommender->suggest($codes->all())]);
     }
 
-    public function update(Request $request, int $id)
+    public function update(CartUpdateItemRequest $request, int $id)
     {
-        $action = $request->validate(['action' => 'required|string|in:plus,minus,remove'])['action'];
-        $response = $this->change($request, $id, $action);
-
-        if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
-            $cart = Cart::price($request->user());
-            $updatedItem = collect($cart['items'])->firstWhere('id', $id);
-            $totalQty = array_sum(array_column($cart['items'], 'quantity'));
-
-            return response()->json([
-                'ok' => ! $request->session()->has('error'),
-                'error' => $request->session()->pull('error'),
-                'item_id' => $id,
-                'quantity' => $updatedItem['quantity'] ?? 0,
-                'subtotal_formatted' => $updatedItem ? Cart::display(Cart::decimal($updatedItem['subtotal'])) : '',
-                'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
-                'total_qty' => $totalQty,
-                'version' => $cart['version'],
-            ]);
-        }
-
-        return $response;
+        return $this->change($request, $id, $request->validated('action'));
     }
 
     private function change(Request $request, int $id, string $action)
     {
-        $addQty = $action === 'add'
-            ? max(1, min(99, (int) $request->input('quantity', 1)))
-            : 1;
+        $user = $request->user();
 
-        return Cart::change($request->user(), function ($items) use ($id, $action, $addQty) {
-            $item = $items->where('product_id', $id)->lockForUpdate()->first();
-            if (!$item && $action !== 'add') {
-                return redirect()->route('cart')->with('error', 'Sản phẩm không còn trong giỏ. Vui lòng kiểm tra lại.');
+        return Cart::change($user, function ($items) use ($user, $request, $id, $action) {
+            $fail = fn ($message, bool $goBack = false) => $action === 'add' && $request->expectsJson()
+                ? response()->json(['message' => $message], 422)
+                : ($goBack ? back() : redirect()->route('cart'))->with('error', $message);
+            if ($request->has('version') && Cart::price($user, true)['version'] !== $request->input('version')) {
+                return $fail('Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng kiểm tra lại.');
             }
+            $product = Product::lockForUpdate()->find($id);
+            if (! $product) {
+                return $fail('Không tìm thấy sản phẩm.');
+            }
+            $skus = $product->skus()->orderBy('id')->lockForUpdate()->get();
+            $sku = $request->has('sku_id') ? $skus->find($request->integer('sku_id'))
+                : ($skus->count() === 1 ? $skus->first() : null);
+            if (! $sku && $action === 'remove' && $request->filled('line_id')) {
+                $items->whereKey($request->integer('line_id'))->where('product_id', $id)->whereNull('sku_id')->delete();
 
+                return redirect()->route('cart');
+            }
+            if (! $sku) {
+                return $fail('Vui lòng chọn đúng quy cách sản phẩm.', true);
+            }
+            $item = (clone $items)->where('sku_id', $sku->id)->lockForUpdate()->first();
+            if (! $item && $action !== 'add') {
+                return $fail('Sản phẩm không còn trong giỏ. Vui lòng kiểm tra lại.');
+            }
             if ($action === 'remove') {
                 $item->delete();
             } elseif ($action === 'minus') {
                 if ($item->quantity <= 1) {
-                    return redirect()->route('cart')->with('error', 'Vui lòng xác nhận trước khi bỏ sản phẩm.');
+                    return $fail('Vui lòng xác nhận trước khi bỏ sản phẩm.');
                 }
                 $item->decrement('quantity');
             } else {
-                if (!Product::active()->whereKey($id)->lockForUpdate()->first()) {
-                    return redirect()->route('cart')->with('error', 'Sản phẩm đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.');
+                $target = $action === 'switch' ? $skus->find($request->integer('target_sku_id')) : $sku;
+                if (! $product->is_active || ! $target?->sellable()) {
+                    return $fail('Quy cách này chưa thể mua. Vui lòng chọn lại.');
                 }
-                if (($item?->quantity ?? 0) + $addQty > 999) {
-                    return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
+                if ($request->has('quoted_price') && (float) $request->input('quoted_price') !== (float) $target->unit_price) {
+                    return $fail('Giá đã thay đổi. Vui lòng kiểm tra lại.', true);
                 }
-                if ($item) {
-                    $item->increment('quantity', $addQty);
+                $dest = $target->is($sku) ? $item : (clone $items)->where('sku_id', $target->id)->lockForUpdate()->first();
+                $quantity = ($dest?->quantity ?? 0) + match ($action) {
+                    'switch' => $target->is($sku) ? 0 : $item->quantity,
+                    'accept' => 0,
+                    'add' => $request->integer('quantity', 1),
+                    default => 1,
+                };
+                if ($quantity > min(999, $target->stock)) {
+                    return $fail('Chỉ có thể mua tối đa '.min(999, $target->stock).' sản phẩm này.', true);
+                }
+                if ($dest && $dest->quoted_price !== null && $dest->quoted_price !== $target->unit_price && $action !== 'accept') {
+                    return $fail('Vui lòng xác nhận giá mới trong giỏ hàng.');
+                }
+                $values = ['quantity' => $quantity, 'quoted_price' => $target->unit_price];
+                if ($dest) {
+                    $dest->update($values);
                 } else {
-                    $items->create(['product_id' => $id, 'quantity' => $addQty]);
+                    $items->create($values + ['product_id' => $id, 'sku_id' => $target->id]);
+                }
+                if (! $target->is($sku)) {
+                    $item->delete();
                 }
             }
+            if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
+                $cart = Cart::price($user, true);
+                $line = collect($cart['items'])->firstWhere('lineId', $item->id);
 
-            return $action === 'add'
-                ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.')
-                : redirect()->route('cart');
+                return response()->json([
+                    'ok' => true, 'quantity' => $line['quantity'], 'version' => $cart['version'],
+                    'subtotal_formatted' => Cart::display(Cart::decimal($line['subtotal'])),
+                    'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
+                    'total_qty' => array_sum(array_column($cart['items'], 'quantity')),
+                ]);
+            }
+
+            if ($action === 'add' && $request->expectsJson()) {
+                return response()->noContent();
+            }
+
+            return $action === 'add' ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.') : redirect()->route('cart');
         });
     }
 }

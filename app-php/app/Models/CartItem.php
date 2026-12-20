@@ -13,6 +13,8 @@ class CartItem extends Model
     protected $fillable = [
         'user_id',
         'product_id',
+        'sku_id',
+        'quoted_price',
         'quantity',
     ];
 
@@ -23,6 +25,7 @@ class CartItem extends Model
     {
         return [
             'quantity' => 'integer',
+            'quoted_price' => 'decimal:2',
         ];
     }
 
@@ -42,9 +45,14 @@ class CartItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function sku(): BelongsTo
+    {
+        return $this->belongsTo(Sku::class);
+    }
+
     public function lineTotal(): float
     {
-        $unitPrice = (float) ($this->product?->unit_price ?? 0);
+        $unitPrice = (float) ($this->sku?->unit_price ?? 0);
 
         return round($unitPrice * $this->quantity, 2);
     }

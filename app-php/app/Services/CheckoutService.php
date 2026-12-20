@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services;
+
+use App\Cart;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class CheckoutService
+{
+    public function place(User $user, array $data): string
+    {
+        return Cart::change($user, function ($cart) use ($user, $data) {
+            $key = hash('sha256', $user->id.'|'.$data['checkout_key']);
+            $existing = DB::table('orders')->where('user_id', $user->id)->where('checkout_key', $key)->value('order_code');
+            if ($existing) {
+                return $existing;
+            }
+
+            $priced = Cart::price($user, true);
+            if (! $priced['available'] || ! $priced['items'] || $data['version'] !== $priced['version']) {
+                throw ValidationException::withMessages(['version' => 'Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng xem lại giỏ hàng.']);
+            }
+
+            $method = DB::table('shipping_methods')->where('id', $data['shipping_method_id'])->where('is_active', true)->lockForUpdate()->first();
+            if (! $method || mb_strtolower($method->province) !== mb_strtolower($data['province'])
+                || ($method->ward !== null && mb_strtolower($method->ward) !== mb_strtolower($data['ward']))) {
+                throw ValidationException::withMessages(['shipping_method_id' => 'Phương thức này chưa phục vụ địa chỉ đã nhập.']);
+            }
+
+            $fee = (int) round((float) $method->fee * 100);
+            if ($fee !== (int) round((float) $data['quoted_fee'] * 100)) {
+                throw ValidationException::withMessages(['shipping_method_id' => 'Phí giao hàng vừa thay đổi. Vui lòng xem lại tổng tiền.']);
+            }
+
+            $now = now();
+            $code = 'DH-'.strtoupper(Str::random(16));
+            $states = ['status' => 'pending', 'shipping_status' => 'pending', 'payment_status' => 'unpaid'];
+            $timestamps = ['created_at' => $now, 'updated_at' => $now];
+            $id = DB::table('orders')->insertGetId(Arr::only($data, [
+                'recipient_name', 'phone', 'province', 'ward', 'address', 'note', 'payment_method',
+            ]) + $states + $timestamps + [
+                'order_code' => $code, 'user_id' => $user->id, 'ordered_at' => $now, 'checkout_key' => $key,
+                'shipping_method' => $method->name, 'shipping_fee' => Cart::decimal($fee),
+                'total_amount' => Cart::decimal($priced['total'] + $fee),
+            ]);
+
+            foreach ($priced['items'] as $line) {
+                $sku = $line['sku'];
+                $quantity = $line['quantity'];
+                $after = $sku->stock - $quantity;
+                $updated = DB::table('skus')->where('id', $sku->id)->where('is_active', true)
+                    ->where('stock', $sku->stock)->where('stock', '>=', $quantity)->update(['stock' => $after, 'updated_at' => $now]);
+                if (! $updated) {
+                    throw ValidationException::withMessages(['version' => 'Tồn kho đã thay đổi. Vui lòng xem lại giỏ hàng.']);
+                }
+                DB::table('order_items')->insert($timestamps + [
+                    'order_id' => $id, 'sku_id' => $sku->id, 'product_id' => $line['id'],
+                    'stock_code' => $sku->code, 'product_name' => $line['product']->name, 'variant_label' => $sku->label,
+                    'unit' => $sku->unit, 'attributes_json' => $sku->getRawOriginal('attributes_json'),
+                    'quantity' => $quantity, 'unit_price' => $sku->unit_price,
+                ]);
+                DB::table('stock_movements')->insert($timestamps + [
+                    'sku_id' => $sku->id, 'user_id' => $user->id, 'order_id' => $id, 'delta' => -$quantity,
+                    'stock_before' => $sku->stock, 'stock_after' => $after, 'reason' => 'checkout',
+                ]);
+            }
+            DB::table('order_events')->insert($timestamps + $states + [
+                'order_id' => $id, 'user_id' => $user->id, 'note' => 'Khách hàng đặt đơn.',
+            ]);
+            $cart->delete();
+
+            return $code;
+        });
+    }
+}

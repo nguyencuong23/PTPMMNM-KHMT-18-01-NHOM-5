@@ -69,6 +69,9 @@
 }
 
 .mp-breadcrumb a {
+    display:inline-flex;
+    align-items:center;
+    min-height:44px;
     color: var(--color-primary);
     text-decoration: none;
     font-weight: 500;
@@ -900,3 +903,43 @@ body:has(#editor[open]) { overflow: hidden; }
 .editor-body form { margin: 0; }
 .editor-body footer { border-top: 1px solid var(--color-divider); justify-content: flex-end; }
 .editor-body footer .button-outline { border-color: var(--color-divider); }
+
+.shop-preview { background: var(--color-tint); color: var(--color-primary-deep); padding: .5rem 1rem; text-align:center; font-size:.875rem; }
+@supports (appearance: base-select) {
+    .choice, .choice::picker(select) { appearance: base-select; }
+    .choice { align-items: center; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+    :is(.mp-control-select, .choice)::picker(select) {
+        margin-block: 6px;
+        padding: 6px;
+        min-width: min(212px, 100vw - 32px);
+        max-height: min(264px, 48dvh);
+        overscroll-behavior: contain;
+        background: var(--color-surface);
+        color: var(--color-ink);
+        border: 1px solid var(--color-divider);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        font: 500 .9rem/1.4 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        scrollbar-color: var(--color-primary) var(--color-canvas);
+        scrollbar-width: thin;
+        max-width: calc(100vw - 32px);
+    }
+    :is(.mp-control-select, .choice) option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        min-height: 46px;
+        cursor: pointer; white-space: normal; overflow-wrap: anywhere;
+    }
+    :is(.mp-control-select, .choice) option::checkmark { order: 1; margin-inline-start: auto; color: var(--color-primary); }
+    :is(.mp-control-select, .choice) option:hover { background: var(--color-canvas); }
+    :is(.mp-control-select, .choice) option:checked { color: var(--color-primary-deep); background: var(--color-tint-strong); font-weight: 700; }
+    :is(.mp-control-select, .choice) option:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :is(.mp-control-select, .choice)::picker(select) { animation: shop-reveal var(--motion-fast); }
+    }
+}

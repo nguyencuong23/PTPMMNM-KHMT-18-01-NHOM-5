@@ -6,6 +6,8 @@ use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
@@ -60,6 +62,19 @@ class Product extends Model
         static $catalog;
 
         return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function scopeMatchingName(Builder $query, string $term): Builder
+    {
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+        $translated = array_keys(array_filter(self::catalog(), fn ($entry) => mb_stripos($entry[0], $term) !== false));
+
+        return $query->where(function ($q) use ($pattern, $translated) {
+            $q->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+            if ($translated) {
+                $q->orWhereIn('name', $translated);
+            }
+        });
     }
 
     public function catalogTile(): int
@@ -136,85 +151,68 @@ class Product extends Model
             : 'images/banners/hero-homecare.jpg';
     }
 
-    /**
-     * @return list<array{src: string, label: string}>
-     */
-    public function galleryPaths(): array
+    protected static function booted(): void
     {
-        $primary = $this->photoPath();
-        $secondary = $this->categoryKey() === 'personal'
-            ? 'images/banners/promo-personal.jpg'
-            : 'images/banners/hero-homecare.jpg';
-        $tertiary = 'images/banners/promo-bundle.jpg';
-
-        return [
-            ['src' => asset($primary), 'label' => 'Ảnh sản phẩm chính'],
-            ['src' => asset($secondary), 'label' => 'Góc trưng bày thực tế'],
-            ['src' => asset($tertiary), 'label' => 'Đóng gói & bảo quản'],
-        ];
+        static::created(function (Product $product): void {
+            $product->skus()->create(['code' => $product->stock_code, 'unit_price' => $product->unit_price, 'is_primary' => true]);
+        });
+        static::updated(function (Product $product): void {
+            if ($product->wasChanged('unit_price')) {
+                $product->skus()->where('is_primary', true)->update(['unit_price' => $product->unit_price]);
+            }
+        });
     }
 
-    /**
-     * Deterministic, transparent inventory state for storefront display.
-     *
-     * @return array{qty: int, level: string, label: string, percent: int}
-     */
+    public function skus(): HasMany
+    {
+        return $this->hasMany(Sku::class)->chaperone();
+    }
+
+    public function catalogPrice(): string
+    {
+        $prices = $this->skus->where('is_active', true)->where('unit_price', '>', 0)->pluck('unit_price');
+        if ($prices->isEmpty()) {
+            return $this->skus->contains('is_active', true) ? 'Chưa có giá bán' : 'Ngừng kinh doanh';
+        }
+        $low = InvoiceItem::formatMoney($prices->min());
+        $high = InvoiceItem::formatMoney($prices->max());
+
+        return ($low === $high ? $low : $low.' – '.$high).' VNĐ';
+    }
+
+    public function setPrimaryStock(int $quantity, int $actor, string $reason): void
+    {
+        $sku = $this->skus()->where('is_primary', true)->lockForUpdate()->firstOrFail();
+        $before = $sku->stock;
+        if ($before === $quantity) {
+            return;
+        }
+        $sku->stock = $quantity;
+        $sku->stock_is_demo = false;
+        $sku->save();
+        DB::table('stock_movements')->insert([
+            'sku_id' => $sku->id, 'user_id' => $actor, 'reason' => $reason,
+            'stock_before' => $before, 'stock_after' => $quantity, 'delta' => $quantity - ($before ?? 0),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
     public function stockSummary(): array
     {
-        if (! $this->is_active) {
-            return [
-                'qty' => 0,
-                'level' => 'out',
-                'label' => 'Hết hàng',
-                'percent' => 0,
-            ];
+        $active = $this->skus->where('is_active', true);
+        if (! $this->is_active || $active->isEmpty()) {
+            return ['qty' => null, 'level' => 'inactive', 'label' => 'Ngừng kinh doanh'];
+        }
+        if ($active->count() === 1) {
+            return $active->first()->stockSummary();
+        }
+        if ($active->contains(fn (Sku $sku) => $sku->sellable())) {
+            return ['qty' => null, 'level' => 'high', 'label' => 'Còn hàng'];
+        }
+        if ($active->containsStrict('stock', null)) {
+            return ['qty' => null, 'level' => 'unknown', 'label' => 'Chưa xác định tồn'];
         }
 
-        $seed = abs(crc32((string) $this->stock_code.'#'.$this->id));
-        $bucket = $seed % 10;
-
-        if ($bucket <= 1) {
-            $qty = 3 + ($seed % 6); // 3..8 left (low stock)
-
-            return [
-                'qty' => $qty,
-                'level' => 'low',
-                'label' => "Sắp hết · còn {$qty}",
-                'percent' => min(100, (int) round(($qty / 50) * 100)),
-            ];
-        }
-
-        $qty = 18 + ($seed % 65); // 18..82 in stock
-
-        return [
-            'qty' => $qty,
-            'level' => 'high',
-            'label' => "Còn {$qty} sp",
-            'percent' => min(100, (int) round(($qty / 85) * 100)),
-        ];
-    }
-
-    /**
-     * @return list<array{code: string, label: string, group: string, badge: string|null}>
-     */
-    public function variants(): array
-    {
-        return match ($this->categoryKey()) {
-            'personal' => [
-                ['code' => 'STD', 'label' => 'Bản tiêu chuẩn (1 cái)', 'group' => 'Quy cách', 'badge' => 'Phổ biến'],
-                ['code' => 'DUO', 'label' => 'Combo 2 món tiết kiệm', 'group' => 'Quy cách', 'badge' => 'Tiết kiệm'],
-                ['code' => 'FAM', 'label' => 'Bộ gia đình (4 món)', 'group' => 'Quy cách', 'badge' => null],
-            ],
-            'bag', 'mug', 'clock', 'lamp' => [
-                ['code' => 'CRM', 'label' => 'Trắng kem tự nhiên', 'group' => 'Màu sắc', 'badge' => 'Bán chạy'],
-                ['code' => 'SGE', 'label' => 'Xanh rêu nhạt', 'group' => 'Màu sắc', 'badge' => null],
-                ['code' => 'OAK', 'label' => 'Nâu gỗ ấm', 'group' => 'Màu sắc', 'badge' => null],
-            ],
-            default => [
-                ['code' => 'M', 'label' => 'Cỡ tiêu chuẩn (M)', 'group' => 'Phân loại', 'badge' => 'Phổ biến'],
-                ['code' => 'L', 'label' => 'Cỡ lớn (L)', 'group' => 'Phân loại', 'badge' => null],
-                ['code' => 'SET', 'label' => 'Set 2 sản phẩm', 'group' => 'Phân loại', 'badge' => 'Gợi ý'],
-            ],
-        };
+        return $active->sortByDesc('stock')->first()->stockSummary();
     }
 }

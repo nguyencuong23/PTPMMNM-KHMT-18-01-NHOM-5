@@ -17,6 +17,10 @@ class OrderItem extends Model
         'product_name',
         'quantity',
         'unit_price',
+        'sku_id',
+        'variant_label',
+        'unit',
+        'attributes_json',
     ];
 
     /**
@@ -27,6 +31,7 @@ class OrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'attributes_json' => 'array',
         ];
     }
 

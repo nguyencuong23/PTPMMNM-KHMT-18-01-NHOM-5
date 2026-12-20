@@ -2,6 +2,7 @@
 @section('title', 'Đơn mua')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+    <link rel="stylesheet" href="{{ asset('purchase.css') }}?v={{ filemtime(public_path('purchase.css')) }}">
 @endpush
 @section('content')
 @php
@@ -9,6 +10,8 @@
     $tabs = [
         'all' => 'Tất cả',
         'active' => 'Đang xử lý',
+        'shipping' => 'Đang giao',
+        'completed' => 'Hoàn tất',
         'pending' => 'Chờ duyệt hủy',
         'approved' => 'Đã hủy',
         'rejected' => 'Từ chối hủy',
@@ -21,7 +24,7 @@
         <span aria-current="page">Đơn mua của tôi</span>
     </nav>
 
-    <div class="receipt-heading">
+    <div class="receipt-heading buy-banner"> <svg class="buy-engraving" aria-hidden="true" viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21 39 78-4-10 33-53 4zM16 38l85-5 1 7-85 6zM35 36l14-24m29 22L63 12M43 51l4 13m10-15 2 14m13-16-1 15m14-16-4 14"/><path d="M55 32c-9-5-12-14-11-24 11 3 17 12 16 23m2-1c-1-11 5-18 15-22 0 11-4 18-15 22Z" fill="currentColor" stroke="none"/></svg>
         <h1>Đơn mua</h1>
         <a class="button button-outline" href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
     </div>
@@ -44,17 +47,24 @@
         <article class="receipt-panel purchase">
             <header class="receipt-heading">
                 <h2>{{ $order->order_code }}</h2>
-                <x-order-state :status="$statuses[$order->id] ?? null" />
+                <span class="receipt-status">{{ $order->statusLabel($statuses[$order->id] ?? null) }}</span>
+                @if (in_array($statuses[$order->id] ?? null, ['pending', 'rejected'], true))
+                    <x-order-state :status="$statuses[$order->id]" />
+                @endif
                 <span class="muted">{{ $order->formattedOrderedAt() }}</span>
             </header>
             <ul>
                 @foreach ($order->items as $item)
                     <li class="receipt-row">
-                        <x-purchased-product :item="$item" />
+                        <div>
+                            <x-purchased-product :item="$item" />
+                            <small class="muted">SKU {{ $item->stock_code }} @if($item->variant_label) · {{ $item->variant_label }} @endif</small>
+                        </div>
                         <span>{{ $item->quantity }} × {{ App\Cart::display($item->unit_price) }}</span>
                     </li>
                 @endforeach
             </ul>
+            <p class="receipt-payment">{{ $order->shippingLabel() }} · {{ $order->paymentLabel() }}</p>
             <div class="receipt-summary">
                 <span>Tổng tiền <strong>{{ App\Cart::display($order->total_amount) }}</strong></span>
                 <a class="button button-outline" href="{{ route('orders.show', $order->order_code) }}">Xem chi tiết</a>

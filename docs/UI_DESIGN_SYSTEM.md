@@ -1,90 +1,62 @@
-# Hệ thống thiết kế giao diện – Tiệm Thiết Yếu
+# UI/UX Tiệm Thiết Yếu
 
-Tài liệu này là **nguồn chuẩn duy nhất** cho giao diện của `app-php/`. Mọi thay đổi UI (người hoặc agent) phải tuân theo. Muốn đổi token hay quy tắc thì sửa tài liệu này **trước**, sau đó mới sửa code.
+**Để nhận prompt**, hãy nhắn “Tối ưu giỏ hàng trên điện thoại” kèm ảnh hoặc mô tả nếu có. Thêm “chỉ viết prompt” khi cần tách rõ bước lên ý tưởng và triển khai. Xem [mẫu prompt và ví dụ](UI_PROMPTS.md).
 
-## 1. Định hướng: “Gọn – Tươi – Tin cậy”
+## Tra cứu và cập nhật
 
-- **Sản phẩm:** sàn đồ thiết yếu, gia dụng. Khách mua lặp lại nhiều lần, có mục tiêu rõ, cần tìm và mua nhanh.
+| Khi thay đổi | Cập nhật cùng lượt | Đối chiếu |
+|---|---|---|
+| Màu, chữ, khoảng cách, bố cục chung, chuyển động | [MASTER.md](../app-php/design-system/tiem-thiet-yeu/MASTER.md) quy định cách dùng, [tokens.css](../app-php/public/tokens.css) lưu giá trị | Hai theme, layout xác thực và trạng thái tương tác |
+| Component, nội dung phản hồi, cách dùng chung | Bảng component bên dưới | [Blade dùng chung](../app-php/resources/views/components) và nơi gọi |
+| Quyền, màn hình, bước, lỗi, cách phục hồi | [Luồng và kiểm thử UX](UX_FLOWS.md) | [Route](../app-php/routes/web.php), middleware, controller, view và JS |
+| Cách giao việc, mẫu prompt hoặc ví dụ hết hiệu lực | [Thư viện prompt](UI_PROMPTS.md) | Thử ghép một prompt với màn hình thực |
+| Quy tắc làm việc lâu dài của agent | [AGENTS.md](../AGENTS.md) | Tránh lặp quy chuẩn ở nhiều nơi |
+
+Một thay đổi có thể ảnh hưởng nhiều dòng. Ví dụ khi đổi cách xác nhận bỏ món, sửa mô tả hộp thoại, luồng giỏ và prompt giỏ nếu ví dụ đã cũ. Khi chỉ căn lại khoảng cách theo chuẩn hiện có, kiểm tra lại giao diện và giữ nguyên tài liệu. Các kế hoạch trong `docs/` là đề xuất theo thời điểm. Kiểm tra lại trước khi áp dụng.
+
+## Định hướng “Gọn – Tươi – Tin cậy”
+
+- **Sản phẩm:** sàn đồ thiết yếu, gia dụng. Ưu tiên người cần tìm và mua nhanh.
 - **Khung hệ thống theo Google Material 3:** màu chia theo vai trò (primary / on-primary / container), mặt nền phân tầng bằng sắc độ thay vì bóng đổ đậm, nút và chip dạng pill, trạng thái hover/pressed rõ ràng.
 - **Tinh thần Apple HIG:** rõ ràng (chữ dễ đọc), nhường chỗ cho sản phẩm, phân cấp bằng cỡ chữ, độ đậm và khoảng trắng thay vì khung viền dày.
 - **Không dùng:** Liquid Glass / glassmorphism (nền trong suốt có chữ), gradient nặng, neon, animation trang trí, parallax.
 
-## 2. Nguồn token
 
-| File | Vai trò |
-| :-- | :-- |
-| `app-php/public/tokens.css` | **Nơi duy nhất** khai báo token (`:root`). Được nạp đầu tiên ở mọi layout |
-| `app-php/public/shop.css` | Base và component dùng chung. Chỉ dùng `var(--…)` |
-| `app-php/public/pages.css` | Header, footer, auth và các trang dùng chung |
-| `market.css`, `catalog.css`, `cart.css`, `counter.css`, `admin-records.css` | CSS riêng từng trang. Chỉ dùng `var(--…)` |
-| `store-theme.css` / `admin-theme.css` | Chỉ tinh chỉnh bố cục theo khu vực. **Không** khai báo lại màu chính |
+## Component và hành vi mong đợi
 
-## 3. Màu (đã kiểm tra tương phản WCAG AA)
+| Thành phần | Quy tắc thiết kế | Ca dễ bỏ sót |
+|---|---|---|
+| Header và footer cửa hàng | Đặt tìm kiếm ở vị trí dễ thấy, tách giỏ và tài khoản. Footer chứa liên kết phụ | Từ khóa dài, giỏ nhiều món, menu mở bằng bàn phím |
+| Nút `.button` | Một hành động nổi bật trong mỗi nhóm. Dùng động từ cụ thể, nút phụ dùng `.button-outline` | Nút chỉ có biểu tượng cần tên truy cập. Khi chờ phải ngăn gửi lặp và phục hồi sau lỗi |
+| `x-auth-field` và ô nhập | Nhãn luôn thấy, hướng dẫn trước khi nhập, lỗi dưới ô. Nối thông báo bằng `aria-describedby`, đánh dấu `aria-invalid` khi sai | Giữ dữ liệu an toàn sau lỗi, không điền lại mật khẩu |
+| `x-market-card`, `x-catalog-photo` | Ưu tiên ảnh, tên, giá và mã. Tên dài tối đa hai dòng trên thẻ, đọc đủ ở chi tiết. Tách link sản phẩm và nút thêm nhanh | Thiếu ảnh, tên gần giống nhau, giá dài, khách chưa đăng nhập |
+| Giỏ và hộp thoại bỏ món | Nêu tên món, phân biệt “Giữ lại” và “Bỏ khỏi giỏ”. Focus ban đầu ở lựa chọn an toàn | Escape đóng, trả focus về nút mở hoặc dòng kế tiếp khi món đã bị bỏ |
+| `x-order-state`, chip, badge | Viết trạng thái bằng chữ, phân biệt yêu cầu đang chờ và kết quả cuối | Vẫn hiểu khi bỏ màu hoặc khi toast biến mất |
+| `x-admin-shell`, `x-admin-data-table`, `x-pagination` | Hiện mục đang mở, tiêu đề cột và bộ lọc. Căn phải số, giữ mã và thao tác cùng bản ghi | Phân trang khi lọc, không có kết quả, màn hình hẹp |
+| `x-editor-dialog` | Tiêu đề nêu rõ đối tượng, Tab ở trong hộp thoại khi mở, cho phép đóng bằng bàn phím | Lỗi lưu vẫn đọc được trong ngữ cảnh |
+| `x-toast` | Theo [quy tắc biểu mẫu](../AGENTS.md). Viết kết quả hoặc vấn đề và bước sửa | Thử hover, focus và chờ tự đóng. Tránh báo lỗi hai lần ở đăng nhập và đăng ký |
 
-| Token | Giá trị | Dùng cho | Tương phản |
-| :-- | :-- | :-- | :-- |
-| `--color-primary` | `#0F7A4A` | Nút chính, link, giá | trắng 5.38:1 |
-| `--color-primary-hover` | `#0B6E4F` | Hover/pressed của primary | trắng 6.25:1 |
-| `--color-on-primary` | `#FFFFFF` | Chữ trên primary | — |
-| `--color-tint` | `#E6F4EC` | Primary container: chip đang chọn, badge, hero | `--color-on-tint` 10.58:1 |
-| `--color-on-tint` | `#1A3D2E` | Chữ/tiêu đề trên tint | — |
-| `--color-accent` | `#FFD166` | Điểm nhấn thương hiệu (vàng logo), badge số lượng giỏ hàng | `--color-ink` 11.88:1 |
-| `--color-bg` | `#F7F8F3` | Nền trang | `--color-ink` 16:1 |
-| `--color-surface` | `#FFFFFF` | Thẻ, panel, header | — |
-| `--color-surface-muted` | `#EEF2EC` | Ô phụ, nền ảnh, hàng xen kẽ | primary 4.75:1 |
-| `--color-ink` | `#1C1B1F` | Chữ chính | — |
-| `--color-muted` | `#5B6660` | Chữ phụ, caption | 5.6:1 trên bg |
-| `--color-border` | `#6B756F` | Viền input (≥ 3:1) | 4.77:1 |
-| `--color-divider` | `#DDE3DC` | Đường kẻ, viền thẻ (trang trí) | — |
-| `--color-focus` | `#0F7A4A` | Vòng focus | — |
-| `--color-error` / `--color-error-container` | `#B42318` / `#FDECEA` | Lỗi, xóa, hủy | 5.75:1 |
-| `--color-warning` / `--color-warning-container` | `#75420C` / `#FFF1D6` | Chờ duyệt, cảnh báo | 7.4:1 |
+## Khi triển khai
 
-**Quy tắc màu**
+- Xem thứ tự nạp CSS trong [owner](../app-php/resources/views/layouts/owner.blade.php) và [auth](../app-php/resources/views/layouts/auth.blade.php). Sửa ở phạm vi nhỏ nhất. Nếu đổi `shop.css` hoặc component dùng chung, kiểm tra cả các trang gọi khác.
+- Giữ `lang="vi"`, liên kết “Đến nội dung”, `aria-current` cho mục đang mở. Ảnh có kích thước và alt mô tả mục đích, ảnh trang trí dùng `alt=""`.
+- Khi màn hình hẹp, ưu tiên nội dung và hành động chính. Cho bộ lọc xuống dòng, giữ vùng chạm tối thiểu 44 × 44px, tránh để thanh cố định che ô đang nhập. Kiểm tra các mốc trong MASTER.
+- Dùng dữ liệu thử và ghi kết quả theo [kịch bản UX](UX_FLOWS.md). Không đưa email, mã đặt lại mật khẩu hay thông tin đơn thật vào prompt và ảnh minh chứng.
 
-- Mỗi màn hình chỉ có **một** hành động chính dùng `--color-primary` đặc.
-- Màu vàng `--color-accent` chỉ dùng để **nhấn nhỏ** (badge, gạch chân trang đang mở). Không làm nền khối lớn có chữ dài.
-- Trạng thái không được chỉ dựa vào màu: phải có chữ hoặc icon đi kèm.
-- **Cấm** viết mã hex hoặc `rgb()` mới trong CSS trang và Blade. Cần màu mới thì thêm token vào `tokens.css` và bảng trên. Ngoại lệ: các SVG minh họa hoặc logo được dùng màu thương hiệu cố định.
+## Quy cách, giỏ và thanh toán
 
-## 4. Typography
+- Hiện giá theo SKU, khoảng giá khi có nhiều mức. Phân biệt tồn chưa xác định, hết, sắp hết và ngừng bán bằng chữ. Ảnh danh mục phải ghi rõ tính minh họa.
+- Dùng select gốc với lớp `choice` và quy tắc picker chung trong `public/pages.css`. Giữ điều khiển bàn phím, focus, vùng chạm tối thiểu 44px và phương án trình duyệt dùng select mặc định.
+- Giỏ hiển thị tạm tính. Checkout tách phí giao và tổng COD. Số tiền dùng chữ số có độ rộng cố định. Đơn hàng, vận chuyển và thanh toán có nhãn riêng. Kiểm tra toast chung và lỗi sát trường.
 
-- Font: `--font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, nạp từ Google Fonts (subset `vietnamese`, trọng lượng 400/500/600/700/800).
-- Thang chữ: `--text-xs` 12px · `--text-sm` 14px · `--text-base` 16px · `--text-lg` 18px · `--text-xl` 20px · `--text-2xl` 24px · `--text-3xl` 32px · `--text-4xl` clamp(32–56px).
-- Body line-height 1.5; tiêu đề 1.1–1.25, `letter-spacing` âm nhẹ (−0.02em).
-- Giá và số lượng: `font-variant-numeric: tabular-nums`, độ đậm 700.
-- Tên sản phẩm trên thẻ tối đa 2 dòng (`-webkit-line-clamp: 2`) và giữ chiều cao cố định để giá thẳng hàng.
+## Chuyển động và phản hồi
 
-## 5. Hình khối, khoảng cách, độ nổi, chuyển động
+Dùng token thời gian và easing chung. Chuyển động dẫn mắt đến trạng thái vừa thay đổi. Duy trì nhãn chữ, focus và phương án giảm chuyển động. Xem [quy chuẩn chuyển động](MOTION_DESIGN_SYSTEM.md).
 
-- Bo góc: `--radius-sm` 8px (input, nút nhỏ) · `--radius-md` 12px (thẻ) · `--radius-lg` 16px (panel) · `--radius-xl` 24px (hero, auth) · `--radius-pill` 999px (nút chính, chip, badge).
-- Khoảng cách theo bội số 4: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64.
-- Độ nổi: `--shadow-1` (thẻ khi hover), `--shadow-2` (dropdown, toast, dialog). Mặc định thẻ **không** đổ bóng, chỉ có viền `--color-divider`.
-- Chuyển động: `--duration-fast` 150ms, `--duration-medium` 200ms, `--ease-standard` `cubic-bezier(.2,0,0,1)`. Chỉ animate `color`, `background-color`, `border-color`, `box-shadow`, `transform`. Bắt buộc tắt khi `prefers-reduced-motion: reduce`.
+## Vùng tương tác và lựa chọn địa chỉ
 
-## 6. Component chuẩn
+Dùng x-pagination cả ở quản trị giao hàng. Giữ vùng bấm tối thiểu 44 × 44 px khi thanh công cụ co lại. Chỉ cuộn bên trong danh sách dài. Đặt danh sách địa chỉ phía có đủ chỗ giữa header và cạnh viewport hiển thị. Khi mở lại, đồng bộ mục đang chọn, aria-activedescendant và vị trí cuộn. Dùng mã đơn nguyên khối nếu còn chỗ và cho phép ngắt mã quá dài.
 
-| Component | Quy tắc |
-| :-- | :-- |
-| Nút `.button` | Pill, cao tối thiểu 44px, chữ 600. Biến thể: `.button-outline` (viền), `.button-sm`. Chỉ một nút đặc cho mỗi khu vực hành động |
-| Input `.field` | Label luôn hiển thị phía trên, viền `--color-border`, bo `--radius-sm`, cao ≥ 44px. Lỗi hiển thị dưới ô (`.error`, `role="alert"`) |
-| Thẻ sản phẩm `.store-card` | Nền surface, viền divider, bo md, ảnh 1:1, mã → tên (2 dòng) → giá ở đáy. Cả thẻ bấm được qua link tên (`::after`) |
-| Badge/chip | Pill, nền tint, chữ on-tint, luôn có chữ |
-| Header | Logo bên trái; tìm kiếm (trừ trang chủ và quản trị); giỏ hàng có badge số lượng; tài khoản bên phải. Cao ≥ 64px |
-| Footer | Nền surface, liên kết chính, dòng bản quyền |
-| Toast `x-toast` | Theo AGENTS.md: góc trên bên phải, tự đóng 3 giây, tạm dừng khi hover/focus. Chỉ restyle bằng token |
-| Auth (đăng nhập, đăng ký, quên/đặt lại mật khẩu) | Dùng `layouts.auth`: **không** có header/footer chung, có link “Về trang chủ”. Bố cục 2 cột (panel thương hiệu + form), trên mobile chỉ còn form |
+## Căn hộ 3D
 
-## 7. Bố cục và responsive
-
-- Container `.wrap` rộng tối đa 1200px (quản trị: `.wrap-admin`).
-- Breakpoint kiểm tra: 360, 375, 768, 1024, 1280, 1440px. Không được có thanh cuộn ngang ở 360px.
-- Lưới sản phẩm: 2 cột (< 720px) → 3 cột (< 960px) → 4 cột.
-- Vùng chạm ≥ 44 × 44px.
-
-## 8. Accessibility (bắt buộc)
-
-- Tương phản chữ ≥ 4.5:1, thành phần UI ≥ 3:1.
-- `:focus-visible` luôn nhìn thấy được (outline 2px `--color-focus`).
-- Ảnh có `alt` (ảnh trang trí dùng `alt=""`), khai báo kích thước để tránh layout shift.
-- Giữ skip-link “Đến nội dung”, `lang="vi"`, `aria-current` cho mục điều hướng đang mở.
+Dùng layouts.owner và token cửa hàng. Dấu cộng có vùng chạm 44px. Màu hổ phách đánh dấu món mua cùng. Trên màn hình đến 760px dùng bảng dưới có nút mở rộng. Giữ danh sách liên kết theo phòng ngay dưới cảnh. Ghi rõ ảnh nhóm và mô hình minh họa.

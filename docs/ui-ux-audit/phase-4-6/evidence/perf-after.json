@@ -1,0 +1,72 @@
+{
+  "home": [
+    {
+      "cls": 0,
+      "lcp": 1004,
+      "long": 0,
+      "ttfb": 795,
+      "fcp": 1004,
+      "requests": 35,
+      "css": 113,
+      "js": 30,
+      "images": 2466
+    },
+    {
+      "cls": 0,
+      "lcp": 548,
+      "long": 0,
+      "ttfb": 408,
+      "fcp": 548,
+      "requests": 35,
+      "css": 113,
+      "js": 30,
+      "images": 2466
+    },
+    {
+      "cls": 0,
+      "lcp": 576,
+      "long": 0,
+      "ttfb": 445,
+      "fcp": 576,
+      "requests": 35,
+      "css": 113,
+      "js": 30,
+      "images": 2466
+    }
+  ],
+  "product": [
+    {
+      "cls": 0,
+      "lcp": 608,
+      "long": 0,
+      "ttfb": 491,
+      "fcp": 608,
+      "requests": 34,
+      "css": 121,
+      "js": 31,
+      "images": 400
+    },
+    {
+      "cls": 0,
+      "lcp": 620,
+      "long": 0,
+      "ttfb": 487,
+      "fcp": 620,
+      "requests": 34,
+      "css": 121,
+      "js": 31,
+      "images": 400
+    },
+    {
+      "cls": 0,
+      "lcp": 544,
+      "long": 0,
+      "ttfb": 441,
+      "fcp": 544,
+      "requests": 34,
+      "css": 121,
+      "js": 31,
+      "images": 400
+    }
+  ]
+}

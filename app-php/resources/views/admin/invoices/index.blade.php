@@ -23,14 +23,6 @@
     <x-admin-shell :product-count="$productCount ?? null" :invoice-count="$storeTotal">
         <div class="admin-header">
             <h1>Lịch sử bán</h1>
-            <a class="button" data-editor href="{{ route('admin.invoices.import') }}">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="17 8 12 3 7 8"/>
-                    <line x1="12" x2="12" y1="3" y2="15"/>
-                </svg>
-                Nhập CSV / Excel
-            </a>
         </div>
 
         <section aria-label="Danh sách hóa đơn đã nhập">
@@ -61,7 +53,6 @@
                         @if ($storeTotal === 0)
                             <h2>Chưa có hóa đơn nào</h2>
                             <p class="muted">Tải tệp CSV hoặc Excel để nhập dữ liệu lịch sử bán vào hệ thống.</p>
-                            <a class="button" data-editor href="{{ route('admin.invoices.import') }}">Nhập CSV / Excel</a>
                         @else
                             <h2>Không tìm thấy hóa đơn phù hợp</h2>
                             <p class="muted">Không có hóa đơn nào khớp với "{{ $search }}".</p>
@@ -120,6 +111,7 @@
                         <tr>
                             <td class="col-code" data-sort-value="{{ $invoice->invoice_no }}">
                                 <a class="invoice-code-link" href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="var(--color-tint)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l5 5v15H5zM15 2v6h5M9 12h7m-7 4h5"/></svg>
                                     <span class="stock-code">{{ $invoice->invoice_no }}</span>
                                 </a>
                             </td>

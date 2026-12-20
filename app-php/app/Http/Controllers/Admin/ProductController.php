@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,6 +16,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -134,11 +137,11 @@ class ProductController extends Controller
         $product->is_active = true;
 
         try {
-            $product->save();
+            DB::transaction(fn () => $product->save());
         } catch (UniqueConstraintViolationException $exception) {
             $request->flashFormContext();
 
-            if (Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
+            if (Sku::whereRaw('LOWER(code) = ?', [strtolower($product->stock_code)])->exists() || Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
                 throw ValidationException::withMessages([
                     'stock_code' => 'Mã hàng đã được sử dụng.',
                 ]);
@@ -185,7 +188,7 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
     {
         try {
-            $product->update($request->safe()->only(['name', 'unit_price']));
+            DB::transaction(fn () => $product->update($request->safe()->only(['name', 'unit_price'])));
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
@@ -334,10 +337,10 @@ class ProductController extends Controller
     {
         return $excel->downloadXlsx(
             'mau-import-san-pham.xlsx',
-            ['stock_code', 'name', 'unit_price', 'is_active'],
+            ['stock_code', 'name', 'unit_price', 'is_active', 'stock_quantity'],
             [
-                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 35000, 1],
-                ['SP-DEMO-02', 'Bàn chải lông mềm', 22000, 1],
+                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 35000, 1, 50],
+                ['SP-DEMO-02', 'Bàn chải lông mềm', 22000, 1, 20],
             ]
         );
     }
@@ -357,20 +360,21 @@ class ProductController extends Controller
         }
 
         $rows = [];
-        $query->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
+        $query->with('skus')->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
             foreach ($chunk as $product) {
                 $rows[] = [
                     $product->stock_code,
                     $product->name,
                     (float) $product->unit_price,
                     $product->statusLabel(),
+                    $product->skus->firstWhere('is_primary', true)?->stock,
                 ];
             }
         });
 
         return $excel->downloadXlsx(
             'danh-sach-san-pham.xlsx',
-            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái'],
+            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái', 'Tồn kho SKU gốc'],
             $rows
         );
     }
@@ -412,53 +416,58 @@ class ProductController extends Controller
                 ->with('error', 'Thiếu cột bắt buộc (stock_code, name, unit_price). Hãy tải tệp mẫu để đối chiếu.');
         }
 
-        $created = 0;
-        $updated = 0;
-        $skipped = 0;
+        $stockIdx = array_search('stock_quantity', $header, true);
+        $rules = ProductRequest::productRules() + [
+            'stock_code' => ['required', 'alpha_dash:ascii', 'max:32'],
+            'is_active' => ['boolean'],
+            'stock_quantity' => ['integer', 'min:0', 'max:2147483647'],
+        ];
 
-        foreach (array_slice($rows, 1) as $row) {
-            $code = strtoupper(trim((string) ($row[$codeIdx] ?? '')));
-            $name = trim((string) ($row[$nameIdx] ?? ''));
-            $rawPrice = str_replace([',', ' '], ['.', ''], trim((string) ($row[$priceIdx] ?? '')));
-            $price = is_numeric($rawPrice) ? (float) $rawPrice : -1;
+        try {
+            [$created, $updated] = DB::transaction(function () use ($rows, $rules, $codeIdx, $nameIdx, $priceIdx, $activeIdx, $stockIdx) {
+                $created = $updated = 0;
+                foreach (array_slice($rows, 1, null, true) as $i => $row) {
+                    $data = [
+                        'stock_code' => strtoupper($row[$codeIdx] ?? ''),
+                        'name' => $row[$nameIdx] ?? '',
+                        'unit_price' => str_replace(',', '.', $row[$priceIdx] ?? ''),
+                    ];
+                    if ($stockIdx !== false && ($row[$stockIdx] ?? '') !== '') {
+                        $data['stock_quantity'] = $row[$stockIdx];
+                    }
+                    if ($activeIdx !== false && ($row[$activeIdx] ?? '') !== '') {
+                        $data['is_active'] = match (mb_strtolower($row[$activeIdx])) {
+                            '0', 'false', 'no', 'ẩn', 'đã ẩn', 'hidden' => false,
+                            '1', 'true', 'yes', 'đang bán', 'active' => true,
+                            default => null,
+                        };
+                    }
 
-            if ($code === '' || $name === '' || $price < 0) {
-                $skipped++;
-                continue;
-            }
+                    $validator = Validator::make($data, $rules);
+                    if ($validator->fails()) {
+                        $field = array_key_first($validator->failed());
+                        throw ValidationException::withMessages(['file' => 'Dòng '.($i + 1).": cột {$field} không hợp lệ. Hãy sửa tệp và nhập lại."]);
+                    }
+                    $stock = $data['stock_quantity'] ?? null;
+                    unset($data['stock_quantity']);
+                    $product = Product::updateOrCreate(['stock_code' => $data['stock_code']], $data);
+                    if ($stock !== null) {
+                        $product->setPrimaryStock((int) $stock, auth()->id(), 'Nhập Excel sản phẩm');
+                    }
+                    $product->wasRecentlyCreated ? $created++ : $updated++;
+                }
 
-            $isActive = true;
-            if ($activeIdx !== false && isset($row[$activeIdx]) && $row[$activeIdx] !== '') {
-                $rawActive = mb_strtolower(trim((string) $row[$activeIdx]));
-                $isActive = ! in_array($rawActive, ['0', 'false', 'no', 'ẩn', 'đã ẩn', 'hidden'], true);
-            }
+                return [$created, $updated];
+            }, 3);
+        } catch (ValidationException $e) {
+            return back()->with('error', $e->errors()['file'][0]);
+        } catch (Throwable $e) {
+            report($e);
 
-            $existing = Product::where('stock_code', $code)->first();
-            if ($existing) {
-                $existing->update([
-                    'name' => $name,
-                    'unit_price' => $price,
-                    'is_active' => $isActive,
-                ]);
-                $updated++;
-            } else {
-                Product::create([
-                    'stock_code' => $code,
-                    'name' => $name,
-                    'unit_price' => $price,
-                    'is_active' => $isActive,
-                ]);
-                $created++;
-            }
+            return back()->with('error', 'Không thể lưu sản phẩm. Chưa nhập dòng nào. Vui lòng thử lại sau.');
         }
 
-        if ($created === 0 && $updated === 0) {
-            return redirect()
-                ->route('admin.products.index')
-                ->with('error', 'Không có dòng hợp lệ nào được nhập. Vui lòng kiểm tra lại dữ liệu.');
-        }
-
-        $msg = "Đã nhập xong: thêm mới {$created}, cập nhật {$updated} sản phẩm".($skipped > 0 ? " (bỏ qua {$skipped} dòng lỗi)." : '.');
+        $msg = "Đã nhập xong: thêm mới {$created}, cập nhật {$updated} sản phẩm.";
 
         return redirect()->route('admin.products.index')->with('status', $msg);
     }

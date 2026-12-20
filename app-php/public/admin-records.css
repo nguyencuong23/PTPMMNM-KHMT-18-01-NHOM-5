@@ -44,6 +44,7 @@
 .products-heading h1 { margin-right: auto; }
 .products-heading .admin-filters { width: auto; }
 .products-heading .search-group { flex: 1 1 260px; }
+[data-products-panel] { min-width: 0; }
 [data-products-panel].is-loading .admin-table-panel { opacity: .6; }
 @media (max-width: 820px), (min-width: 1024px) and (max-width: 1090px) {
     .products-heading .admin-filters { order: 1; width: 100%; }

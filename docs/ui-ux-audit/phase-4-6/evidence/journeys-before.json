@@ -1,0 +1,51 @@
+{
+  "loginError": 1,
+  "original": [
+    "Hà Nội",
+    "Phường Ba Đình",
+    "80.000 đ"
+  ],
+  "reenter": [
+    "An Giang",
+    "",
+    "—"
+  ],
+  "bad": "Chọn tỉnh/thành phố và phường/xã trong danh sách để xem phí giao hàng.",
+  "validation": "Vui lòng nhập số điện thoại hợp lệ (8–15 chữ số).",
+  "remove": [
+    "Bộ cốc sứ",
+    "Giữ lại"
+  ],
+  "mini": [
+    "mp-mini-cart-item",
+    375.34375
+  ],
+  "qty": "Nhập số nguyên từ 1 đến 25.",
+  "offline": "Mất kết nối. Vui lòng kiểm tra mạng.",
+  "searchKeyboard": "/",
+  "cleared": false,
+  "coc": [
+    12,
+    360
+  ],
+  "cốc": [
+    12,
+    360
+  ],
+  "UI-4-B": [
+    1,
+    360
+  ],
+  "Bộ cốc sứ": [
+    1,
+    360
+  ],
+  "zzyyxx409": [
+    0,
+    360
+  ],
+  "xxxxxxxxxxxx": [
+    0,
+    360
+  ]
+}

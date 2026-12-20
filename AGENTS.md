@@ -1,3 +1,10 @@
+# Làm việc với UI/UX và prompt
+
+- Khi người dùng xin prompt hoặc ý tưởng tối ưu UI/UX, mặc định chỉ trả prompt tiếng Việt có thể sao chép theo `docs/UI_PROMPTS.md`. Không sửa file hay triển khai khi chỉ được yêu cầu viết prompt. Nếu người dùng yêu cầu thực hiện, triển khai trong phạm vi được giao.
+- Trước khi viết prompt hoặc sửa UI, đọc `docs/UI_DESIGN_SYSTEM.md`, `app-php/design-system/tiem-thiet-yeu/MASTER.md`, `app-php/public/tokens.css` và phần liên quan trong `docs/UX_FLOWS.md`. Đối chiếu route, Blade, CSS, JS và các nơi dùng chung trong workspace. Phân biệt quan sát thực tế, suy luận từ mã và giả thuyết cần thử.
+- Với mỗi thay đổi làm đổi quy chuẩn, màn hình, luồng, trạng thái, component hoặc tiêu chí nghiệm thu, cập nhật đúng phần tài liệu bị ảnh hưởng **trong cùng lượt** theo bảng ở `docs/UI_DESIGN_SYSTEM.md`. Khi phát hiện tài liệu lệch với mã, xác định đó là lỗi triển khai hay mô tả cũ trước khi sửa. Không hạ chuẩn để khớp lỗi, không ghi đề xuất thành hiện trạng.
+- Trước khi kết thúc lượt triển khai, kiểm tra liên kết, tên token, route và ví dụ bị ảnh hưởng. Nêu tài liệu đã cập nhật hoặc lý do không cần đổi, kết quả kiểm thử và phần chưa xác minh. Không thêm nhật ký rỗng cho thay đổi thuần trình bày.
+
 # Thông báo sau khi gửi biểu mẫu
 
 - Các trang Blade dùng component `x-toast` chung cho thông báo sau khi gửi biểu mẫu. Toast nằm ở góc trên bên phải, tự đóng sau 3 giây và tạm dừng khi người dùng rê chuột hoặc đưa focus vào.
@@ -24,3 +31,17 @@
 - **Tách riêng layout xác thực:** Các trang `auth/login`, `auth/register`, `auth/forgot-password`, `auth/reset-password` BẮT BUỘC kế thừa `layouts.auth` (giao diện độc lập, KHÔNG hiển thị header và footer chung của cửa hàng). Các trang khách hàng và quản trị khác dùng `layouts.owner`.
 - **Khả năng truy cập & Responsive:** Tương phản chữ tối thiểu 4.5:1 (WCAG AA), vùng chạm tối thiểu `44px`, giữ `:focus-visible` rõ ràng, tôn trọng `prefers-reduced-motion`, không cuộn ngang ở màn hình `360px`.
 - **Phạm vi khi làm UI:** Khi người dùng yêu cầu chỉ làm việc trên giao diện, không thay đổi tên field, route, controller, model hay logic nghiệp vụ backend.
+
+# Chuyển động giao diện
+
+Tuân thủ [Motion Design System](docs/MOTION_DESIGN_SYSTEM.md) khi thêm hoặc sửa animation. Dùng token trong `app-php/public/tokens.css`, tái sử dụng hiệu ứng chung, tránh lặp thời gian và easing. Luôn có phương án giảm chuyển động. Không trì hoãn nghiệp vụ hoặc báo thành công trước phản hồi hệ thống. Thử trực tiếp trên trình duyệt thật cả khi bật và tắt chuyển động. Cập nhật tài liệu liên quan trong cùng lượt.
+
+## Bằng chứng khi sửa giao diện
+
+- Đọc hiện trạng, xác định vấn đề và tiêu chí nghiệm thu trước khi thiết kế lại. Phân biệt quan sát trực tiếp, kết luận từ mã và giả thuyết.
+- Kiểm tra các nơi dùng chung component trên trình duyệt thật ở desktop và mobile. Giữ khả năng dùng bàn phím, tương phản và chế độ giảm chuyển động. Lưu bằng chứng trước và sau cho thay đổi quan trọng với cùng dữ liệu an toàn và viewport.
+- Không che lỗi backend. Ghi rõ ca chưa thử, cập nhật tài liệu liên quan trong cùng lượt và chỉ thử thao tác ghi trên môi trường được phép.
+
+## Không gian sống 3D
+
+Chỉ tải thư viện và mô hình 3D trong trang khám phá. Giữ danh sách HTML thay thế, đường trở về cửa hàng và luồng mua thường. Không tạo giá, tồn hay mã hàng giả. Vật thể mua được phải liên kết với dữ liệu hợp lệ. Mô hình minh họa không xác nhận quy cách thật. Khi thêm hoặc đổi vật thể, cập nhật docs/3D_PRODUCT_MAPPING.md, đo chi phí render và kiểm thử trực tiếp trên trình duyệt cả khi mất WebGL.

@@ -8,21 +8,21 @@
     <x-admin-shell>
         <h1>Gợi ý mua cùng</h1>
         <section class="training-summary live-pairs">
-            <svg aria-hidden="true" viewBox="0 0 180 110" fill="none" stroke="#172f75" stroke-width="3" stroke-linejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 180 110" fill="none" stroke="var(--color-primary-deep)" stroke-width="3" stroke-linejoin="round">
                 <g transform="rotate(-12 55 55)">
-                    <path d="M20 31 55 15l35 16v48L55 95 20 79z" fill="#ffdf79"/>
+                    <path d="M20 31 55 15l35 16v48L55 95 20 79z" fill="var(--color-accent-hover)"/>
                     <path d="m20 31 35 16 35-16M55 47v48M38 23l35 16v15"/>
                 </g>
                 <g transform="rotate(12 125 55)">
-                    <path d="M90 31l35-16 35 16v48l-35 16-35-16z" fill="#92b5fc"/>
+                    <path d="M90 31l35-16 35 16v48l-35 16-35-16z" fill="var(--color-tint-border)"/>
                     <path d="m90 31 35 16 35-16m-35 16v48m-17-72 35 16v15"/>
                 </g>
-                <circle cx="90" cy="55" r="17" fill="white"/>
+                <circle cx="90" cy="55" r="17" fill="var(--color-surface)"/>
                 <path d="M81 55h18m-9-9v18"/>
             </svg>
             <h2>Gợi ý đang dùng</h2>
             @if ($stats === null)
-                <p role="alert">Chưa lấy được danh sách cặp. Hãy kiểm tra dịch vụ Python và khóa kết nối. <a href="{{ request()->fullUrl() }}">Thử lại</a></p>
+                <p role="alert">Chưa tải được các sản phẩm mua cùng. Nếu thử lại vẫn gặp lỗi, hãy báo quản trị viên kiểm tra kết nối. <a class="button button-outline" href="{{ request()->fullUrl() }}">Thử lại</a></p>
             @elseif ($stats)
                 <p><strong>{{ number_format($stats['invoices'], 0, ',', '.') }} hóa đơn</strong> · <strong>{{ number_format($stats['pairs'], 0, ',', '.') }} cặp sản phẩm</strong></p>
                 <p class="muted">{{ $sources[$stats['source']] ?? $stats['source'] }}
@@ -125,7 +125,7 @@
                 queued: 'Đang chờ xử lý…',
                 loading: 'Đang lấy danh sách hóa đơn…',
                 reading: 'Đang đọc hóa đơn',
-                training: @js($active['evaluate'] ? 'Đang đánh giá trên tập thử…' : 'Đang gửi dữ liệu sang Python…'),
+                training: @js($active['evaluate'] ? 'Đang đánh giá trên tập thử…' : 'Đang tính gợi ý…'),
                 counting: 'Đang tính các cặp mua cùng',
                 saving: 'Đang lưu gợi ý theo sản phẩm',
             };

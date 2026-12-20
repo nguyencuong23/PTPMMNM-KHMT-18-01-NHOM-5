@@ -26,7 +26,10 @@ Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ ch
     php artisan products:import-online-retail cuong --mode=append
 
 Chỉ dùng lệnh sau khi muốn cập nhật cả tên và đơn giá của các mã đã có.
-Trạng thái bán của sản phẩm hiện có được giữ nguyên.
+Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã
+mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
+số lượng cố định. Khi nhập qua giao diện quản trị, cột stock_quantity
+nếu được điền sẽ cập nhật tồn SKU gốc và ghi nhật ký điều chỉnh.
 
     php artisan products:import-online-retail cuong --mode=overwrite
 
@@ -34,7 +37,9 @@ Trạng thái bán của sản phẩm hiện có được giữ nguyên.
 
     php artisan demo:seed-invoices
 
-Lệnh ghi dữ liệu vào products, invoices và invoice_items.
+Lệnh tạo sản phẩm, SKU gốc và hóa đơn mẫu. Mỗi SKU demo mới có tồn 20.
+Nếu chưa có phương thức giao hàng, lệnh thêm giao hàng miễn phí tại Hà Nội
+để thử COD. Có thể chọn Phường Ba Đình khi đặt đơn.
 
     DEMO-BC     Bàn chải         12.000 đ     Giá trên hóa đơn 0,38 GBP
     DEMO-KDR    Kem đánh răng    25.000 đ     Giá trên hóa đơn 0,78 GBP

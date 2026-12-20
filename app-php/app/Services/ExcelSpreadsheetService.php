@@ -53,7 +53,7 @@ class ExcelSpreadsheetService
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
                     $cells = array_map(
-                        fn ($cell): string => trim((string) $cell->getValue()),
+                        fn ($cell): string => is_bool($cell->getValue()) ? (string) (int) $cell->getValue() : trim((string) $cell->getValue()),
                         $row->getCells()
                     );
                     if (array_filter($cells, fn (string $v): bool => $v !== '') !== []) {

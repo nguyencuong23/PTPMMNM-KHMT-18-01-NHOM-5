@@ -34,12 +34,17 @@ class ProductRequest extends FormRequest
         }
     }
 
-    public function rules(): array
+    public static function productRules(): array
     {
-        $rules = [
+        return [
             'name' => ['required', 'string', 'max:255'],
             'unit_price' => ['bail', 'required', 'numeric', 'regex:/\A-?\d+(?:\.\d+)?\z/', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
         ];
+    }
+
+    public function rules(): array
+    {
+        $rules = self::productRules();
 
         if ($this->isMethod('POST')) {
             $rules['stock_code'] = [

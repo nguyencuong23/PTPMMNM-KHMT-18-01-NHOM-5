@@ -95,8 +95,23 @@
     --shadow-md: 0 8px 24px rgb(15 31 26 / 8%);
     --shadow-lg: 0 20px 52px rgb(15 31 26 / 14%);
 
-    --motion-fast: 150ms ease;
-    --motion-base: 220ms cubic-bezier(.2, .8, .2, 1);
+    --time-instant: 80ms;
+    --time-press: 100ms;
+    --time-fast: 150ms;
+    --time-base: 220ms;
+    --time-smooth: 300ms;
+    --time-page: 400ms;
+    --time-expressive: 520ms;
+    --time-success: 680ms;
+    --time-step: 45ms;
+    --ease-standard: ease;
+    --ease-enter: cubic-bezier(.2,.8,.2,1);
+    --ease-exit: cubic-bezier(.4,0,1,1);
+    --ease-emphasized: cubic-bezier(.22,1,.36,1);
+    --ease-spring: cubic-bezier(.3,1.4,.5,1);
+    --motion-fast: var(--time-fast) var(--ease-standard);
+    --motion-base: var(--time-base) var(--ease-enter);
+    --motion-smooth: var(--time-smooth) var(--ease-emphasized);
 
     color: var(--color-ink);
     background: var(--color-bg);

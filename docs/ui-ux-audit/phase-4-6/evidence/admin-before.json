@@ -1,0 +1,46 @@
+{
+  "products": {
+    "url": "/admin/products",
+    "h": "Sản phẩm",
+    "small": [
+      "adm-brand-link/172/34",
+      "adt-icon-btn/34/44",
+      "pagination-num/36/36",
+      "pagination-num/43/36"
+    ]
+  },
+  "edit": {
+    "url": "/admin/skus/4272200/edit",
+    "h": "Sửa SKU UI-4-B",
+    "small": [
+      "adm-brand-link/172/34"
+    ]
+  },
+  "sale": {
+    "url": "/admin/sales/DH-TJ9O4LJCFXXGLA9U",
+    "h": "Đơn DH-TJ9O4LJCFXXGLA9U",
+    "small": [
+      "adm-brand-link/172/34"
+    ]
+  },
+  "shipping": {
+    "url": "/admin/shipping",
+    "h": "Phương thức giao hàng",
+    "small": [
+      "adm-brand-link/172/34",
+      "inline-flex/51/20",
+      "inline-flex/14/20",
+      "inline-flex/11/20",
+      "inline-flex/328/20"
+    ]
+  },
+  "error": 2,
+  "recommendations": {
+    "url": "/admin/recommendations",
+    "h": "Gợi ý mua cùng",
+    "small": [
+      "adm-brand-link/172/34",
+      "/54/20"
+    ]
+  }
+}

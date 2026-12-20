@@ -6,7 +6,6 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -37,27 +36,30 @@ class HomeController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::active();
+        $query = Product::active()->with('skus');
         if ($search !== '') {
-            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
-            $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$escaped.'%']);
+            $query->where(fn ($q) => $q->matchingName($search)
+                ->orWhereHas('skus', fn ($sku) => $sku->whereRaw('LOWER(code) = LOWER(?)', [$search])));
         }
 
-        if ($priceRange === 'under_50') {
-            $query->where('unit_price', '<', 50000);
-        } elseif ($priceRange === '50_200') {
-            $query->whereBetween('unit_price', [50000, 200000]);
-        } elseif ($priceRange === 'over_200') {
-            $query->where('unit_price', '>', 200000);
+        $offers = function ($q) use ($priceRange) {
+            $q->where('is_active', true)->where('unit_price', '>', 0);
+            match ($priceRange) {
+                'under_50' => $q->where('unit_price', '<', 50000),
+                '50_200' => $q->whereBetween('unit_price', [50000, 200000]),
+                'over_200' => $q->where('unit_price', '>', 200000),
+                default => null,
+            };
+        };
+        if ($priceRange !== '') {
+            $query->whereHas('skus', $offers);
         }
-
-        if ($sort === 'price_asc') {
-            $query->orderBy('unit_price')->orderByDesc('id');
-        } elseif ($sort === 'price_desc') {
-            $query->orderByDesc('unit_price')->orderByDesc('id');
-        } else {
-            $query->orderByDesc('id');
+        if ($sort !== 'newest') {
+            $query->withMin(['skus as starting_price' => $offers], 'unit_price')
+                ->withExists(['skus as price_available' => $offers])->orderByDesc('price_available')
+                ->orderBy('starting_price', $sort === 'price_asc' ? 'asc' : 'desc');
         }
+        $query->orderByDesc('id');
 
         $products = $query
             ->paginate(12)
@@ -91,11 +93,11 @@ class HomeController extends Controller
         $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
         $pattern = '%'.$escaped.'%';
 
-        $products = Product::active()
-            ->where(function ($builder) use ($pattern) {
+        $products = Product::active()->with('skus')
+            ->where(function ($builder) use ($pattern, $term) {
                 $builder
-                    ->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
-                    ->orWhereRaw("LOWER(stock_code) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+                    ->matchingName($term)
+                    ->orWhereHas('skus', fn ($sku) => $sku->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
             })
             ->orderByDesc('id')
             ->limit(6)
@@ -106,9 +108,10 @@ class HomeController extends Controller
                 'id' => $product->id,
                 'name' => $product->displayName(),
                 'stock_code' => $product->stock_code,
-                'price' => $product->formattedUnitPrice(),
+                'price' => $product->catalogPrice(),
+                'availability' => $product->stockSummary()['label'],
                 'url' => route('products.show', $product),
-                'image' => asset($product->photoPath()),
+                'image' => asset($product->skus->count() === 1 ? $product->skus->first()->photoPath() : $product->photoPath()),
                 'is_essentials' => true,
                 'size' => 1,
                 'col' => 0,

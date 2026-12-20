@@ -1,0 +1,86 @@
+# Hành trình và kiểm thử UX
+
+[Tra cứu UI/UX](UI_DESIGN_SYSTEM.md) · [Viết prompt](UI_PROMPTS.md) · [Route hiện hành](../app-php/routes/web.php)
+
+## Người dùng và mục tiêu
+
+Đây là giả thuyết thiết kế dựa trên tính năng. Cần quan sát người dùng để xác nhận nhu cầu và mức độ khó.
+
+| Vai trò và bối cảnh | Hành trình | Điểm cần quan sát |
+|---|---|---|
+| Khách đang so sánh vài món trên điện thoại | Tìm theo tên → lọc giá → xem chi tiết → đăng nhập khi cần mua | Có phân biệt được hai món tên gần nhau và hiểu vì sao phải đăng nhập? |
+| Người mua đã đăng nhập, cần sửa đơn | Kiểm tra giỏ → xác nhận → xem mã đơn → theo dõi yêu cầu hủy | Có nhận ra tổng mới và phân biệt gửi yêu cầu với hủy thành công? |
+| Chủ shop xử lý nhiều bản ghi | Xem tổng quan → tra mã → kiểm tra dữ liệu → thực hiện → xác minh kết quả | Có chọn nhầm hàng, nhập trùng hoặc bỏ qua lỗi không? |
+
+## Bản đồ màn hình
+
+Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần thử trên trình duyệt. Đường dẫn view tính từ [resources/views](../app-php/resources/views). Các trang quản trị yêu cầu đăng nhập và quyền chủ shop.
+
+| Điểm vào và view | Thao tác và kết quả | Ca biên và đường phục hồi |
+|---|---|---|
+| `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | So sánh chọn gợi ý với Enter. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
+| `/products/{id}` · `product` | Xem tên, mã, giá và số lượng. Thêm vào giỏ cần đăng nhập | Thử 0 và vượt giới hạn hiện trên ô. Kiểm tra thông báo, số lượng và huy hiệu giỏ. Đối chiếu quy cách với dòng giỏ và bản chụp đơn |
+| `/login`, `/register` · `auth/login`, `auth/register` | Khách nhập thông tin, gửi form và theo chuyển hướng | Sai thông tin, email đã dùng. Lỗi trong form, không toast lỗi trùng. Thử lại với tài khoản thử |
+| `/forgot-password` → `/reset-password/{token}` · `auth/forgot-password`, `auth/reset-password` | Xin liên kết qua email, mở liên kết và đặt lại mật khẩu | Email sai định dạng, token hết hạn, xác nhận không khớp. Kiểm tra cách xin lại liên kết |
+| `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |
+| `/my-orders` → `/orders/{code}` · `order-history`, `order` | Lọc trạng thái, mở mã đơn, gửi lý do hủy nếu được phép | Đơn trống, lý do trống, 500 và 501 ký tự. Phân biệt chờ duyệt, được duyệt, bị từ chối sau khi tải lại |
+| `/admin` · `admin/index` → `/admin/orders` | Chủ shop tra mã để mở chi tiết đơn | Mã sai quay về quản trị với lỗi. Mã đúng phải khớp đơn đang xem |
+| `/admin/cancellations` · `admin/cancellations` | Đọc lý do, duyệt hủy hoặc từ chối | Dùng hai đơn thử riêng, đối chiếu trạng thái phía khách. Không áp quyết định sang dòng khác |
+| `/admin/products` · `admin/products/index`, `admin/products/form` | Tìm, tạo, sửa, ẩn hoặc hiện lại, nhập và xuất danh sách | Thử trường sai, tên dài, tệp sai. Xác minh đúng mã hàng và kết quả phía cửa hàng |
+| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận |
+| `/admin/recommendations` · `admin/recommendations`, `admin/pair` | Xem gợi ý, mở cặp, chạy huấn luyện, theo dõi tiến độ hoặc đánh giá | Phân biệt chưa có dữ liệu, đang chạy, thất bại và hoàn tất. Kiểm tra phục hồi khi tải lại |
+
+## Phác thảo để thử trước khi sửa
+
+Các sơ đồ thể hiện thứ tự đọc đề xuất. Dùng trang đang chạy với dữ liệu thử làm nguyên mẫu tương tác. Không coi sơ đồ là ảnh chụp hiện trạng.
+
+```text
+Trang chủ 360px         Giỏ hàng 360px          Nhập hóa đơn trên desktop
+Logo     Giỏ            Giỏ hàng                Tên trang       Tải mẫu
+[Tìm sản phẩm]          Ảnh  Tên món  Giá        Chọn tệp        Xem trước
+[Lọc giá] [Sắp xếp]          −  2  +   Bỏ        Tóm tắt kết quả
+Ảnh       Ảnh           Tổng tiền               Dòng | Dữ liệu | Lỗi cần sửa
+Tên       Tên           [Tiếp tục đặt hàng]          [Đặt lại]   [Xác nhận nhập]
+Giá       Giá           Thường mua cùng
+```
+
+Trên desktop, thử đặt tổng giỏ cạnh danh sách. Trên mobile, đọc theo thứ tự món → tổng → xác nhận. Khi chưa có món, thay vùng xác nhận bằng lối quay về mua hàng. Với bảng nhập trên mobile, ưu tiên số dòng và nguyên nhân lỗi trước chi tiết dài.
+
+## Đánh giá khả năng sử dụng
+
+1. Chọn một nhiệm vụ và dữ liệu thử có kết quả biết trước. Ví dụ “Bạn muốn bỏ một trong hai món, kiểm tra số tiền còn lại rồi đặt đơn. Hãy cho biết mã đơn vừa tạo.” Không chỉ sẵn nút cần bấm.
+2. Ghi mốc trước khi sửa. Đo từ lúc giao nhiệm vụ đến khi người thử đọc đúng mã. Ghi hoàn thành độc lập, cần trợ giúp hoặc thất bại, thời gian, số lần thao tác nhầm và bước bị kẹt. Hỏi “Bạn nghĩ điều gì vừa xảy ra?” sau bước dễ hiểu nhầm.
+3. Chạy lại cùng nhiệm vụ ở cùng kích thước và dữ liệu tương đương. Tách kiểm thử chức năng của agent khỏi quan sát người dùng. Không suy ra tỷ lệ chuyển đổi từ một lượt thử.
+4. Với thay đổi UI, chạy ứng dụng thật. Thử đường thành công, lỗi, biên, thao tác bàn phím và các kích thước trong [MASTER](../app-php/design-system/tiem-thiet-yeu/MASTER.md). Kiểm tra focus, tương phản, cuộn ngang, giảm chuyển động và phản hồi sau gửi. Chỉ tạo đơn, nhập dữ liệu hoặc chạy huấn luyện trong môi trường thử an toàn.
+
+| Phiên bản, vai trò, trình duyệt, kích thước | Nhiệm vụ và dữ liệu | Kỳ vọng | Quan sát trước → sau | Kết luận và bằng chứng |
+|---|---|---|---|---|
+| … | … | … | … | Đạt / chưa đạt / chưa thử kèm lý do |
+
+Ưu tiên lỗi chặn hoàn thành hoặc gây sai dữ liệu, rồi đến lỗi làm người dùng chọn nhầm hoặc phải thử lại, cuối cùng là vấn đề trình bày. Nếu nguyên nhân nằm ở nghiệp vụ, ghi riêng để xử lý đúng phạm vi.
+
+## Giai đoạn 4
+
+- Khách chọn quy cách, kiểm tra giá, tồn và đơn vị. Khi giá đổi, xác nhận giá mới tại giỏ. Nếu đổi trùng SKU đã có, kiểm tra tổng số lượng trước khi gộp.
+- Tại `/checkout`, nhập địa chỉ, chọn phương thức giao, xem phí và tổng COD rồi xác nhận. Lỗi giữ dữ liệu hợp lệ và đưa focus về trường sai. Sau chuyển hướng, xem mã đơn, ba trạng thái và yêu cầu hủy nếu đủ điều kiện.
+- Chủ shop kiểm kê tại `/admin/skus`, cấu hình vùng giao tại `/admin/shipping`, cập nhật đơn tại `/admin/sales`. Đối chiếu kho sau hủy theo [hướng dẫn](GIAI_DOAN_4.md).
+
+## Chuyển động và phản hồi
+
+Thử tìm tỉnh không dấu, chọn phường bằng mũi tên và Enter, rồi đổi tỉnh để kiểm tra việc xóa phường và phí cũ. Đối chiếu tổng COD. Thử Back từ trang sản phẩm, thêm hàng lỗi, hủy xóa, đổi SKU nhanh và tải lại biên nhận. Xem [quy chuẩn chuyển động](MOTION_DESIGN_SYSTEM.md).
+
+## Khi sửa đơn và chọn địa chỉ
+
+- Khi xóa, kiểm tra tên, quy cách và số lượng. Escape đóng hộp thoại. Sau lỗi cập nhật giỏ, chỉ bỏ cảnh báo khi máy chủ xác nhận thành công. Giữ focus nếu khách chưa chuyển sang nơi khác.
+- Chọn tỉnh rồi lọc phường, xã. Enter xác nhận mục đang chọn hoặc kết quả duy nhất. Khi có nhiều lựa chọn, dùng phím mũi tên. Mở lại cùng tỉnh phải giữ phường và phí. Đổi tỉnh phải chọn lại phường. Máy chủ quyết định phí cuối cùng.
+- Từ tổng quan quản trị, mở danh sách đơn chờ xác nhận hoặc SKU sắp hết và đã hết. Kiểm tra trạng thái giao và thanh toán riêng khi xem đơn.
+
+## Thường mua cùng trên trang HTML riêng
+
+Khách mở `/demo`, chọn một sản phẩm đang bán và bấm **Xem gợi ý**. Khi đổi lựa chọn, kết quả cũ biến mất. Kiểm tra bằng bàn phím và ở 360px. Với bộ demo, chọn bàn chải phải thấy kem đánh răng, giá và 6/8 hóa đơn (75%). Không thay đổi giỏ hàng.
+
+Trong khi tải, trang thông báo bằng chữ. Khi không có gợi ý, chọn món khác. Nếu dịch vụ lỗi, bấm **Thử lại** với lựa chọn cũ. Nếu món vừa ngừng bán hoặc danh sách trống, bấm **Tải lại** để lấy danh sách mới.
+
+## Khám phá căn hộ
+
+Từ khu vực sau danh sách sản phẩm trang đầu, mở căn hộ, chọn phòng rồi chọn dấu cộng hoặc danh sách HTML. Khi đăng nhập từ bảng mua, khách quay lại SKU của vật thể. Chọn quy cách, số lượng và thêm. Kiểm tra phản hồi trước khi cập nhật huy hiệu. Gợi ý trong căn hộ có nút tìm vị trí, gợi ý ngoài căn hộ mở trang chi tiết. Tiếp tục qua giỏ và checkout hiện có.

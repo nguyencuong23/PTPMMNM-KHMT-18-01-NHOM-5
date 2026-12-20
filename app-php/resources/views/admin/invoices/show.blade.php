@@ -42,7 +42,7 @@
                 </div>
             @else
                 <div class="table-scroll">
-                    <table class="data-table">
+                    <table class="data-table adm-invoice-lines">
                         <thead>
                             <tr>
                                 <th scope="col">Mã hàng</th>
@@ -73,9 +73,9 @@
                                             <span class="muted">Chưa có trong danh mục</span>
                                         @endif
                                     </td>
-                                    <td class="col-num">{{ $item->quantity }}</td>
-                                    <td class="col-num">{{ $item->formattedUnitPrice() }}</td>
-                                    <td class="col-num">{{ $item->formattedLineTotal() }}</td>
+                                    <td class="col-num" data-label="Số lượng">{{ $item->quantity }}</td>
+                                    <td class="col-num" data-label="Đơn giá (GBP)">{{ $item->formattedUnitPrice() }}</td>
+                                    <td class="col-num" data-label="Thành tiền (GBP)">{{ $item->formattedLineTotal() }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
