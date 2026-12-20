@@ -37,6 +37,8 @@
     @endphp
     <link rel="stylesheet" href="{{ asset($theme) }}?v={{ filemtime(public_path($theme)) }}">
     <link rel="stylesheet" href="{{ asset('pages.css') }}?v={{ filemtime(public_path('pages.css')) }}">
+    <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
+    <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
     @stack('scripts')
 </head>
 <body @class(['is-storefront' => ! $isAdmin, 'is-admin' => $isAdmin])>

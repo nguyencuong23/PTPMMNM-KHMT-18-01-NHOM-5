@@ -117,7 +117,7 @@
     opacity: 0;
     visibility: hidden;
     transform: translate(-50%, -12px) scale(.94);
-    transition: opacity var(--motion-fast), transform 300ms cubic-bezier(.2,.8,.2,1), visibility 0s 180ms;
+    transition: opacity var(--motion-fast), transform var(--motion-smooth), visibility 0s var(--time-fast);
 }
 .cup-preview[aria-hidden=false] {
     visibility: visible;
@@ -139,7 +139,7 @@
 .cup-preview b { font-variant-numeric: tabular-nums; font-size: 1rem; }
 .cup-preview:hover b { text-decoration: underline; }
 .breakfast :focus-visible { outline: 3px solid var(--color-primary-deep); outline-offset: 2px; box-shadow: 0 0 0 6px var(--color-surface); }
-.breakfast img { transition: transform 320ms cubic-bezier(.2,.8,.2,1); }
+.breakfast img { transition: transform var(--motion-smooth); }
 .breakfast:has(.cup-flower[aria-expanded=true]) img { transform: scale(1.08); }
 .breakfast:has(.cup-rim[aria-expanded=true]) img { transform: translateX(-2.6%) scale(1.08); }
 @media (prefers-reduced-motion: reduce) {
@@ -368,36 +368,6 @@
     .mp-control-select { align-items: center; min-width: 180px; }
     #catalog-price-filter { min-width: 216px; }
     .mp-control-select::picker-icon { display: none; }
-    .mp-control-select::picker(select) {
-        margin-block: 6px;
-        padding: 6px;
-        min-width: min(212px, 100vw - 32px);
-        max-height: min(264px, 48dvh);
-        overscroll-behavior: contain;
-        background: var(--color-surface);
-        color: var(--color-ink);
-        border: 1px solid var(--color-divider);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-lg);
-        font: 500 .9rem/1.4 var(--font-sans);
-        font-variant-numeric: tabular-nums;
-        scrollbar-color: var(--color-primary) var(--color-canvas);
-        scrollbar-width: thin;
-        animation: shop-reveal 180ms ease-out;
-    }
-    .mp-control-select option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
-        border-radius: var(--radius-md);
-        min-height: 46px;
-        cursor: pointer;
-    }
-    .mp-control-select option::checkmark { order: 1; margin-inline-start: auto; color: var(--color-primary); }
-    .mp-control-select option:hover { background: var(--color-canvas); }
-    .mp-control-select option:checked { color: var(--color-primary-deep); background: var(--color-tint-strong); font-weight: 700; }
-    .mp-control-select option:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
     @media (max-width: 680px) {
         .mp-control-select, #catalog-price-filter { min-width: 0; }
     }
@@ -494,6 +464,8 @@
     box-shadow: var(--shadow-sm);
 }
 
+.mp-card-status { max-width: 100%; overflow-wrap: anywhere; }
+.mp-card-status:is(.is-unknown,.is-inactive,.is-unpriced) { background: var(--color-canvas); color: var(--color-muted); }
 .mp-card-status.is-low {
     background: var(--color-accent-hover);
     color: var(--color-ink);
