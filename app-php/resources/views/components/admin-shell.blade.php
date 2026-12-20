@@ -5,8 +5,8 @@
     $invoiceCount ??= \App\Models\Invoice::count();
     $pendingCancellations ??= \Illuminate\Support\Facades\DB::table('order_cancellations')->where('status', 'pending')->count();
 
-    $isProductsOpen = request()->routeIs('admin.products.*');
-    $isOrdersOpen = request()->routeIs('admin.invoices.*', 'admin.cancellations', 'orders.lookup');
+    $isProductsOpen = request()->routeIs('admin.products.*', 'admin.skus.*');
+    $isOrdersOpen = request()->routeIs('admin.invoices.*', 'admin.cancellations', 'orders.lookup', 'admin.sales.*', 'admin.shipping.*');
     $isAnalyticsOpen = request()->routeIs('admin.recommendations.*');
 
     $adminUser = auth()->user();
@@ -90,6 +90,11 @@
                             + Thêm sản phẩm
                         </a>
                     </li>
+                    <li>
+                        <a class="adm-sublink" href="{{ route('admin.skus.index') }}" @if (request()->routeIs('admin.skus.*')) aria-current="page" @endif>
+                            SKU và tồn kho
+                        </a>
+                    </li>
                 </ul>
             </details>
 
@@ -113,6 +118,11 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
+                        <a class="adm-sublink" href="{{ route('admin.sales.index') }}" @if (request()->routeIs('admin.sales.*')) aria-current="page" @endif>
+                            Đơn hàng trực tuyến
+                        </a>
+                    </li>
+                    <li>
                         <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
                             Danh sách hóa đơn
                             <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
@@ -132,8 +142,8 @@
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" href="{{ route('orders.lookup') }}" @if (request()->routeIs('orders.lookup')) aria-current="page" @endif>
-                            Tra cứu đơn khách
+                        <a class="adm-sublink" href="{{ route('admin.shipping.index') }}" @if (request()->routeIs('admin.shipping.*')) aria-current="page" @endif>
+                            Phương thức giao hàng
                         </a>
                     </li>
                 </ul>
