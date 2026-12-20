@@ -77,3 +77,7 @@ Thử sản phẩm có hai quy cách ở 360px và 1440px. Đổi SKU trong gi�
 ## Mẫu kiểm tra thay đổi
 
 Ghi màn hình, thao tác, lỗi quan sát và điều kiện đạt. Tìm các nơi dùng chung. So sánh ảnh trước và sau ở 390 và 1440 px, thử 360 px, bàn phím, giảm chuyển động, lỗi mạng và thử lại. Nêu rõ phần đã đo và giả thuyết. Tham khảo [audit 4.6](UI_UX_AUDIT_PHASE_4_6.md).
+
+## Kiểm tra cảnh căn hộ
+
+Đối chiếu mã SKU với vị trí, kiểm tra che khuất từ nhiều hướng, đơn vị mét, mức phóng và khung hình trên mobile. Kiểm tra chọn bằng danh sách khi WebGL tắt, lỗi mạng và giỏ sau khi chuyển trang. Đo cả khi đứng yên và chuyển phòng.

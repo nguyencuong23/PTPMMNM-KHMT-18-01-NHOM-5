@@ -74,3 +74,7 @@ Thử tìm tỉnh không dấu, chọn phường bằng mũi tên và Enter, r�
 - Khi xóa, kiểm tra tên, quy cách và số lượng. Escape đóng hộp thoại. Sau lỗi cập nhật giỏ, chỉ bỏ cảnh báo khi máy chủ xác nhận thành công. Giữ focus nếu khách chưa chuyển sang nơi khác.
 - Chọn tỉnh rồi lọc phường, xã. Enter xác nhận mục đang chọn hoặc kết quả duy nhất. Khi có nhiều lựa chọn, dùng phím mũi tên. Mở lại cùng tỉnh phải giữ phường và phí. Đổi tỉnh phải chọn lại phường. Máy chủ quyết định phí cuối cùng.
 - Từ tổng quan quản trị, mở danh sách đơn chờ xác nhận hoặc SKU sắp hết và đã hết. Kiểm tra trạng thái giao và thanh toán riêng khi xem đơn.
+
+## Khám phá căn hộ
+
+Từ khu vực sau danh sách sản phẩm trang đầu, mở căn hộ, chọn phòng rồi chọn dấu cộng hoặc danh sách HTML. Khi đăng nhập từ bảng mua, khách quay lại SKU của vật thể. Chọn quy cách, số lượng và thêm. Kiểm tra phản hồi trước khi cập nhật huy hiệu. Gợi ý trong căn hộ có nút tìm vị trí, gợi ý ngoài căn hộ mở trang chi tiết. Tiếp tục qua giỏ và checkout hiện có.

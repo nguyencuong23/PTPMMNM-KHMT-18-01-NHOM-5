@@ -1,0 +1,13 @@
+{
+  "outOfStock": [
+    "Hết hàng",
+    true
+  ],
+  "unavailable": "Tạm thời chưa tải được gợi ý mua cùng.\nThử tải lại gợi ý",
+  "labels": [
+    "Cốc đơn",
+    "Bộ đôi"
+  ],
+  "stale": "Giá đã thay đổi. Vui lòng kiểm tra lại.",
+  "both": true
+}
