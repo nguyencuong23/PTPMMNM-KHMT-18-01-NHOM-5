@@ -31,9 +31,10 @@
                 <div @class(['checkout-wide'=>$field==='address', 'area-picker'=>$area])>
                     <label for="delivery-{{ $field }}">{{ $label }}</label>
                     <input id="delivery-{{ $field }}" name="{{ $field }}" type="{{ $field === 'phone' ? 'tel' : 'text' }}" autocomplete="{{ $area ? 'off' : $autocomplete }}" required maxlength="{{ $limit }}"
-                        @if ($area) role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="options-{{ $field }}" placeholder="{{ $field==='province' ? 'Tìm tỉnh, thành phố' : 'Tìm phường, xã, đặc khu' }}" @endif
-                        value="{{ $previous($field, $field === 'recipient_name' ? auth()->user()->name : '') }}" @error($field) aria-invalid="true" aria-describedby="error-{{ $field }}" @enderror>
+                        @if ($area) role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-describedby="delivery-{{ $field }}-hint @if($errors->has($field))error-{{ $field }}@endif" aria-expanded="false" aria-controls="options-{{ $field }}" placeholder="{{ $field==='province' ? 'Tìm tỉnh, thành phố' : 'Tìm phường, xã, đặc khu' }}" @endif
+                        value="{{ $previous($field, $field === 'recipient_name' ? auth()->user()->name : '') }}" @error($field) aria-invalid="true" @unless($area) aria-describedby="error-{{ $field }}" @endunless @enderror>
                     @if ($area)
+                        <small hidden class="checkout-error" id="delivery-{{ $field }}-hint" role="alert">Hãy chọn {{ $field === 'province' ? 'tỉnh hoặc thành phố' : 'phường, xã hoặc đặc khu' }} trong danh sách.</small>
                         <ul hidden id="options-{{ $field }}" role="listbox" aria-label="{{ $label }}"></ul>
                     @endif
                     @error($field)<small class="checkout-error" id="error-{{ $field }}">{{ $message }}</small>@enderror
