@@ -65,6 +65,9 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::get('/shipping', [ShippingController::class, 'index'])->name('shipping.index');
         Route::post('/shipping', [ShippingController::class, 'store'])->name('shipping.store');
         Route::patch('/shipping/{id}', [ShippingController::class, 'update'])->whereNumber('id')->name('shipping.update');
+        Route::get('/sales', [OrderController::class, 'sales'])->name('sales.index');
+        Route::get('/sales/{code}', [OrderController::class, 'adminShow'])->name('sales.show');
+        Route::patch('/sales/{code}', [OrderController::class, 'update'])->name('sales.update');
 
         Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
         Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');

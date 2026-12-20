@@ -6,15 +6,18 @@
     @forelse ($requests as $entry)
         <article class="cancel-review">
             <div class="receipt-heading">
-                <a href="{{ route('orders.show', $entry->order_code) }}">{{ $entry->order_code }}</a>
+                <a href="{{ route('admin.sales.show', $entry->order_code) }}">{{ $entry->order_code }}</a>
                 <x-order-state :status="$entry->status" />
             </div>
+            <p>Đơn hàng · {{ App\Models\Order::STATUS_LABELS[$entry->order_status] ?? 'Đơn lưu trữ' }}</p>
             <p class="muted">Gửi lúc {{ \Carbon\Carbon::parse($entry->requested_at)->tz('Asia/Ho_Chi_Minh')->format('d/m/Y H:i') }}</p>
             <p><strong>Lý do hủy</strong> · {{ $entry->reason }}</p>
             @if ($entry->status === 'pending')
                 <form class="confirm-bar" method="post" action="{{ route('admin.cancellations.review', $entry->order_id) }}">
                     @csrf
                     @method('PATCH')
+                    @error('decision') <p class="cancel-error">{{ $message }}</p> @enderror
+                    @error('action') <p class="cancel-error">{{ $message }}</p> @enderror
                     <button class="button" name="decision" value="approved">Duyệt hủy</button>
                     <button class="button button-outline" name="decision" value="rejected">Từ chối</button>
                 </form>
