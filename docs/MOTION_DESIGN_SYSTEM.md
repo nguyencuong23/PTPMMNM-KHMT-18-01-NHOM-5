@@ -59,3 +59,7 @@ Số liệu có nhiễu giữa các lần chạy. Mẫu nhỏ không kết luậ
 ## Địa chỉ và cập nhật giỏ
 
 Đổi hướng danh sách theo vùng nhìn thấy ngay khi mở hoặc đổi kích thước. Cuộn tới lựa chọn trong danh sách, tránh kéo trang theo focus. Khi cập nhật số lượng, kiểm tra phản hồi từ máy chủ và vị trí focus cả khi tắt chuyển động. Không phát hiệu ứng thành công cho yêu cầu lỗi.
+
+## Chuyển động trong căn hộ
+
+Mở đầu 1.350ms một lần mỗi phiên tab, chuyển phòng 780ms, tập trung món đồ 620ms, trở lại 560ms, zoom bằng nút 210ms. Chuyển từ tư thế hiện tại, ngắt khi kéo. Tắt chuyển cảnh tự động khi giảm chuyển động. Chỉ cho ảnh bay sau khi server xác nhận.

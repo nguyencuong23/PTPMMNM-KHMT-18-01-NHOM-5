@@ -41,3 +41,7 @@ Tuân thủ [Motion Design System](docs/MOTION_DESIGN_SYSTEM.md) khi thêm hoặ
 - Đọc hiện trạng, xác định vấn đề và tiêu chí nghiệm thu trước khi thiết kế lại. Phân biệt quan sát trực tiếp, kết luận từ mã và giả thuyết.
 - Kiểm tra các nơi dùng chung component trên trình duyệt thật ở desktop và mobile. Giữ khả năng dùng bàn phím, tương phản và chế độ giảm chuyển động. Lưu bằng chứng trước và sau cho thay đổi quan trọng với cùng dữ liệu an toàn và viewport.
 - Không che lỗi backend. Ghi rõ ca chưa thử, cập nhật tài liệu liên quan trong cùng lượt và chỉ thử thao tác ghi trên môi trường được phép.
+
+## Không gian sống 3D
+
+Chỉ tải thư viện và mô hình 3D trong trang khám phá. Giữ danh sách HTML thay thế, đường trở về cửa hàng và luồng mua thường. Không tạo giá, tồn hay mã hàng giả. Vật thể mua được phải liên kết với dữ liệu hợp lệ. Mô hình minh họa không xác nhận quy cách thật. Khi thêm hoặc đổi vật thể, cập nhật docs/3D_PRODUCT_MAPPING.md, đo chi phí render và kiểm thử trực tiếp trên trình duyệt cả khi mất WebGL.

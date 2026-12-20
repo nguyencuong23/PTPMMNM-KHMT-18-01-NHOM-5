@@ -1,0 +1,12 @@
+{
+  "empty": "Chưa có dữ liệu mua cùng cho sản phẩm này.",
+  "related": [
+    [
+      "21535",
+      true
+    ]
+  ],
+  "animations": 0,
+  "noGL": true,
+  "noGLitem": "SKU · 21527"
+}

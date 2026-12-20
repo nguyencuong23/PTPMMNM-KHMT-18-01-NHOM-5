@@ -81,3 +81,7 @@ Không tạo token riêng theo màn hình. Ưu tiên transform và opacity, hi�
 ## Kiểm tra component mua hàng
 
 Dùng phân trang chung và giữ nút trong thanh lọc đủ 44 × 44 px khi co chiều ngang. Ở 360 px, kiểm tra mã đơn dài, thẻ trạng thái nhiều hàng, vị trí danh sách địa chỉ so với header và cạnh dưới vùng hiển thị. Kiểm tra cả trường hợp mở lại lựa chọn bằng Enter. Xem [bằng chứng 4.6](../../../docs/UI_UX_AUDIT_PHASE_4_6.md).
+
+## Khám phá 3D
+
+Giữ UI bằng token hiện hành và giao diện HTML thay thế. Bảng màu vật liệu chỉ dành cho WebGL trong public/living. Không sử dụng mô hình nhóm như chứng cứ về thông số SKU. Tham khảo [quy tắc dựng cảnh](../../../docs/3D_LIVING_SPACE.md).
