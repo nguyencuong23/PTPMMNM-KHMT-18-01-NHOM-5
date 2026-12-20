@@ -84,6 +84,9 @@
                                         <a class="cart-item-name" href="{{ route('products.show', $product) }}">{{ $product->displayName() }}</a>
                                         <div class="cart-item-meta">
                                             <span class="cart-item-sku">Mã {{ $product->stock_code }}</span>
+                                            @if ($item['quantity'] > $product->stock_quantity)
+                                                <strong class="cart-warn">Kho còn {{ $product->stock_quantity }} sản phẩm</strong>
+                                            @endif
                                             <span class="cart-item-mobile-unit">{{ App\Cart::display($product->unit_price) }} / món</span>
                                         </div>
                                     @else
@@ -155,7 +158,7 @@
 
                 <div class="cart-checkout-right">
                     @if (!$available)
-                        <p class="cart-warn">Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>
+                        <p class="cart-warn">Hãy giảm số lượng hoặc bỏ món không đủ hàng hay đã ngừng bán.</p>
                     @endif
 
                     <div class="cart-checkout-total">

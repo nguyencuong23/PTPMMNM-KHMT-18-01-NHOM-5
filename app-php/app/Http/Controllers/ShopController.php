@@ -57,6 +57,9 @@ class ShopController extends Controller
 
     public function add(Request $request, int $id, Recommender $recommender)
     {
+        $request->validate(['quantity' => ['sometimes', 'required', 'integer', 'between:1,99']], [
+            'quantity.*' => 'Chọn số lượng từ 1 đến 99.',
+        ]);
         $response = $this->change($request, $id, 'add');
         if ($response->getTargetUrl() === route('products.show', $id) && $request->session()->has('status')) {
             $codes = $request->user()->cartItems()->join('products', 'products.id', '=', 'cart_items.product_id')
@@ -87,13 +90,14 @@ class ShopController extends Controller
 
             return response()->json([
                 'ok' => ! $request->session()->has('error'),
-                'error' => $request->session()->pull('error'),
+                'error' => $request->session()->get('error'),
                 'item_id' => $id,
                 'quantity' => $updatedItem['quantity'] ?? 0,
                 'subtotal_formatted' => $updatedItem ? Cart::display(Cart::decimal($updatedItem['subtotal'])) : '',
                 'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
                 'total_qty' => $totalQty,
                 'version' => $cart['version'],
+                'available' => $cart['available'],
             ]);
         }
 
@@ -103,7 +107,7 @@ class ShopController extends Controller
     private function change(Request $request, int $id, string $action)
     {
         $addQty = $action === 'add'
-            ? max(1, min(99, (int) $request->input('quantity', 1)))
+            ? $request->integer('quantity', 1)
             : 1;
 
         return Cart::change($request->user(), function ($items) use ($id, $action, $addQty) {
@@ -120,11 +124,15 @@ class ShopController extends Controller
                 }
                 $item->decrement('quantity');
             } else {
-                if (!Product::active()->whereKey($id)->lockForUpdate()->first()) {
+                $product = Product::active()->whereKey($id)->lockForUpdate()->first();
+                if (!$product) {
                     return redirect()->route('cart')->with('error', 'Sản phẩm đã ngừng bán. Vui lòng kiểm tra lại giỏ hàng.');
                 }
                 if (($item?->quantity ?? 0) + $addQty > 999) {
                     return back()->with('error', 'Tối đa 999 sản phẩm mỗi loại.');
+                }
+                if (($item?->quantity ?? 0) + $addQty > $product->stock_quantity) {
+                    return back()->with('error', "Kho chỉ còn {$product->stock_quantity} sản phẩm. Vui lòng kiểm tra giỏ hàng.");
                 }
                 if ($item) {
                     $item->increment('quantity', $addQty);

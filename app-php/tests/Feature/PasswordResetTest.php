@@ -37,7 +37,7 @@ class PasswordResetTest extends TestCase
             ->assertRedirect($requestPage)->assertSessionHas('status', $message)
             ->assertSessionHasInput('email', 'missing@example.test');
         $this->get($requestPage)
-            ->assertSeeInOrder(['data-toast>', '<p role="status">'.$message.'</p>', '<div class="auth-panel">'], false)
+            ->assertSeeInOrder(['data-toast>', '<p role="status">'.$message.'</p>', '<form class="auth-form"'], false)
             ->assertSee('aria-label="Đóng thông báo"', false)
             ->assertSee('value="missing@example.test"', false);
         Notification::assertNothingSent();

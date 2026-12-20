@@ -17,7 +17,8 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
 {
     protected $signature = 'products:import-online-retail
         {username : Username của chủ cửa hàng}
-        {--mode=append : append để thêm mã mới, overwrite để cập nhật cả mã trùng}';
+        {--mode=append : append để thêm mã mới, overwrite để cập nhật cả mã trùng}
+        {--stock=random : Mặc định sinh tồn mẫu từ 10 đến 100 cho từng mã, hoặc nhập số cố định}';
 
     protected $description = 'Nhập sản phẩm từ dataset Online Retail vào danh mục cửa hàng';
 
@@ -39,6 +40,12 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
         }
 
         $overwrite = $mode === 'overwrite';
+        $stock = $this->option('stock');
+        if ($stock !== 'random' && (! is_string($stock) || ! ctype_digit($stock) || $stock > 4294967295)) {
+            $this->error('Dùng --stock=random hoặc nhập số nguyên từ 0 đến 4294967295.');
+
+            return self::FAILURE;
+        }
 
         try {
             $owner = User::where('username', $username)->first();
@@ -56,7 +63,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 return self::FAILURE;
             }
 
-            $inserted = DB::transaction(function () use ($products, $overwrite): int {
+            $inserted = DB::transaction(function () use ($products, $overwrite, $stock): int {
                 $existingCodes = array_fill_keys(Product::pluck('stock_code')->all(), true);
                 $newProducts = array_diff_key($products, $existingCodes);
                 $productsToWrite = $overwrite ? $products : $newProducts;
@@ -65,11 +72,12 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 foreach (array_chunk($productsToWrite, 150) as $batch) {
                     $records = array_map(fn (array $product): array => $product + [
                         'is_active' => true,
+                        'stock_quantity' => $stock === 'random' ? random_int(10, 100) : (int) $stock,
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ], $batch);
                     if ($overwrite) {
-                        Product::upsert($records, ['stock_code'], ['name', 'unit_price', 'updated_at']);
+                        Product::upsert($records, ['stock_code'], ['name', 'unit_price', 'stock_quantity', 'updated_at']);
                     } else {
                         Product::insert($records);
                     }

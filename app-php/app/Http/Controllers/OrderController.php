@@ -83,6 +83,7 @@ class OrderController extends Controller
                 'created_at' => now(),
             ]);
             foreach ($priced['items'] as $item) {
+                $item['product']->decrement('stock_quantity', $item['quantity']);
                 DB::table('order_items')->insert([
                     'order_id' => $orderId,
                     'product_id' => $item['id'],
@@ -102,7 +103,7 @@ class OrderController extends Controller
             return redirect()->route('cart')->with('error', 'Giỏ hàng hoặc giá đã thay đổi. Vui lòng kiểm tra lại trước khi xác nhận.');
         }
         if (!$code) {
-            return redirect()->route('cart')->with('error', 'Giỏ trống hoặc có món đã ngừng bán.');
+            return redirect()->route('cart')->with('error', 'Giỏ trống, có món đã ngừng bán hoặc không đủ hàng. Vui lòng kiểm tra giỏ hàng.');
         }
 
         return redirect()->route('orders.show', $code);
@@ -162,12 +163,21 @@ class OrderController extends Controller
     public function review(Request $request, string $id)
     {
         $decision = $request->validate(['decision' => 'required|in:approved,rejected'])['decision'];
-        $updated = DB::table('order_cancellations')->where('order_id', $id)
-            ->where('status', 'pending')->update([
-                'status' => $decision,
-                'reviewed_by' => $request->user()->id,
-                'reviewed_at' => now(),
-            ]);
+        $updated = DB::transaction(function () use ($id, $decision, $request) {
+            $updated = DB::table('order_cancellations')->where('order_id', $id)
+                ->where('status', 'pending')->update([
+                    'status' => $decision,
+                    'reviewed_by' => $request->user()->id,
+                    'reviewed_at' => now(),
+                ]);
+            if ($updated && $decision === 'approved') {
+                foreach (OrderItem::where('order_id', $id)->whereNotNull('product_id')->get() as $item) {
+                    DB::table('products')->where('id', $item->product_id)->increment('stock_quantity', $item->quantity);
+                }
+            }
+
+            return $updated;
+        }, 3);
         if (!$updated) {
             return back()->with('error', 'Yêu cầu không còn chờ duyệt. Vui lòng kiểm tra lại.');
         }

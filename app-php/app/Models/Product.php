@@ -19,6 +19,7 @@ class Product extends Model
         'stock_code',
         'name',
         'unit_price',
+        'stock_quantity',
         'is_active',
     ];
 
@@ -26,6 +27,7 @@ class Product extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
+        'stock_quantity' => 0,
         'is_active' => true,
     ];
 
@@ -36,6 +38,7 @@ class Product extends Model
     {
         return [
             'unit_price' => 'decimal:2',
+            'stock_quantity' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -155,13 +158,12 @@ class Product extends Model
     }
 
     /**
-     * Deterministic, transparent inventory state for storefront display.
-     *
      * @return array{qty: int, level: string, label: string, percent: int}
      */
     public function stockSummary(): array
     {
-        if (! $this->is_active) {
+        $qty = $this->stock_quantity;
+        if (! $this->is_active || $qty <= 0) {
             return [
                 'qty' => 0,
                 'level' => 'out',
@@ -170,51 +172,13 @@ class Product extends Model
             ];
         }
 
-        $seed = abs(crc32((string) $this->stock_code.'#'.$this->id));
-        $bucket = $seed % 10;
-
-        if ($bucket <= 1) {
-            $qty = 3 + ($seed % 6); // 3..8 left (low stock)
-
-            return [
-                'qty' => $qty,
-                'level' => 'low',
-                'label' => "Sắp hết · còn {$qty}",
-                'percent' => min(100, (int) round(($qty / 50) * 100)),
-            ];
-        }
-
-        $qty = 18 + ($seed % 65); // 18..82 in stock
+        $low = $qty <= 10;
 
         return [
             'qty' => $qty,
-            'level' => 'high',
-            'label' => "Còn {$qty} sp",
-            'percent' => min(100, (int) round(($qty / 85) * 100)),
+            'level' => $low ? 'low' : 'high',
+            'label' => $low ? "Sắp hết · còn {$qty}" : "Còn {$qty} sp",
+            'percent' => min(100, $qty),
         ];
-    }
-
-    /**
-     * @return list<array{code: string, label: string, group: string, badge: string|null}>
-     */
-    public function variants(): array
-    {
-        return match ($this->categoryKey()) {
-            'personal' => [
-                ['code' => 'STD', 'label' => 'Bản tiêu chuẩn (1 cái)', 'group' => 'Quy cách', 'badge' => 'Phổ biến'],
-                ['code' => 'DUO', 'label' => 'Combo 2 món tiết kiệm', 'group' => 'Quy cách', 'badge' => 'Tiết kiệm'],
-                ['code' => 'FAM', 'label' => 'Bộ gia đình (4 món)', 'group' => 'Quy cách', 'badge' => null],
-            ],
-            'bag', 'mug', 'clock', 'lamp' => [
-                ['code' => 'CRM', 'label' => 'Trắng kem tự nhiên', 'group' => 'Màu sắc', 'badge' => 'Bán chạy'],
-                ['code' => 'SGE', 'label' => 'Xanh rêu nhạt', 'group' => 'Màu sắc', 'badge' => null],
-                ['code' => 'OAK', 'label' => 'Nâu gỗ ấm', 'group' => 'Màu sắc', 'badge' => null],
-            ],
-            default => [
-                ['code' => 'M', 'label' => 'Cỡ tiêu chuẩn (M)', 'group' => 'Phân loại', 'badge' => 'Phổ biến'],
-                ['code' => 'L', 'label' => 'Cỡ lớn (L)', 'group' => 'Phân loại', 'badge' => null],
-                ['code' => 'SET', 'label' => 'Set 2 sản phẩm', 'group' => 'Phân loại', 'badge' => 'Gợi ý'],
-            ],
-        };
     }
 }

@@ -305,7 +305,7 @@
                                     <p class="mp-card-price">{{ $product->formattedUnitPrice() }}</p>
                                     <div class="mp-card-foot-right">
                                         <span class="mp-card-status is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
-                                        @auth
+                                        @if (auth()->check() && $stock['qty'] > 0)
                                             <form class="mp-quick-add-form" method="post" action="{{ route('cart.add', $product) }}">
                                                 @csrf
                                                 <button
@@ -319,7 +319,7 @@
                                                     </svg>
                                                 </button>
                                             </form>
-                                        @endauth
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="mp-stock-meter" aria-hidden="true">

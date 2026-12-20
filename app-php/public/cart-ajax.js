@@ -29,7 +29,7 @@
                 const body = new FormData(form);
                 body.set('action', action);
 
-                const res = await fetch(form.action, {
+                const res = await fetch(form.getAttribute('action'), {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     body,
@@ -40,7 +40,7 @@
                 }
 
                 const data = await res.json();
-                if (!data.ok) {
+                if (!data.ok || !data.available || !versionInput) {
                     window.location.reload();
                     return;
                 }

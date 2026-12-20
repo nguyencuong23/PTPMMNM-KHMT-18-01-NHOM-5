@@ -194,68 +194,6 @@
     margin-block: 6px 4px;
 }
 
-/* Variants Selector */
-.mp-variant-block {
-    display: grid;
-    gap: 10px;
-}
-
-.mp-variant-head {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    font-size: .9rem;
-}
-
-.mp-variant-title {
-    color: var(--color-muted);
-    font-weight: 600;
-}
-
-.mp-variant-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.mp-variant-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 42px;
-    padding: 6px 14px;
-    border: 1.5px solid var(--color-divider);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
-    color: var(--color-ink);
-    font: inherit;
-    font-size: .88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
-}
-
-.mp-variant-pill:hover {
-    border-color: var(--color-primary);
-    color: var(--color-primary-deep);
-}
-
-.mp-variant-pill.is-active {
-    border-color: var(--color-primary);
-    background: var(--color-tint);
-    color: var(--color-primary-deep);
-}
-
-.mp-variant-badge {
-    font-style: normal;
-    font-size: .7rem;
-    font-weight: 700;
-    padding: 2px 6px;
-    border-radius: var(--radius-pill);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-ink);
-}
-
 /* Quantity Stepper & Form */
 .mp-pdp-form {
     display: grid;

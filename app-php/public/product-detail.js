@@ -17,35 +17,7 @@
         });
     }
 
-    // 2. Interactive Product Variants Selector
-    const variantBtns = Array.from(document.querySelectorAll('[data-variant-btn]'));
-    const variantInput = document.querySelector('[data-variant-input]');
-    const variantLabel = document.querySelector('[data-variant-selected]');
-    const skuEl = document.querySelector('[data-pdp-sku-code]');
-    const baseSku = skuEl?.getAttribute('data-base-sku') || '';
-
-    if (variantBtns.length > 0) {
-        variantBtns.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const code = btn.getAttribute('data-variant-code') || '';
-                const label = btn.getAttribute('data-variant-label') || '';
-
-                variantBtns.forEach((other) => {
-                    const active = other === btn;
-                    other.classList.toggle('is-active', active);
-                    other.setAttribute('aria-pressed', active ? 'true' : 'false');
-                });
-
-                if (variantInput) variantInput.value = code;
-                if (variantLabel) variantLabel.textContent = label;
-                if (skuEl && baseSku) {
-                    skuEl.textContent = code && code !== 'STD' ? `${baseSku}-${code}` : baseSku;
-                }
-            });
-        });
-    }
-
-    // 3. Quantity Stepper
+    // 2. Quantity Stepper
     const qtyInput = document.querySelector('[data-pdp-qty-input]');
     const minusBtn = document.querySelector('[data-pdp-qty-minus]');
     const plusBtn = document.querySelector('[data-pdp-qty-plus]');

@@ -32,7 +32,7 @@ class Cart
         foreach ($cart as $id => $quantity) {
             $product = $products->get($id);
             $price = $product ? (int) str_replace('.', '', $product->unit_price) : 0;
-            if ($price <= 0 || $quantity < 1 || $quantity > 999) {
+            if ($price <= 0 || $quantity < 1 || $quantity > 999 || $quantity > $product->stock_quantity) {
                 $available = false;
             }
             $snapshot[$id] = [$quantity, $price, $product?->name];

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\CartItem;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Order;
@@ -28,22 +27,6 @@ class DashboardController extends Controller
         $orderCount = Order::count();
         $pendingCancellations = DB::table('order_cancellations')->where('status', 'pending')->count();
         $userCount = User::count();
-        $cartItemCount = (int) CartItem::sum('quantity');
-
-        $orderRevenue = (float) Order::sum('total_amount');
-        $invoiceRevenue = (float) InvoiceItem::query()
-            ->where('quantity', '>', 0)
-            ->selectRaw('COALESCE(SUM(quantity * unit_price), 0) as total')
-            ->value('total');
-
-        $totalRevenue = $orderRevenue > 0 ? $orderRevenue : $invoiceRevenue;
-        $revenueCurrency = $orderRevenue > 0 ? 'VNĐ' : 'GBP';
-
-        // Estimated storefront reach derived from real accounts, orders, carts, and historical invoices
-        $estimatedReach = max(
-            $userCount * 18 + $orderCount * 12 + $cartItemCount * 6 + min($invoiceCount, 500) * 3,
-            $totalCount > 0 ? 120 : 0
-        );
 
         // Category breakdown from real product names (DB-agnostic)
         $categoryRules = [
@@ -102,55 +85,25 @@ class DashboardController extends Controller
         arsort($categoryCounts);
         $activeCategoryCount = count($categoryCounts);
 
-        // Monthly revenue & reach series (latest 6 active months from invoices/orders)
-        $monthlyRevenue = [];
-        $monthlyReach = [];
-
-        $recentInvoices = Invoice::query()
-            ->join('invoice_items', 'invoices.id', '=', 'invoice_items.invoice_id')
-            ->where('invoice_items.quantity', '>', 0)
-            ->selectRaw('invoices.invoice_date, invoice_items.quantity * invoice_items.unit_price as line_total')
-            ->orderByDesc('invoices.invoice_date')
-            ->limit(2500)
+        // ordered_at is stored in UTC. Group by the store's local month (UTC+7).
+        $month = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', ordered_at, '+7 hours')"
+            : "DATE_FORMAT(ordered_at + INTERVAL 7 HOUR, '%Y-%m')";
+        $monthly = Order::query()
+            ->whereNotIn('id', DB::table('order_cancellations')->select('order_id')->where('status', 'approved'))
+            ->selectRaw("$month AS sale_month, SUM(total_amount) AS revenue, COUNT(*) AS order_count")
+            ->groupBy('sale_month')
+            ->orderBy('sale_month')
             ->get();
 
-        foreach ($recentInvoices as $row) {
-            if (! $row->invoice_date) {
-                continue;
-            }
-            $monthKey = substr((string) $row->invoice_date, 0, 7);
-            $monthlyRevenue[$monthKey] = ($monthlyRevenue[$monthKey] ?? 0.0) + (float) $row->line_total;
-            $monthlyReach[$monthKey] = ($monthlyReach[$monthKey] ?? 0) + 1;
-        }
-
-        if ($monthlyRevenue === []) {
-            $recentOrders = Order::query()
-                ->select(['ordered_at', 'total_amount'])
-                ->orderByDesc('ordered_at')
-                ->limit(500)
-                ->get();
-
-            foreach ($recentOrders as $order) {
-                if (! $order->ordered_at) {
-                    continue;
-                }
-                $monthKey = $order->ordered_at->format('Y-m');
-                $monthlyRevenue[$monthKey] = ($monthlyRevenue[$monthKey] ?? 0.0) + (float) $order->total_amount;
-                $monthlyReach[$monthKey] = ($monthlyReach[$monthKey] ?? 0) + 12;
-            }
-        }
-
-        ksort($monthlyRevenue);
-        $monthlyRevenue = array_slice($monthlyRevenue, -6, 6, true);
         $revenueLabels = [];
         $revenueSeries = [];
-        $reachSeries = [];
-
-        foreach ($monthlyRevenue as $ym => $amount) {
-            [$y, $m] = explode('-', $ym);
+        $orderSeries = [];
+        foreach ($monthly->slice(-6) as $row) {
+            [$y, $m] = explode('-', $row->sale_month);
             $revenueLabels[] = "T{$m}/{$y}";
-            $revenueSeries[] = round($amount, 2);
-            $reachSeries[] = (int) (($monthlyReach[$ym] ?? 1) * 4);
+            $revenueSeries[] = (float) $row->revenue;
+            $orderSeries[] = (int) $row->order_count;
         }
 
         // Top-selling products from invoice_items (fallback to active products)
@@ -187,15 +140,14 @@ class DashboardController extends Controller
             'orderCount' => $orderCount,
             'pendingCancellations' => $pendingCancellations,
             'userCount' => $userCount,
-            'estimatedReach' => $estimatedReach,
             'activeCategoryCount' => $activeCategoryCount,
-            'totalRevenueFormatted' => InvoiceItem::formatMoney($totalRevenue).' '.$revenueCurrency,
-            'revenueCurrency' => $revenueCurrency,
+            'totalRevenueFormatted' => InvoiceItem::formatMoney($monthly->sum('revenue')).' VNĐ',
+            'revenueOrderCount' => $monthly->sum('order_count'),
             'recentProducts' => $recentProducts,
             'chartData' => [
                 'revenueLabels' => $revenueLabels,
                 'revenueSeries' => $revenueSeries,
-                'reachSeries' => $reachSeries,
+                'orderSeries' => $orderSeries,
                 'categoryLabels' => array_keys($categoryCounts),
                 'categoryValues' => array_values($categoryCounts),
                 'topProductLabels' => $topProductLabels,

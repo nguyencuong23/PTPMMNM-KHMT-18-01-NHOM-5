@@ -30,7 +30,7 @@
 
         {{-- 4 Balanced KPI Cards (1 Focal Brand Hero + 3 Clean Metric Cards) --}}
         <section class="adm-kpi-grid" aria-label="Chỉ số tổng quan">
-            <a class="adm-kpi-card adm-kpi-hero" href="{{ route('admin.invoices.index') }}">
+            <a class="adm-kpi-card adm-kpi-hero" href="#doanh-thu">
                 <div class="adm-kpi-top">
                     <span class="adm-kpi-label">Doanh thu</span>
                     <span class="adm-kpi-icon" aria-hidden="true">
@@ -39,7 +39,7 @@
                 </div>
                 <strong class="adm-kpi-value">{{ $totalRevenueFormatted }}</strong>
                 <div class="adm-kpi-foot">
-                    <span class="adm-kpi-chip">{{ number_format($orderCount + $invoiceCount, 0, ',', '.') }} giao dịch</span>
+                    <span class="adm-kpi-chip">{{ number_format($revenueOrderCount, 0, ',', '.') }} đơn chưa hủy</span>
                 </div>
             </a>
 
@@ -76,14 +76,14 @@
 
             <div class="adm-kpi-card">
                 <div class="adm-kpi-top">
-                    <span class="adm-kpi-label">Lượt tiếp cận</span>
+                    <span class="adm-kpi-label">Tổng tài khoản</span>
                     <span class="adm-kpi-icon is-amber" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v2"/></svg>
                     </span>
                 </div>
-                <strong class="adm-kpi-value">{{ number_format($estimatedReach, 0, ',', '.') }}</strong>
+                <strong class="adm-kpi-value">{{ number_format($userCount, 0, ',', '.') }}</strong>
                 <div class="adm-kpi-foot">
-                    <span class="adm-kpi-chip">{{ number_format($userCount, 0, ',', '.') }} tài khoản</span>
+                    <span class="adm-kpi-chip">Khách hàng và chủ cửa hàng</span>
                 </div>
             </div>
         </section>
@@ -92,14 +92,13 @@
         <section class="adm-charts-primary" aria-label="Biểu đồ doanh thu và danh mục">
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <h2>Doanh thu &amp; Lượt tiếp cận</h2>
-                    <a class="adm-card-link" href="{{ route('admin.invoices.index') }}">Chi tiết →</a>
+                    <h2 id="doanh-thu">Doanh thu &amp; Số đơn hàng</h2>
                 </div>
                 <div class="adm-chart-box">
                     @if (count($chartData['revenueLabels']) > 0)
-                        <canvas id="chart-revenue-reach" aria-label="Biểu đồ doanh thu và lượt tiếp cận"></canvas>
+                        <canvas id="chart-revenue-orders" aria-label="Biểu đồ doanh thu và số đơn hàng chưa hủy"></canvas>
                     @else
-                        <div class="adm-chart-empty">Chưa có dữ liệu hóa đơn.</div>
+                        <div class="adm-chart-empty">Chưa có đơn hàng để tính doanh thu.</div>
                     @endif
                 </div>
             </article>
@@ -206,7 +205,7 @@
         </section>
 
         <script id="admin-dashboard-data" type="application/json">
-            @json($chartData + ['currency' => $revenueCurrency])
+            @json($chartData + ['currency' => 'VNĐ'])
         </script>
     </x-admin-shell>
 @endsection

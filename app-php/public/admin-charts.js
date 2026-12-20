@@ -36,8 +36,8 @@
         cTintStrong,
     ];
 
-    // 1. Revenue & Reach Combo Chart
-    const revCanvas = document.getElementById('chart-revenue-reach');
+    // 1. Revenue & Orders Combo Chart
+    const revCanvas = document.getElementById('chart-revenue-orders');
     if (revCanvas && Array.isArray(payload.revenueLabels) && payload.revenueLabels.length > 0) {
         new window.Chart(revCanvas, {
             data: {
@@ -54,8 +54,8 @@
                     },
                     {
                         type: 'line',
-                        label: 'Lượt tiếp cận',
-                        data: payload.reachSeries,
+                        label: 'Số đơn hàng',
+                        data: payload.orderSeries,
                         borderColor: cAccent,
                         backgroundColor: cAccent,
                         borderWidth: 2.5,
@@ -82,8 +82,9 @@
                     },
                     y1: {
                         position: 'right',
+                        beginAtZero: true,
                         grid: { drawOnChartArea: false },
-                        ticks: { maxTicksLimit: 5 },
+                        ticks: { maxTicksLimit: 5, precision: 0 },
                     },
                 },
             },
