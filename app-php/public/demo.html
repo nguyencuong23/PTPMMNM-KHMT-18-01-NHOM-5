@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thường mua cùng · Tiệm Thiết Yếu</title>
+    <link rel="stylesheet" href="/tokens.css">
+    <style>
+        * { box-sizing: border-box }
+        body { margin: 0; padding: 0 16px; background: var(--color-surface-subtle); min-height: 100vh }
+        main { max-width: 760px; margin: auto; padding: clamp(24px, 7vh, 72px) 0; overflow-wrap: anywhere }
+        header, .row, .controls { display: flex; align-items: center; gap: 12px }
+        header { color: var(--color-primary-deep); font-weight: 700; margin-bottom: 24px }
+        header a { margin-left: auto; display: grid; align-items: center; min-height: 44px; color: var(--color-primary) }
+        header img { width: 36px }
+        section { background: var(--color-surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); overflow: hidden }
+        form, article, #status:not(:empty) { padding: clamp(20px, 5vw, 36px) }
+        form { background: var(--color-primary-deep); color: var(--color-on-primary) }
+        h1 { font-size: clamp(26px, 5vw, 40px); line-height: 1.2; margin: 0 0 10px }
+        p, h2 { margin: 0 }
+        label { display: block; margin: 24px 0 8px; font-weight: 600 }
+        select, button { font: inherit; color: var(--color-ink); border: 0; border-radius: var(--radius-md); padding: 12px; min-height: 48px }
+        select { flex: 1; min-width: 0; width: 100%; background: var(--color-surface) }
+        button { background: var(--color-accent-hover); font-weight: 700; padding-inline: 22px; cursor: pointer }
+        button:hover { background: var(--color-accent-soft) }
+        :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px }
+        form :focus-visible { outline-color: var(--color-on-primary) }
+        article + article { border-top: 1px dashed var(--color-border) }
+        .row { justify-content: space-between; flex-wrap: wrap }
+        h2 { font-size: 1.25rem }
+        article { font-variant-numeric: tabular-nums }
+        strong { color: var(--color-primary); font-size: 1.2rem }
+        small, #status { color: var(--color-muted) }
+        article p { margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--color-tint); color: var(--color-primary-deep) }
+        #status.error { color: var(--color-error) }
+        @media (max-width: 540px) { .controls { flex-direction: column; align-items: stretch } header { font-size: .9rem; gap: 8px } }
+    </style>
+</head>
+<body>
+<main>
+    <header><img src="/favicon.svg" alt="">Tiệm Thiết Yếu <a href="/">Về cửa hàng</a></header>
+    <section aria-labelledby="title">
+        <form>
+            <h1 id="title">Thường mua cùng</h1>
+            <p>Chọn một sản phẩm để xem tối đa 3 món thường xuất hiện cùng trên hóa đơn.</p>
+            <label for="product">Sản phẩm</label>
+            <div class="controls">
+                <select id="product" required disabled><option value="">Chọn sản phẩm</option></select>
+                <button disabled>Xem gợi ý</button>
+            </div>
+        </form>
+        <div aria-live="polite">
+            <p id="status"><noscript>Hãy bật JavaScript để xem gợi ý.</noscript></p>
+            <div id="results"></div>
+        </div>
+    </section>
+</main>
+<template>
+    <article>
+        <small></small>
+        <div class="row"><h2></h2><strong></strong></div>
+        <p></p>
+    </article>
+</template>
+<script>
+    const select = document.querySelector('select');
+    const button = document.querySelector('button');
+    const message = document.querySelector('#status');
+    const results = document.querySelector('#results');
+
+    function reset() {
+        results.replaceChildren();
+        message.className = '';
+        message.textContent = '';
+        button.textContent = 'Xem gợi ý';
+    }
+
+    async function load(id = '') {
+        reset();
+        select.disabled = button.disabled = true;
+        message.textContent = id ? 'Đang tìm món mua cùng…' : 'Đang tải sản phẩm…';
+        try {
+            const response = await fetch('/demo/products' + (id ? '/' + id : ''), {
+                headers: { Accept: 'application/json' }
+            });
+            if (response.status === 404 && id) {
+                select.options.length = 1;
+                message.textContent = 'Sản phẩm vừa ngừng bán. Hãy tải lại danh sách.';
+                button.textContent = 'Tải lại';
+                return;
+            }
+            if (!response.ok) throw new Error();
+            const items = await response.json();
+            message.textContent = '';
+            if (!id) {
+                for (const item of items) select.add(new Option(item.name + ' · ' + item.stock_code, item.id));
+                if (!items.length) {
+                    message.textContent = 'Chưa có sản phẩm đang bán.';
+                    button.textContent = 'Tải lại';
+                }
+                return;
+            }
+            if (!items.length) message.textContent = 'Chưa có gợi ý cho sản phẩm này. Hãy chọn món khác.';
+            for (const item of items) {
+                const card = document.querySelector('template').content.cloneNode(true);
+                card.querySelector('small').textContent = item.stock_code;
+                card.querySelector('h2').textContent = item.name;
+                card.querySelector('strong').textContent = item.price;
+                card.querySelector('p').textContent = item.together + '/' + item.total +
+                    ' hóa đơn có sản phẩm đã chọn cũng có món này (' + Math.round(100 * item.together / item.total) + '%).';
+                results.append(card);
+            }
+        } catch {
+            message.className = 'error';
+            message.textContent = id ? 'Không thể tải gợi ý. Vui lòng thử lại.' : 'Không thể tải sản phẩm. Vui lòng thử lại.';
+            button.textContent = 'Thử lại';
+        } finally {
+            select.disabled = select.options.length === 1;
+            button.disabled = false;
+        }
+    }
+
+    select.onchange = reset;
+    document.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        load(select.value);
+    };
+    load();
+</script>
+</body>
+</html>

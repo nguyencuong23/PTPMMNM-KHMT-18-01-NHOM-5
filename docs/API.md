@@ -92,6 +92,14 @@ Các đường dẫn sau dùng phiên đăng nhập, CSRF và phương thức gi
 
 Xem [vòng đời đơn](GIAI_DOAN_4.md). Hợp đồng FastAPI giữ nguyên. Giỏ chuyển tập mã sản phẩm gốc đã loại trùng cho dịch vụ gợi ý.
 
+## Trang demo
+
+Hai đường dẫn GET công khai trả JSON cho [demo.html](../app-php/public/demo.html). Gửi `Accept: application/json`.
+
+- `/demo/products` trả danh sách sản phẩm đang bán có SKU mua được, gồm `id`, `stock_code` và `name`.
+- `/demo/products/{id}` nhận một ID từ danh sách, trả tối đa ba món khác theo thứ tự gợi ý. Ví dụ với bàn chải trong bộ demo là `[{"name":"Kem đánh răng","stock_code":"DEMO-KDR","price":"25.000 đ","together":6,"total":8}]`. Trường `together` đếm hóa đơn có cả hai món, `total` đếm hóa đơn có món đầu vào trong bộ dữ liệu đã huấn luyện. Laravel giữ khóa dịch vụ và mã hóa đơn ở phía máy chủ.
+- Khi chưa có gợi ý, kết quả là `[]`. HTTP 404 báo sản phẩm không còn khả dụng, 503 báo không lấy được gợi ý hoặc số liệu, 429 báo cần chờ trước khi thử lại.
+
 ## Căn hộ 3D trên Laravel
 
 - `GET /explore-3d` là trang Blade công khai. Query tùy chọn `sku` chỉ mở một mã trong danh sách đang hiển thị. `POST /login` nhận thêm `living` từ trang này. Với khách mua đã xác thực, mã hợp lệ chỉ dẫn về route cố định explore.3d. Không nhận URL bên ngoài.

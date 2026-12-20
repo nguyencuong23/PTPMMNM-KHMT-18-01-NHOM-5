@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ShippingController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\OrderController;
@@ -16,6 +17,9 @@ use App\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/demo', fn () => response()->file(public_path('demo.html')))->name('demo');
+Route::get('/demo/products', [DemoController::class, 'products'])->middleware('throttle:60,1');
+Route::get('/demo/products/{id}', [DemoController::class, 'suggestions'])->whereNumber('id')->middleware('throttle:60,1');
 Route::get('/explore-3d', [ExploreController::class, 'index'])->name('explore.3d');
 Route::get('/explore-3d/related/{id}', [ExploreController::class, 'related'])->whereNumber('id')->middleware('throttle:60,1')->name('explore.related');
 Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('products.suggest');

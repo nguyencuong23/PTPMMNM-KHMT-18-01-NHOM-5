@@ -160,6 +160,29 @@ class RecommendationTest extends TestCase
         $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
     }
 
+    public function test_public_demo_limits_sellable_suggestions_and_keeps_invoices_private(): void
+    {
+        $source = Product::factory()->create(['stock_code' => 'A']);
+        $empty = Product::factory()->create(['stock_code' => 'EMPTY']);
+        $empty->skus()->update(['stock' => 0]);
+        foreach (['B', 'C', 'D', 'E'] as $code) {
+            Product::factory()->create(['stock_code' => $code]);
+        }
+        $this->get('/demo')->assertOk();
+        $this->getJson('/demo/products')->assertJsonCount(5)->assertJsonMissing(['stock_code' => 'EMPTY']);
+        $this->getJson('/demo/products/'.$empty->id)->assertNotFound();
+        $responses = Http::fakeSequence()->push(['codes' => ['A', 'EMPTY', 'B', 'C', 'D', 'E']]);
+        foreach (['B', 'C', 'D'] as $code) {
+            $responses->push(['invoices' => ['PRIVATE-'.$code], 'first_total' => 4, 'second_total' => 2]);
+        }
+        $responses->push(['codes' => []])->pushStatus(503);
+        $url = '/demo/products/'.$source->id;
+        $this->getJson($url)->assertOk()->assertJsonCount(3)->assertJsonPath('0.stock_code', 'B')
+            ->assertJsonPath('2.stock_code', 'D')->assertJsonPath('0.total', 4)->assertDontSee('PRIVATE');
+        $this->getJson($url)->assertExactJson([]);
+        $this->getJson($url)->assertStatus(503);
+    }
+
     public function test_demo_through_isolated_python_api(): void
     {
         if (! getenv('TEST_RECOMMENDER_URL')) {
@@ -172,6 +195,9 @@ class RecommendationTest extends TestCase
             ->post('/admin/recommendations', ['source' => 'demo'])->assertSessionHas('status');
         $url = '/admin/recommendations';
         $pair = $url.'/pair?first=DEMO-BC&second=DEMO-KDR';
+        $this->getJson('/demo/products/'.Product::whereStockCode('DEMO-BC')->firstOrFail()->id)
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.stock_code', 'DEMO-KDR')
+            ->assertJsonPath('0.together', 6)->assertJsonPath('0.total', 8)->assertDontSee('DEMO001');
         $this->get($url.'?code=demo-bc')->assertSee('6 hóa đơn')->assertSee('DEMO-BC');
         $this->get($pair)->assertSee('6 hóa đơn mua cùng')->assertSee('8 hóa đơn có Bàn chải')
             ->assertSee('DEMO006')->assertDontSee('DEMO007');

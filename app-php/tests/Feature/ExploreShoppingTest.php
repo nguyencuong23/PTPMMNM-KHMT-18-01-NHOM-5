@@ -75,10 +75,13 @@ class ExploreShoppingTest extends TestCase
         $mapped = Product::factory()->create(['stock_code' => '21535']);
         $other = Product::factory()->create(['stock_code' => 'OTHER']);
         $mapped->skus()->update(['stock' => 3]);
-        $other->skus()->update(['stock' => 2]);
+        $other->skus()->update(['stock' => 0]);
+        $other->skus()->create(['code' => 'OTHER-2', 'label' => 'Bộ hai', 'stock' => 2, 'unit_price' => 1500]);
         Product::factory()->create(['stock_code' => 'EMPTY'])->skus()->update(['stock' => 0]);
         config(['living.kitchen' => ['21527' => 'teapot', '21535' => 'jug']]);
-        Http::fakeSequence()->push(['codes' => ['EMPTY', '21535', 'OTHER']])->push(['codes' => []])->push([], 503);
+        Product::factory()->create(['stock_code' => 'HIDDEN'])->skus()->update(['stock' => 3, 'is_active' => false]);
+        Product::factory()->create(['stock_code' => 'ZERO'])->skus()->update(['stock' => 3, 'unit_price' => 0]);
+        Http::fakeSequence()->push(['codes' => ['EMPTY', 'HIDDEN', 'ZERO', '21535', 'OTHER']])->push(['codes' => []])->push([], 503);
         $route = route('explore.related', $this->product->id);
         $this->getJson($route)->assertOk()->assertJsonPath('available', true)
             ->assertJsonPath('items.0.code', '21535')->assertJsonPath('items.0.url', route('products.show', $mapped))
