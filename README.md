@@ -142,12 +142,24 @@ Sao chép **cả dòng bắt đầu bằng `RECOMMENDER_TOKEN=`** vừa hiện r
 
 **Bước 6. Nạp sản phẩm cho mô hình có sẵn**
 
-Từ `app-python`, chạy các lệnh sau trên database mới. Khi tạo tài khoản quản trị, nhập tên đăng nhập `shopadmin` để dùng ở lệnh tiếp theo.
+Từ `app-python`, chuyển sang `app-php` và tạo tài khoản chủ cửa hàng. Tự chọn username, nhập email hợp lệ và mật khẩu ít nhất 8 ký tự.
 
 ```bash
 cd ../app-php
 php artisan owner:create
-php artisan products:import-online-retail shopadmin
+```
+
+Chỉ tiếp tục khi thấy **Đã tạo tài khoản chủ cửa hàng.** Nếu có lỗi, chạy lại `php artisan owner:create` trong `app-php`.
+
+**Nhập danh mục UCI.** Chạy lệnh sau và nhập đúng username vừa tạo khi được hỏi.
+
+```bash
+php artisan products:import-online-retail
+```
+
+**Nạp 10 hóa đơn demo.** Chờ nhập danh mục thành công rồi chạy lệnh sau.
+
+```bash
 php artisan demo:seed-invoices
 ```
 
@@ -160,79 +172,67 @@ Mở 2 terminal Ubuntu, chạy mỗi lệnh trong một terminal và giữ cả 
 | FastAPI | `cd ~/PTPMMNM-KHMT-18-01-NHOM-5/app-python && .venv/bin/python main.py` |
 | Laravel | `cd ~/PTPMMNM-KHMT-18-01-NHOM-5/app-php && php artisan serve` |
 
-Mở [trang demo](http://127.0.0.1:8000/demo). Chọn Bàn chải để xem gợi ý Kem đánh răng (6/8 hóa đơn), hoặc mã `22910` để thử sản phẩm UCI.
+- [Trang chủ](http://127.0.0.1:8000)
+- [Trang demo gợi ý](http://127.0.0.1:8000/demo)
 
-FastAPI tự giải nén [mô hình có sẵn](app-python/pretrained/online-retail-demo.gz) khi chưa có `app-python/model.sqlite` và không đặt biến môi trường `MODEL_DB`. Nếu đã có mô hình riêng, ứng dụng tiếp tục dùng tệp đó. Để chuyển sang bản đóng gói, dừng FastAPI, sao lưu và chuyển `model.sqlite` cùng các tệp `model.sqlite-wal`, `model.sqlite-shm` (nếu có) ra ngoài thư mục rồi khởi động lại.
+Dự án có sẵn [mô hình](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo.
 
-Mô hình gồm 19.689 hóa đơn UCI và 10 hóa đơn demo, tổng cộng 3.802 mã hàng. Các lệnh ở bước 6 chỉ nạp danh mục UCI và dữ liệu demo vào MySQL. Để huấn luyện lại trên cả hai nguồn, nhập thêm lịch sử hóa đơn UCI theo [hướng dẫn dữ liệu](dataset/README.md) và chọn tất cả nguồn trong Quản trị. Huấn luyện lại thành công sẽ thay thế mô hình đang dùng.
+## 4. Huấn luyện và đánh giá mô hình
 
-Chỉ khi huấn luyện lại hoặc đánh giá, mở thêm một terminal và chạy lệnh sau.
+### 4.1. Huấn luyện lại
+
+Để dùng dữ liệu UCI, [nhập lịch sử hóa đơn](dataset/README.md) sau khi nạp danh mục ở bước 6. Khi huấn luyện hoặc đánh giá, mở thêm một terminal và chạy hàng đợi.
 
 ```bash
 cd ~/PTPMMNM-KHMT-18-01-NHOM-5/app-php
 php artisan queue:listen recommendations --timeout=0 --rest=3
 ```
 
-## Nguồn dữ liệu
+Trong **Quản trị → Gợi ý mua cùng**, chọn nguồn và ngày cuối rồi bấm **Tính lại gợi ý**. Để dùng cả UCI và demo, chọn **Tất cả hóa đơn** và để trống ngày cuối. Mô hình mới sẽ thay thế mô hình đang dùng.
 
-Dự án dùng [Online Retail của Daqing Chen (2015)](https://doi.org/10.24432/C5BW33) từ UCI Machine Learning Repository theo giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nhóm đã xóa cột `CustomerID` và giữ nguyên 541.909 dòng dữ liệu. Xem [hướng dẫn tải, chuẩn bị và nhập dữ liệu](dataset/README.md) để tạo danh mục hoặc nhập lịch sử hóa đơn.
+### 4.2. Phương pháp và kết quả đánh giá
 
-## 4. Đánh giá gợi ý
+Để tái hiện kết quả, chọn **Hóa đơn đã nhập (trừ demo)**, đặt ngày cuối **30/11/2011** và bấm **Tính lại gợi ý**. Khi hoàn tất, bấm **Đánh giá gợi ý**. Mô hình đóng gói đã học cả tập thử nên cần huấn luyện lại theo mốc này.
 
-Kết quả dưới đây dùng mô hình UCI chia tập theo thời gian. Mô hình đóng gói đã học cả các hóa đơn sau mốc chia nên không dùng để đo lại kết quả này.
+Ứng dụng gom các dòng theo mã hóa đơn, loại hóa đơn có mã bắt đầu bằng `C`, dòng trả hàng và mã phí. Lần thử ngày 20/12/2026 trên SQLite thu được 19.689 hóa đơn UCI hợp lệ. Trong đó, 18.874 hóa đơn đến hết ngày 30/11/2011 dùng để huấn luyện. Trong 815 hóa đơn sau đó, 58 hóa đơn chỉ có một mã hàng nên không thể thử.
 
-### 4.1. Phương pháp đánh giá
-
-Trong **Quản trị → Gợi ý mua cùng**, chọn nguồn, nhập ngày cuối và bấm **Tính lại gợi ý**. Khi hoàn tất, bấm **Đánh giá gợi ý**. Ngày cuối thuộc tập huấn luyện. Các hóa đơn sau ngày đó của cùng nguồn thuộc tập thử. Để trống ngày sẽ dùng toàn bộ dữ liệu và không có tập thử. Hệ thống loại mã hóa đơn bắt đầu bằng C, dòng trả hàng và mã phí. Đơn mua mô phỏng nằm riêng.
-
-Mỗi hóa đơn thử có ít nhất hai mã khác nhau được che một mã. Mã hóa đơn làm hạt giống để lần sau che đúng món đó. Hai phương pháp cùng loại các mã còn trong giỏ và thử tìm món bị che trong tối đa ba mã. Mốc so sánh dùng tổng số lượng bán trên tập huấn luyện, hòa thì xếp theo mã. Phép đo dùng mã trong lịch sử bán, trước khi lọc danh mục đang bán. Kết quả hiển thị trong 24 giờ cho bộ gợi ý đã đánh giá.
-
-### 4.2. Kết quả đánh giá
-
-Lần kiểm tra ngày 20/12/2026 dùng toàn bộ [tệp Online Retail của nhóm](dataset/README.md) trên SQLite trống. Trong 541.909 dòng, ứng dụng bỏ qua 9.288 dòng hủy, 1.336 dòng trả hàng và 2.328 dòng phí. Có 2.014 dòng không thống nhất thời gian trong cùng hóa đơn và 1.168 dòng không đạt quy tắc đơn giá. Vì ứng dụng loại cả hóa đơn có lỗi, 4.010 dòng khác thuộc các hóa đơn đó cũng bị loại. Kết quả nhập là 521.765 dòng thuộc 19.689 hóa đơn.
-
-Chọn **Hóa đơn đã nhập (trừ demo)** và ngày cuối **30/11/2011**. FastAPI dùng 18.874 hóa đơn để huấn luyện. Trong 815 hóa đơn sau mốc, 58 hóa đơn chỉ có một mã nên còn 757 hóa đơn để đánh giá.
+Với mỗi hóa đơn còn lại, hệ thống che một mã hàng. Cả hai phương pháp đều loại các món còn trong giỏ và được tính đúng nếu tìm lại mã bị che trong ba gợi ý đầu.
 
 | Phương pháp | Tìm lại đúng | Tỷ lệ |
 |---|---:|---:|
 | Thường mua cùng | 96/757 | 12,68% |
-| Ba món bán chạy | 3/757 | 0,40% |
+| Ba món bán chạy nhất theo số lượng bán trong tập huấn luyện | 3/757 | 0,40% |
 
 ### 4.3. Dự đoán đúng ở hóa đơn 580310
 
-Sau khi che mã `22086`, giỏ chỉ còn `22910`. Mô hình lần lượt gợi ý `22086`, `22952` và `22909`. Món bị che đứng **thứ nhất**.
-
-Trong 726 hóa đơn huấn luyện có `22910`, có 488 hóa đơn cũng chứa `22086` (67,22%). Hai món tiếp theo chỉ xuất hiện cùng `22910` lần lượt 223 và 206 lần.
+Sau khi che `22086`, giỏ chỉ còn `22910`. Mô hình xếp `22086` đầu tiên vì mã này có tỷ lệ mua cùng `22910` cao nhất, đạt 488/726 hóa đơn (67,22%).
 
 ### 4.4. Dự đoán sai ở hóa đơn 579899
 
-Sau khi che mã `23129`, giỏ còn 11 mã. Với mỗi món có thể gợi ý, [hàm xếp hạng](app-python/main.py) tính tỷ lệ mua cùng với từng món trong giỏ rồi lấy tỷ lệ cao nhất làm điểm. Bảng dưới đây cho biết cặp sản phẩm nào quyết định điểm của từng ứng viên trên tập huấn luyện.
+Sau khi che `23129`, giỏ còn 11 mã. Tỷ lệ mua cùng cao nhất của `23129` là 1/12 (8,33%) với `23562`, thấp hơn mức 59,02% của món đứng thứ ba. Vì vậy, `23129` chỉ xếp thứ 762.
 
-| Hạng | Mã ứng viên | Mã trong giỏ | Số hóa đơn có cả hai / số hóa đơn có mã trong giỏ | Điểm |
-|---:|---|---|---:|---:|
-| 1 | `22578` | `22577` | 359/498 | 72,09% |
-| 2 | `20969` | `20970` | 149/249 | 59,84% |
-| 3 | `23300` | `23301` | 494/837 | 59,02% |
-| 762 | `23129` (món bị che) | `23562` | 1/12 | 8,33% |
+### 4.5. Trang HTML dùng lại mô hình
 
-Mô hình tìm thấy `23129`, nhưng ngay cả cặp có điểm cao nhất của món này cũng chỉ xuất hiện cùng nhau một lần. Điểm 8,33% thấp hơn nhiều so với 59,02% của món thứ ba, nên `23129` không lọt vào ba gợi ý.
+Với mô hình đóng gói và dữ liệu demo ở bước 6, mở [Thường mua cùng](http://127.0.0.1:8000/demo), chọn **Bàn chải · DEMO-BC** rồi bấm **Xem gợi ý**. [Trang HTML độc lập](app-php/public/demo.html) gọi [API công khai](docs/API.md#trang-demo) và hiển thị **Kem đánh răng** vì 6/8 hóa đơn có bàn chải cũng có kem đánh răng (75%).
 
-### 4.5. Hạn chế và hướng cải thiện
+## 5. Nguồn dữ liệu và giấy phép
 
-Khi giỏ có nhiều món, cách lấy điểm cao nhất chỉ dựa vào một cặp cho mỗi ứng viên. Có thể thử kết hợp thông tin từ nhiều món trong giỏ, sau đó so sánh số lần tìm đúng trên cùng 757 hóa đơn với cùng các mã bị che để kiểm tra liệu cách này có cải thiện kết quả hay không.
+### 5.1. UCI Online Retail
 
-## Trang HTML dùng lại gợi ý
+Dự án dùng [Online Retail của Daqing Chen (2015)](https://doi.org/10.24432/C5BW33) từ UCI Machine Learning Repository theo giấy phép [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nhóm đã xóa cột `CustomerID` và giữ nguyên 541.909 dòng dữ liệu. Xem [hướng dẫn tải, chuẩn bị và nhập dữ liệu](dataset/README.md) để tạo danh mục hoặc nhập lịch sử hóa đơn.
 
-Mở [Thường mua cùng](http://127.0.0.1:8000/demo) hoặc đường dẫn `/demo` trên máy chủ Laravel của bạn. Trang [demo.html](app-php/public/demo.html) dùng JavaScript và [API công khai](docs/API.md#trang-demo), không cần đăng nhập. Mở qua HTTP để trang gọi được Laravel.
+### 5.2. Mô hình gợi ý mua cùng
 
-Để thử ca bảo vệ, dùng CSDL và dịch vụ Python riêng cho demo. Chạy [lệnh tạo 10 hóa đơn](docs/COMMANDS.txt), bật FastAPI và worker như hướng dẫn trên. Trong **Quản trị → Gợi ý mua cùng**, chọn **10 hóa đơn demo**, để trống ngày cuối, bấm **Tính lại gợi ý** và đợi hoàn tất. Thao tác này thay bộ gợi ý đang dùng.
+Nhóm dùng [mã Python](app-python/main.py) để tính số lần các sản phẩm xuất hiện cùng nhau. [Bản mô hình ngày 20/12/2026](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI và [10 hóa đơn mẫu của nhóm](app-php/app/Console/Commands/SeedDemoInvoices.php).
 
-Tại `/demo`, chọn **Bàn chải · DEMO-BC** rồi bấm **Xem gợi ý**. Kết quả là **Kem đánh răng** với 6/8 hóa đơn (75%). Trang hiển thị tối đa ba món. Bộ demo chỉ có một món khác để gợi ý.
+Mã nguồn dự án dùng [Apache 2.0](LICENSE). Dữ liệu UCI dùng [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dự án chưa công bố giấy phép riêng cho tệp mô hình.
 
-## Bán hàng theo SKU và COD
+### 5.3. Thư viện chính của bên thứ ba
 
-Xem [hướng dẫn vận hành giai đoạn 4](docs/GIAI_DOAN_4.md) trước khi nâng cấp cơ sở dữ liệu. Trong quản trị, mở **Sản phẩm → SKU và tồn kho** để kiểm kê. Mở **Đơn hàng → Phương thức giao hàng** để khai báo vùng phục vụ và phí. Khi chưa có phương thức khớp địa chỉ, khách chưa thể xác nhận COD. Xử lý đơn trực tuyến tại `/admin/sales`.
-
-## Khám phá không gian sống 3D
-
-Sau khi chạy Laravel, mở [căn hộ](http://127.0.0.1:8000/explore-3d) trên cổng ứng dụng. Three.js nằm trong public/living. Không cần thêm bundler hoặc migration riêng cho 5A. Dịch vụ Python hiện có bổ sung gợi ý. Xem [cách chạy, mở rộng và fallback](docs/3D_LIVING_SPACE.md) và [kiểm thử](docs/3D_TEST_REPORT.md).
+| Nguồn | Thư viện và phiên bản đã dùng | Giấy phép |
+|---|---|---|
+| [Composer](app-php/composer.lock) | Laravel Framework 12.75.0, Laravel Tinker 2.11.1, OpenSpout 4.28.5 | MIT |
+| [Composer](app-php/composer.lock) | PHPUnit 11.5.58 | BSD-3-Clause |
+| [PyPI](app-python/requirements.txt) | FastAPI 0.168.1, Pydantic 2.14.4 | MIT |
+| [PyPI](app-python/requirements.txt) | Uvicorn 0.58.0, python-dotenv 1.2.4 | BSD-3-Clause |
+| [Three.js](app-php/public/living/lib/three.core.min.js) | r180 | [MIT](app-php/public/living/lib/LICENSE) |
