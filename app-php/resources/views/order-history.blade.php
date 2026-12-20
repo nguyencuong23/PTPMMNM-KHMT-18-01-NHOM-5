@@ -10,6 +10,8 @@
     $tabs = [
         'all' => 'Tất cả',
         'active' => 'Đang xử lý',
+        'shipping' => 'Đang giao',
+        'completed' => 'Hoàn tất',
         'pending' => 'Chờ duyệt hủy',
         'approved' => 'Đã hủy',
         'rejected' => 'Từ chối hủy',
@@ -45,13 +47,19 @@
         <article class="receipt-panel purchase">
             <header class="receipt-heading">
                 <h2>{{ $order->order_code }}</h2>
-                <x-order-state :status="$statuses[$order->id] ?? null" />
+                <span class="receipt-status">{{ $order->statusLabel($statuses[$order->id] ?? null) }}</span>
+                @if (in_array($statuses[$order->id] ?? null, ['pending', 'rejected'], true))
+                    <x-order-state :status="$statuses[$order->id]" />
+                @endif
                 <span class="muted">{{ $order->formattedOrderedAt() }}</span>
             </header>
             <ul>
                 @foreach ($order->items as $item)
                     <li class="receipt-row">
-                        <x-purchased-product :item="$item" />
+                        <div>
+                            <x-purchased-product :item="$item" />
+                            <small class="muted">SKU {{ $item->stock_code }} @if($item->variant_label) · {{ $item->variant_label }} @endif</small>
+                        </div>
                         <span>{{ $item->quantity }} × {{ App\Cart::display($item->unit_price) }}</span>
                     </li>
                 @endforeach

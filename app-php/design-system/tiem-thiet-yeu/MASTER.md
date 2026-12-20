@@ -10,55 +10,29 @@
 
 ---
 
-## 1. Bảng màu (Emerald Fresh & Warm Amber — Đạt WCAG AA ≥ 4.5:1)
+## 1. Vai trò màu
 
-Màu chủ đạo xanh ngọc lục bảo (`#047857`) tạo cảm giác tin cậy, sạch sẽ, thân thiện cho cửa hàng thiết yếu hằng ngày; kết hợp điểm nhấn hổ phách ấm (`#F59E0B` / `#C2410C`) cho các hành động nổi bật và chỉ báo trạng thái.
+Tra giá trị trực tiếp trong [tokens.css](../../public/tokens.css). Dùng token theo chức năng để khi đổi chủ đề, chữ và nền vẫn đi cùng nhau. Xem [hướng dẫn UI/UX](../../../docs/UI_DESIGN_SYSTEM.md) để chọn component và ca kiểm thử.
 
-### Lớp Primitive (`app-php/public/tokens.css`)
+| Mục đích | Nền | Chữ hoặc dấu hiệu |
+|---|---|---|
+| Trang và thẻ | `--color-bg`, `--color-surface`, `--color-surface-subtle` | `--color-ink`, `--color-muted` |
+| Nút chính | `--color-primary`, hover dùng `--color-primary-hover` | `--color-on-primary` |
+| Mục đang chọn | `--color-tint` | `--color-primary-deep` và dấu chọn |
+| Nhấn nhẹ | `--color-accent-soft` | `--color-accent-ink` |
+| Huy hiệu số lượng | `--color-badge` | `--color-on-badge` |
+| Thành công | `--color-success-soft` | `--color-success` và mô tả kết quả |
+| Cảnh báo | `--color-warning-soft` | `--color-warning` và bước tiếp theo |
+| Lỗi | `--color-error-soft` | `--color-error` và cách sửa |
 
-| Nhóm | Token | Giá trị |
-|------|-------|---------|
-| Brand Emerald | `--primitive-emerald-50` .. `900` | `#ECFDF5`, `#D1FAE5`, `#A7F3D0`, `#059669`, `#047857`, `#065F46`, `#064E3B` |
-| Accent Amber | `--primitive-amber-100` .. `700` | `#FEF3C7`, `#FDE68A`, `#F59E0B`, `#B45309`, `#C2410C` |
-| Neutral Pine-Slate | `--primitive-neutral-0` .. `950` | `#FFFFFF`, `#F8FAF9`, `#F3F7F5`, `#E8F0EC`, `#D6E4DD`, `#9BB5A9`, `#4B5E57`, `#0F1F1A` |
-| Semantic Error | `--primitive-red-50` .. `800` | `#FEF2F2`, `#FECACA`, `#B91C1C`, `#991B1B` |
-
-### Lớp Semantic (Dùng trong CSS)
-
-| Vai trò | CSS Variable | Giá trị mặc định | Tương phản trên `#FFFFFF` |
-|---------|-------------|------------------|---------------------------|
-| Nền trang khách | `--color-bg` | `#FFFFFF` | — |
-| Nền trang quản trị | `--color-bg` (override trong `admin-theme.css`) | `#F3F7F5` | — |
-| Nền thẻ/bề mặt | `--color-surface` | `#FFFFFF` | — |
-| Nền phụ nhẹ | `--color-surface-subtle` | `#F8FAF9` | — |
-| Chữ chính | `--color-ink` | `#0F1F1A` | ~16.5:1 |
-| Chữ phụ | `--color-muted` | `#4B5E57` | ~6.8:1 |
-| Thương hiệu chính | `--color-primary` | `#047857` | 5.48:1 (với chữ `#FFFFFF`) |
-| Thương hiệu hover | `--color-primary-hover` | `#065F46` | 7.67:1 |
-| Tiêu đề nổi bật | `--color-primary-deep` | `#064E3B` | 9.9:1 |
-| Chữ trên nền chính | `--color-on-primary` | `#FFFFFF` | 5.48:1 |
-| Nền phủ nhẹ (hero, badge) | `--color-tint` | `#ECFDF5` | — |
-| Nền phủ vừa (table head, card accent) | `--color-tint-strong` | `#D1FAE5` | — |
-| Điểm nhấn ấm | `--color-accent` | `#F59E0B` | — |
-| Nền nhấn nhẹ | `--color-accent-soft` | `#FEF3C7` | — |
-| Chữ nhấn ấm | `--color-accent-ink` | `#92400E` | 7.1:1 |
-| Viền phân tách | `--color-divider` | `#D6E4DD` | — |
-| Viền ô nhập liệu | `--color-border` | `#9BB5A9` | — |
-| Viền focus | `--color-focus` | `#059669` | — |
-| Lỗi / nguy hiểm | `--color-error` | `#B91C1C` | 6.47:1 |
-| Lỗi hover | `--color-error-hover` | `#991B1B` | 8.5:1 |
-| Nền lỗi nhẹ | `--color-error-soft` | `#FEF2F2` | — |
-| Thành công | `--color-success` | `#047857` | 5.48:1 |
-| Nền thành công | `--color-success-soft` | `#DCFCE7` | — |
-
----
+Dùng `--color-divider` để phân cách, `--color-border` cho viền và `--color-focus` cho focus. Đo trên nền thực của từng theme và trạng thái. Chữ cần đạt 4,5:1, dấu hiệu cần thiết để nhận biết điều khiển hoặc trạng thái cần đạt 3:1. Nếu viền quá nhạt là dấu hiệu duy nhất, chọn token đậm hơn hoặc thêm dấu hiệu đủ tương phản.
 
 ## 2. Typography
 
 - **Font chính:** `Be Vietnam Pro` (Google Fonts, subset `vietnamese`, weights `400;500;600;700;800`).
 - **Fallback hệ thống:** `"Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif`.
 - **Biến:** `--font-sans`, `--font-mono`.
-- **Số liệu tiền tệ & bảng:** luôn dùng `font-variant-numeric: tabular-nums;`, định dạng `1.234.000 ₫`.
+- **Số liệu tiền tệ & bảng:** luôn dùng `font-variant-numeric: tabular-nums;`, định dạng `1.234.000 đ`.
 
 ---
 
@@ -66,7 +40,7 @@ Màu chủ đạo xanh ngọc lục bảo (`#047857`) tạo cảm giác tin cậ
 
 1. **Cửa hàng & Quản trị (`layouts/owner.blade.php`):**
    - Dùng cho trang chủ, chi tiết sản phẩm, giỏ hàng, lịch sử đơn, chi tiết đơn và toàn bộ khu vực `admin/*`.
-   - Có `.site-header` cố định thương hiệu + điều hướng chính, và `.site-footer`.
+   - Chỉ cửa hàng hiển thị `.site-header` và `.site-footer`. Quản trị dùng điều hướng riêng qua `x-admin-shell`.
    - Nạp CSS theo thứ tự: `tokens.css` → `shop.css` → `store-theme.css` (hoặc `admin-theme.css`) → `pages.css` → CSS riêng của trang (`@stack('scripts')`).
 
 2. **Màn hình Xác thực độc lập (`layouts/auth.blade.php`):**
@@ -79,6 +53,7 @@ Màu chủ đạo xanh ngọc lục bảo (`#047857`) tạo cảm giác tin cậ
 
 ## 4. Spacing, Radius, Shadow & Motion
 
+- **Khoảng cách:** ưu tiên bội số 4px. Dùng 4–8px giữa nhãn và nội dung, 12–16px trong nhóm, 24–32px giữa các phần.
 - **Radius:** `--radius-sm: 8px`, `--radius-md: 12px`, `--radius-lg: 16px`, `--radius-xl: 24px`, `--radius-pill: 999px`.
 - **Shadow:** `--shadow-sm`, `--shadow-md`, `--shadow-lg` (dùng sắc độ `rgb(15 31 26 / ...)` đồng bộ với `--color-ink`).
 - **Motion:** `--motion-fast: 150ms ease`, `--motion-base: 220ms cubic-bezier(.2, .8, .2, 1)`. Bắt buộc tôn trọng `@media (prefers-reduced-motion: reduce)`.
@@ -89,6 +64,16 @@ Màu chủ đạo xanh ngọc lục bảo (`#047857`) tạo cảm giác tin cậ
 
 - **Nút & vùng chạm:** mọi nút, link điều hướng, ô nhập liệu có `min-height: 44px` trên cả desktop lẫn mobile.
 - **Focus:** `:focus-visible` luôn hiện rõ với `outline: 2px solid var(--color-focus); outline-offset: 3px;`.
-- **Responsive:** không cuộn ngang ở viewport `360px`–`375px`; kiểm thử đủ `375px`, `768px`, `1280px`.
-- **Toast:** chỉ dùng component `<x-toast />` hiện có, giữ hành vi góc trên bên phải, tự đóng sau 3 giây, tạm dừng khi hover/focus.
+- **Responsive:** không cuộn ngang ở viewport `360px`–`375px`; kiểm thử ở `360px`, `375px`, `768px`, `1024px`, `1280px`, `1440px`.
+- **Toast:** theo ngoại lệ trong [AGENTS.md](../../../AGENTS.md), lỗi đăng nhập và đăng ký hiện trong form. Các thông báo chung dùng component `<x-toast />` hiện có, giữ hành vi góc trên bên phải, tự đóng sau 3 giây, tạm dừng khi hover/focus.
 - **Không phá logic:** khi nâng cấp UI, tuyệt đối không đổi `name` của input, route, action form, hay hành vi controller.
+
+## Quy cách, giỏ và thanh toán
+
+- Hiện giá theo SKU, khoảng giá khi có nhiều mức. Phân biệt tồn chưa xác định, hết, sắp hết và ngừng bán bằng chữ. Ảnh danh mục phải ghi rõ tính minh họa.
+- Dùng select gốc với lớp `choice` và quy tắc picker chung trong `public/pages.css`. Giữ điều khiển bàn phím, focus, vùng chạm tối thiểu 44px và phương án trình duyệt dùng select mặc định.
+- Giỏ hiển thị tạm tính. Checkout tách phí giao và tổng COD. Số tiền dùng chữ số có độ rộng cố định. Đơn hàng, vận chuyển và thanh toán có nhãn riêng. Kiểm tra toast chung và lỗi sát trường.
+
+## Chuyển động và phản hồi
+
+Không tạo token riêng theo màn hình. Ưu tiên transform và opacity, hiển thị nội dung ngay và giữ phản hồi bằng chữ khi người dùng giảm chuyển động. Xem [quy chuẩn chuyển động](../../../docs/MOTION_DESIGN_SYSTEM.md).

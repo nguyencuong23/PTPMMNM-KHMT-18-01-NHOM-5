@@ -1,0 +1,82 @@
+@extends('layouts.owner')
+@section('title', 'Đặt hàng')
+@push('scripts')
+<link rel="stylesheet" href="{{ asset('checkout.css') }}?v={{ filemtime(public_path('checkout.css')) }}">
+<script defer src="{{ asset('checkout.js') }}?v={{ filemtime(public_path('checkout.js')) }}"></script>
+@endpush
+@section('content')
+@php
+    $previous = static function ($field, $fallback = '') {
+        $input = old($field, $fallback);
+        return is_scalar($input) ? (string) $input : $fallback;
+    };
+@endphp
+<section class="wrap checkout-page">
+    <a href="{{ route('cart') }}">← Quay lại giỏ hàng</a>
+    <h1>Xác nhận đơn hàng</h1>
+    <form method="post" action="{{ route('checkout') }}" class="checkout-layout" id="checkout-form" data-methods="{{ $methods->toJson() }}" data-subtotal="{{ $priced['total'] }}">
+        @csrf
+        <input type="hidden" name="version" value="{{ $priced['version'] }}">
+        <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">
+        <input type="hidden" name="quoted_fee">
+        <section class="checkout-fields">
+            <h2>Thông tin nhận hàng</h2>
+            <div class="checkout-inputs">
+            @foreach ([
+                'recipient_name' => ['Họ và tên', 'name', 120], 'phone' => ['Số điện thoại', 'tel', 22],
+                'province' => ['Tỉnh / thành phố', 'address-level1', 120], 'ward' => ['Phường / xã', 'address-level2', 120],
+                'address' => ['Địa chỉ chi tiết', 'street-address', 255],
+            ] as $field => [$label, $autocomplete, $limit])
+                @php($area = in_array($field, ['province', 'ward']))
+                <div @class(['checkout-wide'=>$field==='address', 'area-picker'=>$area])>
+                    <label for="delivery-{{ $field }}">{{ $label }}</label>
+                    <input id="delivery-{{ $field }}" name="{{ $field }}" type="{{ $field === 'phone' ? 'tel' : 'text' }}" autocomplete="{{ $area ? 'off' : $autocomplete }}" required maxlength="{{ $limit }}"
+                        @if ($area) role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="options-{{ $field }}" placeholder="{{ $field==='province' ? 'Tìm tỉnh, thành phố' : 'Tìm phường, xã, đặc khu' }}" @endif
+                        value="{{ $previous($field, $field === 'recipient_name' ? auth()->user()->name : '') }}" @error($field) aria-invalid="true" aria-describedby="error-{{ $field }}" @enderror>
+                    @if ($area)
+                        <ul hidden id="options-{{ $field }}" role="listbox" aria-label="{{ $label }}"></ul>
+                    @endif
+                    @error($field)<small class="checkout-error" id="error-{{ $field }}">{{ $message }}</small>@enderror
+                </div>
+            @endforeach
+                <script type="application/json" id="delivery-areas">{!! file_get_contents(resource_path('vietnam-wards.json')) !!}</script>
+                <label class="checkout-wide">Ghi chú giao hàng (tùy chọn)
+                    <textarea name="note" maxlength="1000" rows="2">{{ $previous('note') }}</textarea>
+                    @error('note')<small class="checkout-error">{{ $message }}</small>@enderror
+                </label>
+            </div>
+            <h2>Giao hàng và thanh toán</h2>
+            <label>Phương thức giao hàng
+                <select class="choice" name="shipping_method_id" required data-old="{{ $previous('shipping_method_id') }}" aria-describedby="{{ $errors->has('shipping_method_id') ? 'quote-message shipping-error' : 'quote-message' }}" @error('shipping_method_id') aria-invalid="true" @enderror></select>
+                @error('shipping_method_id')<small id="shipping-error" class="checkout-error">{{ $message }}</small>@enderror
+            </label>
+            <p id="quote-message" class="muted" role="status"></p>
+            <div data-payment hidden>
+                <label class="checkout-cod"><input type="radio" name="payment_method" value="cod" checked required> Thanh toán khi nhận hàng (COD)</label>
+            </div>
+        </section>
+        <aside class="checkout-summary">
+            <h2>Đơn hàng của bạn</h2>
+            <ul>
+            @foreach ($priced['items'] as $line)
+                <li>
+                    <div><strong>{{ $line['product']->displayName() }}</strong><small>{{ $line['sku']->code }} @if($line['sku']->label) · {{ $line['sku']->label }} @endif</small>
+                    <small>{{ $line['quantity'] }} × {{ App\Cart::display($line['sku']->unit_price) }}</small></div>
+                    <b>{{ App\Cart::display(App\Cart::decimal($line['subtotal'])) }}</b>
+                </li>
+            @endforeach
+            </ul>
+            <dl>
+                <div><dt>Tạm tính</dt><dd>{{ App\Cart::display(App\Cart::decimal($priced['total'])) }}</dd></div>
+                <div><dt>Phí giao hàng</dt><dd data-fee>Chưa xác định</dd></div>
+                <div><dt>Tổng thanh toán</dt><dd data-total aria-live="polite">—</dd></div>
+            </dl>
+            @foreach (['quoted_fee', 'version', 'payment_method', 'checkout_key'] as $field)
+                @error($field)<p class="checkout-error" role="alert">{{ $message }}</p>@enderror
+            @endforeach
+            <button class="button" type="submit" disabled>Xác nhận đặt hàng</button>
+            <noscript>Vui lòng bật JavaScript để tính phí vận chuyển và xác nhận tổng tiền.</noscript>
+        </aside>
+    </form>
+</section>
+@endsection

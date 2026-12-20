@@ -8,13 +8,13 @@
         $fullTitle = $pageTitle !== '' ? $pageTitle.' · Tiệm Thiết Yếu' : 'Tiệm Thiết Yếu · Siêu thị đồ thiết yếu hằng ngày';
     @endphp
     <title>{{ $fullTitle }}</title>
-    <meta name="description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng, giao nhanh và gợi ý mua cùng thông minh.')">
+    <meta name="description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
     <meta name="theme-color" content="#047857">
     <meta property="og:locale" content="vi_VN">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Tiệm Thiết Yếu">
     <meta property="og:title" content="{{ $fullTitle }}">
-    <meta property="og:description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng, giao nhanh và gợi ý mua cùng thông minh.')">
+    <meta property="og:description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
     <meta property="og:image" content="{{ asset('images/banners/hero-essentials.jpg') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
@@ -27,7 +27,7 @@
         $isAdmin = request()->routeIs('admin', 'admin.*');
         $theme = $isAdmin ? 'admin-theme.css' : 'store-theme.css';
         $miniCartItems = (! $isAdmin && auth()->check())
-            ? auth()->user()->cartItems()->with('product')->latest('id')->get()
+            ? auth()->user()->cartItems()->with(['product','sku.product'])->latest('id')->get()
             : collect();
         $cartCount = $isAdmin
             ? (auth()->user()?->cartItems()->sum('quantity') ?? 0)
@@ -37,10 +37,15 @@
     @endphp
     <link rel="stylesheet" href="{{ asset($theme) }}?v={{ filemtime(public_path($theme)) }}">
     <link rel="stylesheet" href="{{ asset('pages.css') }}?v={{ filemtime(public_path('pages.css')) }}">
+    <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
+    <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
     @stack('scripts')
 </head>
 <body @class(['is-storefront' => ! $isAdmin, 'is-admin' => $isAdmin])>
-    <a class="skip-link" href="#main">Đến nội dung</a>
+    @if (config('app.preview'))
+        <div class="shop-preview">Môi trường kiểm thử · Đơn hàng chỉ lưu trên bản sao</div>
+    @endif
+    <a class="skip-link"  href="#main">Đến nội dung</a>
 
     @if (! $isAdmin)
         <header class="site-header mp-header">
@@ -162,16 +167,16 @@
                                             @php
                                                 $miniProduct = $miniItem->product;
                                             @endphp
-                                            <li>
+                                            <li data-mini-line="{{ $miniItem->id }}">
                                                 <a class="mp-mini-cart-item" href="{{ $miniProduct ? route('products.show', $miniProduct) : route('cart') }}">
                                                     <span class="mp-suggest-thumb" aria-hidden="true">
                                                         @if ($miniProduct)
-                                                            <img src="{{ asset($miniProduct->photoPath()) }}" alt="" style="width:100%;height:100%;object-fit:cover;position:static">
+                                                            <img src="{{ asset($miniItem->sku?->photoPath() ?? $miniProduct->photoPath()) }}" alt="" style="width:100%;height:100%;object-fit:cover;position:static">
                                                         @endif
                                                     </span>
                                                     <span class="mp-mini-cart-meta">
                                                         <strong class="mp-mini-cart-name">{{ $miniProduct?->displayName() ?? 'Sản phẩm đã ngừng bán' }}</strong>
-                                                        <span class="mp-mini-cart-qty">Số lượng: {{ $miniItem->quantity }}</span>
+                                                        <span class="mp-mini-cart-qty">{{ $miniItem->sku?->label ?: $miniItem->sku?->code }} · × {{ $miniItem->quantity }}</span>
                                                     </span>
                                                     <span class="mp-mini-cart-price">{{ $miniItem->formattedLineTotal() }}</span>
                                                 </a>
@@ -221,7 +226,7 @@
             <div class="wrap mp-footer-grid">
                 <div>
                     <p class="mp-footer-brand">Tiệm Thiết Yếu</p>
-                    <p class="muted">Cửa hàng trực tuyến chuyên đồ dùng thiết yếu hằng ngày: giá niêm yết rõ ràng, giao nhanh, gợi ý mua cùng thông minh.</p>
+                    <p class="muted">Cửa hàng trực tuyến chuyên đồ dùng thiết yếu hằng ngày: giá niêm yết rõ ràng, gợi ý mua cùng thông minh.</p>
                 </div>
                 <div>
                     <h3>Mua sắm</h3>
@@ -237,11 +242,11 @@
                     </ul>
                 </div>
                 <div>
-                    <h3>Cam kết dịch vụ</h3>
+                    <h3>Mua hàng</h3>
                     <ul>
-                        <li>Hàng thiết yếu kiểm duyệt kỹ</li>
-                        <li>Miễn phí đổi trả trong 7 ngày</li>
-                        <li>Hỗ trợ hủy đơn linh hoạt trước khi giao</li>
+                        <li>Chọn quy cách trong trang sản phẩm</li>
+                        <li>Kiểm tra phí giao trước khi đặt</li>
+                        <li>Theo dõi trạng thái trong Đơn mua</li>
                     </ul>
                 </div>
             </div>

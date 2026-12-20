@@ -11,14 +11,14 @@
 @section('content')
     @php
         $activePct = $counts['all'] > 0 ? round(($counts['active'] / $counts['all']) * 100) : 0;
-        $hiddenPct = 100 - $activePct;
-        $groups = $chartData['categoryValues'];
-        $palette = ['primary', 'accent', 'focus', 'tint-border', 'primary-deep', 'accent-ink', 'border', 'accent-hover'];
+        $hiddenPct = $counts['all'] > 0 ? 100 - $activePct : 0;
+        $groups = ['Đang bán' => $counts['active'], 'Đã ẩn' => $counts['hidden']];
+        $palette = ['primary', 'accent'];
         $topSales = $chartData['topProductValues'];
         $groupTotal = array_sum($groups);
         $stops = [];
         $offset = 0;
-        foreach ($groups as $i => $count) {
+        foreach (array_values($groups) as $i => $count) {
             $end = $offset + $count / max(1, $groupTotal) * 100;
             $color = $palette[$i % count($palette)];
             $stops[] = "var(--color-$color) {$offset}% {$end}%";
@@ -47,7 +47,7 @@
         </header>
 
         <section class="adm-kpi-grid" aria-label="Chỉ số tổng quan">
-            <a class="adm-kpi-card" href="{{ route('admin.invoices.index') }}">
+            <a class="adm-kpi-card" href="{{ route('admin.sales.index', ['status' => 'completed']) }}">
                 <span>Doanh thu</span>
                 <svg class="adm-wallet" width="114" height="90" viewBox="0 0 124 98" aria-hidden="true" fill="none" stroke-linejoin="round">
                     <g transform="rotate(-13 71 55)">
@@ -63,7 +63,7 @@
                     <path d="M22 20h12m-4-5v16m0-8q-9-3-9 4t9 2" stroke="var(--color-accent-ink)" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
                 <strong>{{ $totalRevenueFormatted }}</strong>
-                <small>{{ $revenueCurrency === 'GBP' ? 'Từ hóa đơn' : 'Từ đơn hàng' }}</small>
+                <small>Đơn đã hoàn tất và thanh toán</small>
             </a>
             <a class="adm-kpi-card" href="{{ route('admin.products.index') }}">
                 <span>
@@ -81,7 +81,7 @@
                 <strong>{{ number_format($invoiceCount, 0, ',', '.') }}</strong>
                 <small>Xem danh sách</small>
             </a>
-            <a class="adm-kpi-card" href="{{ route('admin.cancellations') }}">
+            <a class="adm-kpi-card" href="{{ route('admin.sales.index') }}">
                 <span>
                     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l1 13H3z M8 10V7a4 4 0 1 1 8 0v3M9 15l2 2 4-4"/></svg>
                     Đơn hàng
@@ -115,8 +115,7 @@
             </article>
             <article class="adm-card">
                 <div class="adm-card-head">
-                    <h2>Cơ cấu sản phẩm</h2>
-                    <span class="adm-card-badge">{{ $activeCategoryCount }} nhóm</span>
+                    <h2>Trạng thái sản phẩm</h2>
                 </div>
                 @if ($groupTotal)
                     <div class="adm-distribution">
@@ -124,10 +123,10 @@
                             <b>{{ number_format($groupTotal, 0, ',', '.') }}<small>sản phẩm</small></b>
                         </div>
                         <ul>
-                            @foreach ($chartData['categoryLabels'] as $i => $label)
-                                <li style="--group-color: var(--color-{{ $palette[$i % count($palette)] }})">
+                            @foreach ($groups as $label => $count)
+                                <li style="--group-color: var(--color-{{ $palette[$loop->index] }})">
                                     <span>{{ $label }}</span>
-                                    <strong>{{ number_format($groups[$i], 0, ',', '.') }}</strong>
+                                    <strong>{{ number_format($count, 0, ',', '.') }}</strong>
                                 </li>
                             @endforeach
                         </ul>
@@ -186,27 +185,25 @@
 
         <details class="adm-reports">
             <summary>Doanh thu theo tháng và phân bổ giá</summary>
-            <p>{{ number_format($estimatedReach, 0, ',', '.') }} lượt tiếp cận ước tính · {{ number_format($userCount, 0, ',', '.') }} tài khoản</p>
-            {{-- Primary Charts Row --}}
             <section class="adm-charts-primary" aria-label="Doanh thu và phân bổ giá">
                 <article class="adm-card">
                     <div class="adm-card-head">
-                        <h2>Doanh thu và tiếp cận ước tính</h2>
-                        <a class="adm-card-link" href="{{ route('admin.invoices.index') }}">Chi tiết →</a>
+                        <h2>Doanh thu đơn hàng</h2>
+                        <a class="adm-card-link" href="{{ route('admin.sales.index', ['status' => 'completed']) }}">Chi tiết →</a>
                     </div>
-                    <p class="adm-caption">{{ $invoiceCount ? 'Theo tối đa 2.500 dòng hóa đơn gần nhất' : 'Theo tối đa 500 đơn hàng gần nhất' }}</p>
+                    <p class="adm-caption">Tối đa 6 tháng đặt hàng gần nhất có đơn đã hoàn tất và thanh toán.</p>
                     <div class="adm-chart-box">
                         @if (count($chartData['revenueLabels']) > 0)
-                            <canvas id="chart-revenue-reach" aria-label="Biểu đồ doanh thu và lượt tiếp cận"></canvas>
+                            <canvas id="chart-order-revenue" aria-label="Biểu đồ doanh thu đơn hàng theo tháng đặt"></canvas>
                         @else
-                            <div class="adm-chart-empty">Chưa có dữ liệu hóa đơn.</div>
+                            <div class="adm-chart-empty">Chưa có đơn hoàn tất và thanh toán.</div>
                         @endif
                     </div>
                 </article>
 
                 <article class="adm-card">
                     <div class="adm-card-head">
-                        <h2>Giá và trạng thái</h2>
+                        <h2>Giá SKU đang bán (VNĐ)</h2>
                         <span class="adm-card-badge">{{ $activePct }}% đang bán</span>
                     </div>
 
@@ -216,10 +213,10 @@
                     </div>
 
                     <div class="adm-chart-box adm-chart-box-sm">
-                        @if ($counts['all'] > 0)
+                        @if (array_sum($chartData['priceValues']) > 0)
                             <canvas id="chart-product-prices" aria-label="Biểu đồ phân bổ khoảng giá sản phẩm"></canvas>
                         @else
-                            <div class="adm-chart-empty">Chưa có dữ liệu sản phẩm.</div>
+                            <div class="adm-chart-empty">Chưa có SKU đang bán.</div>
                         @endif
                     </div>
                 </article>
@@ -227,7 +224,7 @@
         </details>
 
         <script id="admin-dashboard-data" type="application/json">
-            @json($chartData + ['currency' => $invoiceCount ? 'GBP' : $revenueCurrency])
+            @json($chartData)
         </script>
     </x-admin-shell>
 @endsection

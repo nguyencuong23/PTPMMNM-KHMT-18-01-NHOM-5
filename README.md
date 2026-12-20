@@ -129,3 +129,7 @@ Trên bản [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+r
 | Ba món bán chạy | 3/758 | 0,40% |
 
 Ở hóa đơn 579899, món bị che là `23129`. Ba mã gợi ý là `22578`, `20969` và `23300`, đều sai. Kết quả phụ thuộc dữ liệu nhập và ngày chia tập.
+
+## Bán hàng theo SKU và COD
+
+Xem [hướng dẫn vận hành giai đoạn 4](docs/GIAI_DOAN_4.md) trước khi nâng cấp cơ sở dữ liệu. Trong quản trị, mở **Sản phẩm → SKU và tồn kho** để kiểm kê. Mở **Đơn hàng → Phương thức giao hàng** để khai báo vùng phục vụ và phí. Khi chưa có phương thức khớp địa chỉ, khách chưa thể xác nhận COD. Xử lý đơn trực tuyến tại `/admin/sales`.

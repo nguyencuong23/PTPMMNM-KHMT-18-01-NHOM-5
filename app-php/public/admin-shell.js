@@ -9,7 +9,10 @@
     const backdrop = shell.querySelector('[data-admin-backdrop]');
 
     if (openBtn && drawer && backdrop) {
+        const desktop = matchMedia('(min-width:1024px)');
+        drawer.inert = !desktop.matches;
         const openDrawer = () => {
+            drawer.inert = false;
             drawer.classList.add('is-open');
             backdrop.hidden = false;
             openBtn.setAttribute('aria-expanded', 'true');
@@ -18,6 +21,7 @@
         };
 
         const closeDrawer = () => {
+            drawer.inert = !desktop.matches;
             drawer.classList.remove('is-open');
             backdrop.hidden = true;
             openBtn.setAttribute('aria-expanded', 'false');
@@ -30,12 +34,20 @@
         backdrop.addEventListener('click', closeDrawer);
 
         document.addEventListener('keydown', (event) => {
+            if (event.key === 'Tab' && drawer.classList.contains('is-open')) {
+                const links = [...drawer.querySelectorAll('a,button,summary')].filter(el => el.getClientRects().length);
+                if (document.activeElement === (event.shiftKey ? links[0] : links.at(-1))) {
+                    event.preventDefault();
+                    (event.shiftKey ? links.at(-1) : links[0]).focus();
+                }
+            }
             if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
                 closeDrawer();
             }
         });
 
         window.addEventListener('resize', () => {
+            drawer.inert = !desktop.matches && !drawer.classList.contains('is-open');
             if (window.innerWidth >= 1024 && drawer.classList.contains('is-open')) {
                 closeDrawer();
             }

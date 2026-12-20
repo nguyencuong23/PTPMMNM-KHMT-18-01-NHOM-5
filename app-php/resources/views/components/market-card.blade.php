@@ -1,12 +1,15 @@
 @props(['product', 'quickAdd' => false])
 @php
     $stock = $product->stockSummary();
-    $canAdd = $quickAdd && auth()->check() && $stock['level'] !== 'out';
+    $single = $product->skus->count() === 1 ? $product->skus->first() : null;
+    $canAdd = $quickAdd && auth()->check() && $product->is_active && $single?->sellable();
     $name = $product->displayName();
 @endphp
-<li class="mp-card">
+<li class="mp-card" data-product="{{ $product->id }}">
     <div class="mp-card-media">
-        <x-catalog-photo :product="$product" />
+        <span class="catalog-photo">
+            <img src="{{ asset($single?->photo_path ?: $product->photoPath()) }}" alt="{{ $single?->photo_path ? $name : 'Ảnh minh họa danh mục' }}" loading="lazy" style="width:100%;height:100%;object-fit:cover;position:static">
+        </span>
         <span class="mp-card-status is-{{ $stock['level'] }}">
             <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 @if ($stock['level'] === 'low')
@@ -23,6 +26,9 @@
         @if ($canAdd)
             <form class="mp-quick-add-form" method="post" action="{{ route('cart.add', $product) }}">
                 @csrf
+                <input type="hidden" name="sku_id" value="{{ $single->id }}">
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="quoted_price" value="{{ $single->unit_price }}">
                 <button type="submit" class="mp-quick-add-btn" title="Thêm nhanh vào giỏ" aria-label="Thêm {{ $name }} vào giỏ hàng">
                     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M2 4h3l3 12h11l3-9h-4M9 7h6m-3-3v6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
@@ -43,8 +49,8 @@
             <a href="{{ route('products.show', $product) }}" title="Xem chi tiết {{ $name }}">{{ $name }}</a>
         </h3>
         <div class="mp-card-foot">
-            <p class="mp-card-price">{{ $product->formattedUnitPrice() }}</p>
-            <span class="mp-card-sku"><span>Mã</span>{{ $product->stock_code }}</span>
+            <p class="mp-card-price">{{ $product->catalogPrice() }}</p>
+            <span class="mp-card-sku">@if ($single)<span>Mã</span>{{ $single->code }}@else Chọn quy cách @endif</span>
         </div>
     </div>
 </li>

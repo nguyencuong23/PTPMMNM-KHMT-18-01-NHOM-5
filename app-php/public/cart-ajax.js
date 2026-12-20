@@ -5,7 +5,7 @@
     const totalHeading = document.querySelector('[data-cart-total-heading]');
     const qtyLabels = document.querySelectorAll('[data-cart-total-qty]');
     const headerBadges = document.querySelectorAll('.mp-cart-badge');
-    const versionInput = document.querySelector('input[name="version"]');
+    let busy = false;
 
     forms.forEach((form) => {
         form.addEventListener('submit', async (event) => {
@@ -14,6 +14,8 @@
             if (action !== 'plus' && action !== 'minus') return;
 
             event.preventDefault();
+            if (busy) return;
+            busy = true;
             const line = form.closest('.cart-line');
             const qtyEl = form.querySelector('.cart-qty-value');
             const minusBtn = form.querySelector('.cart-qty-btn:first-child');
@@ -28,14 +30,15 @@
                 body.set('action', action);
 
                 const res = await fetch(form.getAttribute('action'), {
-                    method: 'POST',
+                    method: 'POST', redirect: 'manual',
                     headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     body,
                 });
-                if (!res.ok) {
-                    form.submit();
+                if (res.type === 'opaqueredirect') {
+                    window.location.reload();
                     return;
                 }
+                if (!res.ok) throw new Error();
 
                 const data = await res.json();
                 if (!data.ok) {
@@ -46,7 +49,7 @@
                 if (qtyEl) qtyEl.textContent = String(data.quantity);
                 if (subtotalEl && data.subtotal_formatted) subtotalEl.textContent = data.subtotal_formatted;
                 if (totalHeading && data.total_formatted) {
-                    totalHeading.textContent = `Tổng tiền ${data.total_formatted}`;
+                    totalHeading.textContent = `Tạm tính ${data.total_formatted}`;
                 }
                 qtyLabels.forEach((el) => {
                     const fmt = el.getAttribute('data-cart-total-qty');
@@ -58,12 +61,22 @@
                 requestAnimationFrame(() => {
                     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
                     for (const element of [qtyEl, subtotalEl, totalHeading, ...headerBadges]) {
-                        element?.animate?.([{opacity: .4, transform: 'translateY(-4px)'}, {opacity: 1, transform: 'none'}], 220);
+                        window.shopMotion?.play(element,[{opacity:.65,translate:'0 -3px'},{opacity:1,translate:'none'}]);
                     }
                 });
-                if (versionInput && data.version) {
-                    versionInput.value = data.version;
+                document.querySelectorAll('.cart-page input[name="version"]').forEach(el => el.value = data.version);
+                const mini = document.querySelector('[data-mini-line="' + form.dataset.line + '"]');
+                if (mini) {
+                    const qty = mini.querySelector('.mp-mini-cart-qty');
+                    qty.textContent = qty.textContent.replace(/× \d+$/, '× ' + data.quantity);
+                    mini.querySelector('.mp-mini-cart-price').textContent = data.subtotal_formatted;
                 }
+                const total = document.querySelector('.mp-mini-cart-total strong');
+                if (total) total.textContent = data.total_formatted;
+                const count = document.querySelector('.mp-mini-cart-count');
+                if (count) count.textContent = data.total_qty + ' sản phẩm';
+                document.querySelector('[data-mini-cart-trigger]')?.setAttribute('aria-label', 'Giỏ hàng (' + data.total_qty + ' sản phẩm)');
+                if (!document.querySelector('.cart-checkout-btn')) window.location.reload();
 
                 // Switch minus button between confirm-remove (qty === 1) and direct minus (qty > 1)
                 if (minusBtn) {
@@ -82,10 +95,13 @@
                     }
                 }
             } catch {
-                form.submit();
+                const error = document.querySelector('[data-cart-error]');
+                error.hidden = false;
+                error.textContent = 'Chưa xác nhận được thay đổi. Vui lòng tải lại giỏ hàng trước khi thử lại.';
             } finally {
                 form.removeAttribute('aria-busy');
-                buttons.forEach((b) => { b.disabled = false; });
+                busy = false;
+                buttons.forEach(b => b.disabled = b.value === 'plus' && Number(qtyEl.textContent) >= Number(form.dataset.limit));
             }
         });
     });

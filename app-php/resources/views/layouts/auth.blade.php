@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="{{ asset('tokens.css') }}?v={{ filemtime(public_path('tokens.css')) }}">
     <link rel="stylesheet" href="{{ asset('shop.css') }}?v={{ filemtime(public_path('shop.css')) }}">
     <link rel="stylesheet" href="{{ asset('auth.css') }}?v={{ filemtime(public_path('auth.css')) }}">
+    <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
+    <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
+    <script defer src="{{ asset('form-loading.js') }}?v={{ filemtime(public_path('form-loading.js')) }}"></script>
     @stack('scripts')
 </head>
 <body class="auth-page">

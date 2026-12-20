@@ -447,7 +447,7 @@ body.adm-drawer-lock {
         width: min(300px, 86vw);
         visibility: hidden;
         transform: translateX(-105%);
-        transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
+        transition: transform var(--motion-base);
         box-shadow: var(--shadow-lg);
     }
 

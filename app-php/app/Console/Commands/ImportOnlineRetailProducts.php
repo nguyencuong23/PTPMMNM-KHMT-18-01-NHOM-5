@@ -60,19 +60,11 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 $existingCodes = array_fill_keys(Product::pluck('stock_code')->all(), true);
                 $newProducts = array_diff_key($products, $existingCodes);
                 $productsToWrite = $overwrite ? $products : $newProducts;
-                $timestamp = now();
-
-                foreach (array_chunk($productsToWrite, 150) as $batch) {
-                    $records = array_map(fn (array $product): array => $product + [
-                        'is_active' => true,
-                        'created_at' => $timestamp,
-                        'updated_at' => $timestamp,
-                    ], $batch);
-                    if ($overwrite) {
-                        Product::upsert($records, ['stock_code'], ['name', 'unit_price', 'updated_at']);
-                    } else {
-                        Product::insert($records);
-                    }
+                // Use Eloquent events to maintain the original SKU without touching verified stock.
+                foreach ($productsToWrite as $record) {
+                    Product::updateOrCreate(['stock_code' => $record['stock_code']], [
+                        'name' => $record['name'], 'unit_price' => $record['unit_price'],
+                    ]);
                 }
 
                 return count($newProducts);

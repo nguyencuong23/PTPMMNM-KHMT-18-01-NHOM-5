@@ -16,7 +16,6 @@
     const cPrimaryDeep = token('--color-primary-deep');
     const cFocus = token('--color-focus');
     const cTintStrong = token('--color-tint-strong');
-    const cAccent = token('--color-accent');
     const cMuted = token('--color-muted');
     const cDivider = token('--color-divider');
     const fontFamily = token('--font-sans', 'system-ui, sans-serif');
@@ -24,35 +23,21 @@
     window.Chart.defaults.font.family = fontFamily;
     window.Chart.defaults.color = cMuted;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.Chart.defaults.animation = false;
+    else if (window.shopMotion) window.Chart.defaults.animation.duration = window.shopMotion.time('smooth');
 
-    // 1. Revenue & Reach Combo Chart
-    const revCanvas = document.getElementById('chart-revenue-reach');
+    const revCanvas = document.getElementById('chart-order-revenue');
     if (revCanvas && Array.isArray(payload.revenueLabels) && payload.revenueLabels.length > 0) {
         new window.Chart(revCanvas, {
+            type: 'bar',
             data: {
                 labels: payload.revenueLabels,
                 datasets: [
                     {
-                        type: 'bar',
-                        label: `Doanh thu (${payload.currency || 'VNĐ'})`,
+                        label: 'Doanh thu (VNĐ)',
                         data: payload.revenueSeries,
                         backgroundColor: cPrimary,
                         maxBarThickness: 56,
                         borderRadius: 6,
-                        yAxisID: 'y',
-                        order: 2,
-                    },
-                    {
-                        type: 'line',
-                        label: 'Tiếp cận ước tính',
-                        data: payload.reachSeries,
-                        borderColor: cAccent,
-                        backgroundColor: cAccent,
-                        borderWidth: 2.5,
-                        pointRadius: 4,
-                        tension: 0.32,
-                        yAxisID: 'y1',
-                        order: 1,
                     },
                 ],
             },
@@ -70,17 +55,11 @@
                         grid: { color: cDivider },
                         ticks: { maxTicksLimit: 5 },
                     },
-                    y1: {
-                        position: 'right',
-                        grid: { drawOnChartArea: false },
-                        ticks: { maxTicksLimit: 5 },
-                    },
                 },
             },
         });
     }
 
-    // 4. Product Price Brackets Bar Chart
     const priceCanvas = document.getElementById('chart-product-prices');
     if (priceCanvas && Array.isArray(payload.priceLabels) && payload.priceLabels.length > 0) {
         new window.Chart(priceCanvas, {
@@ -89,7 +68,7 @@
                 labels: payload.priceLabels,
                 datasets: [
                     {
-                        label: 'Số sản phẩm',
+                        label: 'Số SKU',
                         data: payload.priceValues,
                         backgroundColor: [cTintStrong, cFocus, cPrimary, cPrimaryDeep],
                         borderRadius: 6,

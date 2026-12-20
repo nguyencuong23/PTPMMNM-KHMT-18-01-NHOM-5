@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Jobs\TrainRecommendations;
 use App\Models\Product;
+use GuzzleHttp\Psr7\AppendStream;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
@@ -79,7 +82,7 @@ class Recommender
 
         $result = [];
         foreach (array_chunk(array_map('strval', array_keys($ranked)), 500) as $chunk) {
-            $products = Product::active()->whereIn('stock_code', $chunk)->get()->keyBy('stock_code');
+            $products = Product::active()->with('skus')->whereIn('stock_code', $chunk)->get()->keyBy('stock_code');
             foreach ($chunk as $code) {
                 if (isset($products[$code])) {
                     $products[$code]->basis_code = $ranked[$code];
@@ -136,6 +139,7 @@ class Recommender
             return [];
         }
         $data = $response->json();
+
         return $response->ok() && is_array($data) && Validator::make($data, [
             'invoices' => 'required|array',
             'invoices.*' => 'string|max:32|regex:/^[a-zA-Z0-9._-]+$/',
@@ -157,13 +161,13 @@ class Recommender
             && is_int($data['done'] ?? null) && is_int($data['total'] ?? null) ? $data : null;
     }
 
-    private function sendBaskets(string $path, array $fields, $invoices): \Illuminate\Http\Client\Response
+    private function sendBaskets(string $path, array $fields, $invoices): Response
     {
         $prefix = substr(json_encode($fields, JSON_THROW_ON_ERROR), 0, -1).',"invoices":{';
-        $body = new \GuzzleHttp\Psr7\AppendStream([
-            \GuzzleHttp\Psr7\Utils::streamFor($prefix),
-            \GuzzleHttp\Psr7\Utils::streamFor($invoices),
-            \GuzzleHttp\Psr7\Utils::streamFor('}}'),
+        $body = new AppendStream([
+            Utils::streamFor($prefix),
+            Utils::streamFor($invoices),
+            Utils::streamFor('}}'),
         ]);
 
         return $this->api()->withToken((string) config('services.recommender.token'))
@@ -177,7 +181,7 @@ class Recommender
         if (! $response->ok() || ! is_array($data) || Validator::make($data, [
             'tested' => 'required|integer|min:0', 'skipped' => 'required|integer|min:0',
             'hits' => 'required|integer|min:0|lte:tested', 'baseline' => 'required|integer|min:0|lte:tested',
-        ])->fails() || $data['tested'] + $data['skipped'] !== $count) {
+        ])->fails() || $count !== $data['tested'] + $data['skipped']) {
             return null;
         }
 

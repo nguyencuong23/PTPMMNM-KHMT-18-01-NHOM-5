@@ -2,15 +2,17 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\InvoiceController;
-use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\RecommendationController;
+use App\Http\Controllers\Admin\ShippingController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ShopController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('products.suggest');
@@ -20,7 +22,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
     Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
     Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
-    Route::post('/checkout', [OrderController::class, 'store'])->name('checkout');
+    Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout');
     Route::post('/orders/{code}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
@@ -57,6 +60,15 @@ Route::middleware(['auth', 'owner'])->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        require __DIR__.'/skus.php';
+
+        Route::get('/shipping', [ShippingController::class, 'index'])->name('shipping.index');
+        Route::post('/shipping', [ShippingController::class, 'store'])->name('shipping.store');
+        Route::patch('/shipping/{id}', [ShippingController::class, 'update'])->whereNumber('id')->name('shipping.update');
+        Route::get('/sales', [OrderController::class, 'sales'])->name('sales.index');
+        Route::get('/sales/{code}', [OrderController::class, 'adminShow'])->name('sales.show');
+        Route::patch('/sales/{code}', [OrderController::class, 'update'])->name('sales.update');
+
         Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
         Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');
         Route::get('/recommendations/progress', [RecommendationController::class, 'progress'])->name('recommendations.progress');

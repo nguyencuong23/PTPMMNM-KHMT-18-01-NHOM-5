@@ -785,4 +785,3 @@ button.is-submitting,
     border-radius: 50%;
     box-shadow: var(--shadow-lg);
 }
-.is-storefront :is(.mp-quick-add-btn, .mp-pdp-cta, .mp-pdp-mobile-btn, .cart-checkout-btn):active { transform: scale(.96); }

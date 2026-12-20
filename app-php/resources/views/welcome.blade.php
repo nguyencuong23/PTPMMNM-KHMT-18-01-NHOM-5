@@ -131,6 +131,7 @@
                     @endif
                 </div>
             @else
+                <p class="muted">Ảnh danh mục chỉ để minh họa. Chọn sản phẩm để xem quy cách và tồn kho từng mã.</p>
                 <ul class="mp-product-grid">
                     @foreach ($products as $product)
                         <x-market-card :product="$product" :quick-add="true" />

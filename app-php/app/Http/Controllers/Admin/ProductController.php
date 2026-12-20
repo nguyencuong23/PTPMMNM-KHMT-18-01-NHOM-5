@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -134,11 +136,11 @@ class ProductController extends Controller
         $product->is_active = true;
 
         try {
-            $product->save();
+            DB::transaction(fn () => $product->save());
         } catch (UniqueConstraintViolationException $exception) {
             $request->flashFormContext();
 
-            if (Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
+            if (Sku::whereRaw('LOWER(code) = ?', [strtolower($product->stock_code)])->exists() || Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
                 throw ValidationException::withMessages([
                     'stock_code' => 'Mã hàng đã được sử dụng.',
                 ]);
@@ -185,7 +187,7 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
     {
         try {
-            $product->update($request->safe()->only(['name', 'unit_price']));
+            DB::transaction(fn () => $product->update($request->safe()->only(['name', 'unit_price'])));
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
@@ -424,6 +426,7 @@ class ProductController extends Controller
 
             if ($code === '' || $name === '' || $price < 0) {
                 $skipped++;
+
                 continue;
             }
 
@@ -433,22 +436,18 @@ class ProductController extends Controller
                 $isActive = ! in_array($rawActive, ['0', 'false', 'no', 'ẩn', 'đã ẩn', 'hidden'], true);
             }
 
-            $existing = Product::where('stock_code', $code)->first();
-            if ($existing) {
-                $existing->update([
-                    'name' => $name,
-                    'unit_price' => $price,
-                    'is_active' => $isActive,
-                ]);
-                $updated++;
-            } else {
-                Product::create([
-                    'stock_code' => $code,
-                    'name' => $name,
-                    'unit_price' => $price,
-                    'is_active' => $isActive,
-                ]);
-                $created++;
+            if (mb_strlen($code) > 32 || $price > 9999999999.99) {
+                $skipped++;
+
+                continue;
+            }
+            try {
+                $record = DB::transaction(fn () => Product::updateOrCreate(['stock_code' => $code], [
+                    'name' => $name, 'unit_price' => $price, 'is_active' => $isActive,
+                ]));
+                $record->wasRecentlyCreated ? $created++ : $updated++;
+            } catch (UniqueConstraintViolationException) {
+                $skipped++;
             }
         }
 
