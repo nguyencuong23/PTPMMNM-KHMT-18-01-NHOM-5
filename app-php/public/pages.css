@@ -194,6 +194,68 @@
     margin-block: 6px 4px;
 }
 
+/* Variants Selector */
+.mp-variant-block {
+    display: grid;
+    gap: 10px;
+}
+
+.mp-variant-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: .9rem;
+}
+
+.mp-variant-title {
+    color: var(--color-muted);
+    font-weight: 600;
+}
+
+.mp-variant-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mp-variant-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--color-divider);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--motion-fast), background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.mp-variant-pill:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary-deep);
+}
+
+.mp-variant-pill.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-tint);
+    color: var(--color-primary-deep);
+}
+
+.mp-variant-badge {
+    font-style: normal;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+}
+
 /* Quantity Stepper & Form */
 .mp-pdp-form {
     display: grid;
@@ -838,3 +900,43 @@ body:has(#editor[open]) { overflow: hidden; }
 .editor-body form { margin: 0; }
 .editor-body footer { border-top: 1px solid var(--color-divider); justify-content: flex-end; }
 .editor-body footer .button-outline { border-color: var(--color-divider); }
+
+.shop-preview { background: var(--color-tint); color: var(--color-primary-deep); padding: .5rem 1rem; text-align:center; font-size:.875rem; }
+@supports (appearance: base-select) {
+    .choice, .choice::picker(select) { appearance: base-select; }
+    .choice { align-items: center; min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+    :is(.mp-control-select, .choice)::picker(select) {
+        margin-block: 6px;
+        padding: 6px;
+        min-width: min(212px, 100vw - 32px);
+        max-height: min(264px, 48dvh);
+        overscroll-behavior: contain;
+        background: var(--color-surface);
+        color: var(--color-ink);
+        border: 1px solid var(--color-divider);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        font: 500 .9rem/1.4 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        scrollbar-color: var(--color-primary) var(--color-canvas);
+        scrollbar-width: thin;
+        max-width: calc(100vw - 32px);
+    }
+    :is(.mp-control-select, .choice) option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        min-height: 46px;
+        cursor: pointer; white-space: normal; overflow-wrap: anywhere;
+    }
+    :is(.mp-control-select, .choice) option::checkmark { order: 1; margin-inline-start: auto; color: var(--color-primary); }
+    :is(.mp-control-select, .choice) option:hover { background: var(--color-canvas); }
+    :is(.mp-control-select, .choice) option:checked { color: var(--color-primary-deep); background: var(--color-tint-strong); font-weight: 700; }
+    :is(.mp-control-select, .choice) option:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        :is(.mp-control-select, .choice)::picker(select) { animation: shop-reveal var(--motion-fast); }
+    }
+}

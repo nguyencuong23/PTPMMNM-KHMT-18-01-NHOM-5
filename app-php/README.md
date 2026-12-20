@@ -34,8 +34,8 @@ php artisan products:import-online-retail cuong --mode=overwrite --stock=100
 ```
 
 - `append` là chế độ mặc định, chỉ thêm mã mới.
-- Mặc định, mỗi mã được ghi nhận một số tồn kho ngẫu nhiên từ 10 đến 100. Dùng `--stock=100` để đặt số lượng cố định.
-- `overwrite` thêm mã mới và ghi đè tên, đơn giá và tồn kho của mã trùng mỗi lần chạy. Sản phẩm giữ trạng thái bán hiện tại và các mã ngoài Excel được giữ lại.
+- SKU gốc của sản phẩm mới có tồn mẫu ngẫu nhiên từ 10 đến 100. Dùng `--stock=100` để đặt số lượng cố định cho mã mới.
+- `overwrite` thêm mã mới và cập nhật tên và đơn giá của mã trùng, giữ nguyên tồn kho của mọi SKU. Sản phẩm giữ trạng thái bán hiện tại và các mã ngoài Excel được giữ lại.
 
 ## Cấu hình production
 

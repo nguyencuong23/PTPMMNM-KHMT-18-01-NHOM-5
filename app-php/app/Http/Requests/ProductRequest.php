@@ -37,7 +37,6 @@ class ProductRequest extends FormRequest
     public static function productRules(): array
     {
         return [
-            'stock_quantity' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967295'],
             'name' => ['required', 'string', 'max:255'],
             'unit_price' => ['bail', 'required', 'numeric', 'regex:/\A-?\d+(?:\.\d+)?\z/', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
         ];
@@ -73,7 +72,6 @@ class ProductRequest extends FormRequest
             'stock_code.max' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'stock_code.alpha_dash' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'name.*' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
-            'stock_quantity.*' => 'Tồn kho phải là số nguyên từ 0 đến 4.294.967.295.',
             'unit_price.required' => 'Nhập đơn giá sản phẩm.',
             'unit_price.numeric' => 'Đơn giá phải là số.',
             'unit_price.regex' => 'Đơn giá phải là số.',

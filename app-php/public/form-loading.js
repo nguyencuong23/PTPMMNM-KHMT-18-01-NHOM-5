@@ -1,4 +1,14 @@
 (() => {
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        document.querySelectorAll('form[data-submitting]').forEach(form => {
+            delete form.dataset.submitting;
+            form.querySelectorAll('.is-submitting').forEach(button => {
+                button.removeAttribute('aria-busy');
+                button.classList.remove('is-submitting');
+            });
+        });
+    });
     document.addEventListener('submit', (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;

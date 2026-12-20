@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\TrainRecommendations;
 use App\Models\Invoice;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -12,6 +14,15 @@ use Tests\TestCase;
 class RecommendationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        new Product;
+        Product::created(function ($product) {
+            $product->skus()->update(['stock' => 999]);
+        });
+    }
 
     public function test_request_returns_before_training_and_rejects_duplicates(): void
     {
@@ -62,11 +73,11 @@ class RecommendationTest extends TestCase
         $this->artisan('demo:seed-invoices')->assertSuccessful();
         Http::fake(fn ($request) => str_contains($request->url(), '/publish/')
             ? Http::response(['run_id' => basename($request->url())]) : Http::response([
-            'run_id' => $request['run_id'], 'until' => $request['until'],
-            'source' => $request['source'], 'invoices' => count((array) $request['invoices']),
-        ]));
+                'run_id' => $request['run_id'], 'until' => $request['until'],
+                'source' => $request['source'], 'invoices' => count((array) $request['invoices']),
+            ]));
         $this->post($url, ['source' => 'imported'])->assertRedirect();
-        $this->assertStringContainsString('Không có hóa đơn', cache(\App\Jobs\TrainRecommendations::key('result.'.session('recommendation_run')))['error']);
+        $this->assertStringContainsString('Không có hóa đơn', cache(TrainRecommendations::key('result.'.session('recommendation_run')))['error']);
         Http::assertNothingSent();
         foreach (['1234', 'C1234'] as $code) {
             $invoice = Invoice::create(['invoice_no' => $code, 'invoice_date' => '2011-01-01']);
@@ -87,19 +98,22 @@ class RecommendationTest extends TestCase
         $user = User::factory()->create();
         foreach (['A', 'H', 'X', 'Y', 'Z', 'W'] as $code) {
             $product = Product::factory()->create(['stock_code' => $code, 'is_active' => $code !== 'H']);
+            if ($code === 'W') {
+                $product->skus()->update(['stock' => 0]);
+            }
             if ($code === 'A') {
-                $user->cartItems()->create(['product_id' => $product->id, 'quantity' => 2]);
+                $user->cartItems()->create(['product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 2]);
             }
         }
         Http::fakeSequence()->push([
-            'codes' => ['A', 'H', 'missing', 'Y', 'Y', 'X', 'Z', 'W'],
+            'codes' => ['A', 'H', 'missing', 'W', 'Y', 'Y', 'X', 'Z'],
             'basis' => ['Y' => 'A'],
         ])->pushStatus(503);
         $this->actingAs($user)->get('/cart')->assertViewHas('suggestions',
             fn ($items) => array_column($items, 'stock_code') === ['Y', 'X', 'Z'])
             ->assertDontSee('Xem hóa đơn mua cùng');
         Http::assertSent(fn ($request) => $request->data() === ['codes' => ['A']]);
-        $this->get('/cart')->assertSee('Thử lại')->assertSee('Xác nhận đơn');
+        $this->get('/cart')->assertSee('Thử lại')->assertSee('Tiếp tục đặt hàng');
     }
 
     public function test_product_page_add_fetches_current_codes_and_cart_rechecks_availability(): void
@@ -110,7 +124,7 @@ class RecommendationTest extends TestCase
         $second = Product::factory()->create(['stock_code' => 'B']);
         $hidden = Product::factory()->create(['stock_code' => 'C']);
         Product::factory()->create(['stock_code' => 'D']);
-        $user->cartItems()->create(['product_id' => $first->id, 'quantity' => 2]);
+        $user->cartItems()->create(['product_id' => $first->id, 'sku_id' => $first->skus()->first()->id, 'quantity' => 2]);
         $this->actingAs($user)->from("/products/$second->id")->post("/cart/$second->id")
             ->assertRedirect("/products/$second->id");
         Http::assertSent(fn ($request) => $request['codes'] === ['A', 'B']);
@@ -127,7 +141,7 @@ class RecommendationTest extends TestCase
         Http::assertNothingSent();
         $new = Product::factory()->create(['stock_code' => 'NEW']);
         Product::factory()->hidden()->create(['stock_code' => 'HIDDEN']);
-        $buyer->cartItems()->create(['product_id' => $new->id, 'quantity' => 1]);
+        $buyer->cartItems()->create(['product_id' => $new->id, 'sku_id' => $new->skus()->first()->id, 'quantity' => 1]);
         $this->get('/cart')->assertSee('Chưa có gợi ý');
         $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thêm vào giỏ');
     }
@@ -137,11 +151,11 @@ class RecommendationTest extends TestCase
         Http::fake(['*/recommend' => Http::failedConnection()]);
         $buyer = User::factory()->create();
         $item = Product::factory()->create(['unit_price' => 12000]);
-        $buyer->cartItems()->create(['product_id' => $item->id, 'quantity' => 1]);
+        $buyer->cartItems()->create(['product_id' => $item->id, 'sku_id' => $item->skus()->first()->id, 'quantity' => 1]);
         $this->actingAs($buyer)->get('/cart')->assertOk()
             ->assertSee('href="'.route('cart').'">Thử lại</a>', false);
         $this->patch("/cart/$item->id", ['action' => 'plus'])->assertRedirect('/cart');
-        $this->get('/cart')->assertSee('24.000 đ')->assertSee('Thử lại')->assertSee('Xác nhận đơn');
+        $this->get('/cart')->assertSee('24.000 đ')->assertSee('Thử lại')->assertSee('Tiếp tục đặt hàng');
         $this->patch("/cart/$item->id", ['action' => 'remove'])->assertRedirect('/cart');
         $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
     }
@@ -177,6 +191,7 @@ class RecommendationTest extends TestCase
         $this->post($url, ['source' => 'all']);
         $this->get($pair)->assertSee('7 hóa đơn mua cùng')->assertSee(route('admin.invoices.show', $invoice));
         $this->get(route('admin.invoices.show', $invoice))->assertOk()->assertSee('EXTRA011');
+        Sku::query()->update(['stock' => 10]);
         $this->post('/cart/'.Product::whereStockCode('DEMO-BC')->firstOrFail()->id);
         $this->get('/cart')->assertSee('Kem đánh răng')->assertSee('Thêm vào giỏ')->assertSee('Xem hóa đơn mua cùng');
         $this->post('/cart/'.Product::whereStockCode('DEMO-KDR')->firstOrFail()->id);

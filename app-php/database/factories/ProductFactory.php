@@ -17,7 +17,6 @@ class ProductFactory extends Factory
     public function definition(): array
     {
         return [
-            'stock_quantity' => 100,
             'stock_code' => 'SP-'.Str::upper(Str::random(8)),
             'name' => fake()->words(3, true),
             'unit_price' => fake()->randomElement(['15000.00', '20000.00', '25000.50', '39000.00', '55000.00']),

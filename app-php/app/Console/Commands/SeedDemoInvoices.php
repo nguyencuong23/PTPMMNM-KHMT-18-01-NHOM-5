@@ -21,6 +21,13 @@ class SeedDemoInvoices extends Command
                 $this->product('DEMO-BC', 'Bàn chải', 12000);
                 $this->product('DEMO-KDR', 'Kem đánh răng', 25000);
 
+                if (! DB::table('shipping_methods')->exists()) {
+                    DB::table('shipping_methods')->insert([
+                        'name' => 'Giao hàng demo', 'province' => 'Hà Nội', 'fee' => 0,
+                        'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+
                 for ($day = 1; $day <= 10; $day++) {
                     // Hóa đơn dùng GBP, còn giá trong danh mục dùng VND.
                     $prices = [];
@@ -55,6 +62,8 @@ class SeedDemoInvoices extends Command
         } elseif ($product->isDirty()) {
             throw new DomainException("Sản phẩm $code đã tồn tại với thông tin khác.");
         }
+        $product->skus()->where('is_primary', true)->whereNull('stock')
+            ->update(['stock' => 20, 'stock_is_demo' => true]);
     }
 
     private function invoice(int $day, array $prices): void

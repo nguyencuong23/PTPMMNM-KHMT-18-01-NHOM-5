@@ -25,7 +25,8 @@ class ImportOnlineRetailProductsTest extends TestCase
     public function test_import_randomizes_stock_by_default_and_preserves_existing_codes_in_append_mode(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
-        $existing = Product::factory()->hidden()->create(['stock_code' => 'SP01', 'stock_quantity' => 7]);
+        $existing = Product::factory()->hidden()->create(['stock_code' => 'SP01']);
+        $existing->skus()->update(['stock' => 7]);
         $base = base_path();
         $dir = sys_get_temp_dir().'/retail-'.bin2hex(random_bytes(8));
         mkdir($dir.'/dataset', 0700, true);
@@ -47,14 +48,14 @@ class ImportOnlineRetailProductsTest extends TestCase
             $this->artisan($command.' --stock=-1')->assertFailed();
             $this->artisan($command.' --stock=1.5')->assertFailed();
             $this->artisan($command)->assertSuccessful();
-            $this->assertSame(7, $existing->refresh()->stock_quantity);
-            $this->assertTrue(Product::where('stock_code', 'SP02')->whereBetween('stock_quantity', [10, 100])->exists());
+            $this->assertSame(7, $existing->skus()->first()->stock);
+            $this->assertTrue(\App\Models\Sku::where('code', 'SP02')->whereBetween('stock', [10, 100])->exists());
             $this->artisan($command.' --mode=overwrite')->assertSuccessful();
-            $this->assertSame(2, Product::whereBetween('stock_quantity', [10, 100])->count());
+            $this->assertSame(1, \App\Models\Sku::whereBetween('stock', [10, 100])->count());
             $this->artisan($command.' --mode=overwrite --stock=0')->assertSuccessful();
-            $this->assertSame(0, $existing->refresh()->stock_quantity);
+            $this->assertSame(7, $existing->skus()->first()->stock);
             $this->artisan($command.' --mode=overwrite --stock=random')->assertSuccessful();
-            $this->assertSame(2, Product::whereBetween('stock_quantity', [10, 100])->count());
+            $this->assertSame(1, \App\Models\Sku::whereBetween('stock', [10, 100])->count());
             $this->assertFalse($existing->is_active);
             $this->assertDatabaseCount('products', 2);
         } finally {

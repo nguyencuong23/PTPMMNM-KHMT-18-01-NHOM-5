@@ -2,17 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Cart;
 use App\Models\Order;
-use App\Models\OrderItem;
+use App\Services\OrderLifecycle;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View|RedirectResponse
     {
         $query = $request->user()->orders();
         if ($request->has('code')) {
@@ -25,18 +27,30 @@ class OrderController extends Controller
         }
 
         $statusFilter = $request->query('status');
-        $statusFilter = is_string($statusFilter) && in_array($statusFilter, ['active', 'pending', 'approved', 'rejected'], true)
+        $statusFilter = is_string($statusFilter) && in_array($statusFilter, ['active', 'pending', 'approved', 'rejected', 'shipping', 'completed'], true)
             ? $statusFilter
             : 'all';
 
         if ($statusFilter === 'active') {
-            $query->whereNotExists(function ($sub) {
+            $query->where(function ($sub) {
+                $sub->whereNull('orders.status')->orWhereIn('orders.status', ['pending', 'confirmed', 'preparing', 'delivery_failed', 'delivered']);
+            })->whereNotExists(function ($sub) {
                 $sub->select(DB::raw(1))
                     ->from('order_cancellations')
                     ->whereColumn('order_cancellations.order_id', 'orders.id')
                     ->whereIn('order_cancellations.status', ['pending', 'approved']);
             });
-        } elseif (in_array($statusFilter, ['pending', 'approved', 'rejected'], true)) {
+        } elseif (in_array($statusFilter, ['shipping', 'completed'], true)) {
+            $query->where('orders.status', $statusFilter);
+        } elseif ($statusFilter === 'approved') {
+            $query->where(function ($sub) {
+                $sub->where('orders.status', 'cancelled')->orWhereExists(function ($cancellations) {
+                    $cancellations->selectRaw('1')->from('order_cancellations')
+                        ->whereColumn('order_cancellations.order_id', 'orders.id')
+                        ->where('order_cancellations.status', 'approved');
+                });
+            });
+        } elseif (in_array($statusFilter, ['pending', 'rejected'], true)) {
             $query->whereExists(function ($sub) use ($statusFilter) {
                 $sub->select(DB::raw(1))
                     ->from('order_cancellations')
@@ -61,58 +75,10 @@ class OrderController extends Controller
         return view('order-history', compact('orders', 'statuses', 'statusFilter'));
     }
 
-    public function store(Request $request)
-    {
-        $user = $request->user();
-        $code = Cart::change($user, function ($items) use ($user, $request) {
-            $priced = Cart::price($user, true);
-            if (!$priced['available']) {
-                return null;
-            }
-
-            if ($request->input('version') !== $priced['version']) {
-                return false;
-            }
-
-            $code = 'DH-'.strtoupper(Str::random(16));
-            $orderId = DB::table('orders')->insertGetId([
-                'order_code' => $code,
-                'user_id' => $user->id,
-                'ordered_at' => now(),
-                'total_amount' => Cart::decimal($priced['total']),
-                'created_at' => now(),
-            ]);
-            foreach ($priced['items'] as $item) {
-                $item['product']->decrement('stock_quantity', $item['quantity']);
-                DB::table('order_items')->insert([
-                    'order_id' => $orderId,
-                    'product_id' => $item['id'],
-                    'stock_code' => $item['product']->stock_code,
-                    'product_name' => $item['product']->name,
-                    'quantity' => $item['quantity'],
-                    'unit_price' => $item['product']->unit_price,
-                ]);
-            }
-
-            $items->delete();
-
-            return $code;
-        });
-
-        if ($code === false) {
-            return redirect()->route('cart')->with('error', 'Giỏ hàng hoặc giá đã thay đổi. Vui lòng kiểm tra lại trước khi xác nhận.');
-        }
-        if (!$code) {
-            return redirect()->route('cart')->with('error', 'Giỏ trống, có món đã ngừng bán hoặc không đủ hàng. Vui lòng kiểm tra giỏ hàng.');
-        }
-
-        return redirect()->route('orders.show', $code);
-    }
-
-    public function lookup(Request $request)
+    public function lookup(Request $request): RedirectResponse
     {
         $code = $request->query('code');
-        if (!is_string($code) || !DB::table('orders')->where('order_code', strtoupper(trim($code)))->exists()) {
+        if (! is_string($code) || ! DB::table('orders')->where('order_code', strtoupper(trim($code)))->exists()) {
             return redirect()->route('admin')->with('error', 'Không tìm thấy mã đơn hàng.');
         }
 
@@ -122,77 +88,178 @@ class OrderController extends Controller
     private function accessibleOrder(Request $request, string $code, bool $buyerOnly = false): Order
     {
         $query = Order::query()->where('order_code', $code);
-        if ($buyerOnly || !$request->user()->is_owner) {
+        if ($buyerOnly || ! $request->user()->is_owner) {
             $query->where('user_id', $request->user()->id);
         }
 
         return $query->firstOrFail();
     }
 
-    public function cancel(Request $request, string $code)
+    public function cancel(Request $request, string $code, OrderLifecycle $lifecycle): RedirectResponse
     {
         $order = $this->accessibleOrder($request, $code, true);
         $data = $request->validate(['reason' => ['required', 'string', 'max:500']], [
             'reason.required' => 'Vui lòng nhập lý do hủy đơn.',
             'reason.max' => 'Lý do hủy tối đa 500 ký tự.',
         ]);
+
         try {
-            DB::table('order_cancellations')->insert([
-                'order_id' => $order->id,
-                'reason' => $data['reason'],
-                'requested_at' => now(),
-            ]);
-        } catch (UniqueConstraintViolationException $e) {
+            $created = DB::transaction(function () use ($order, $data, $request, $lifecycle) {
+                $locked = Order::query()->lockForUpdate()->findOrFail($order->id);
+                if (! $lifecycle->buyerCanRequestCancel($locked)) {
+                    return false;
+                }
+
+                DB::table('order_cancellations')->insert([
+                    'order_id' => $locked->id,
+                    'reason' => $data['reason'],
+                    'requested_at' => now(),
+                ]);
+
+                if ($locked->status !== null) {
+                    $lifecycle->record($locked, $request->user()->id, 'Đã gửi yêu cầu hủy');
+                }
+
+                return true;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
             return back()->with('error', 'Đơn hàng này đã có yêu cầu hủy.');
+        }
+
+        if (! $created) {
+            return back()->with('error', 'Đơn hàng không còn đủ điều kiện gửi yêu cầu hủy.');
         }
 
         return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
     }
 
-    public function cancellations()
+    public function cancellations(): View
     {
         $requests = DB::table('order_cancellations as c')
             ->join('orders as o', 'o.id', '=', 'c.order_id')
-            ->select('c.*', 'o.order_code')
+            ->select('c.*', 'o.order_code', 'o.status as order_status')
             ->orderByRaw("CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10);
 
         return view('admin.cancellations', compact('requests'));
     }
 
-    public function review(Request $request, string $id)
+    public function review(Request $request, string $id, OrderLifecycle $lifecycle): RedirectResponse
     {
+        abort_unless(ctype_digit($id), 404);
         $decision = $request->validate(['decision' => 'required|in:approved,rejected'])['decision'];
-        $updated = DB::transaction(function () use ($id, $decision, $request) {
-            $updated = DB::table('order_cancellations')->where('order_id', $id)
-                ->where('status', 'pending')->update([
-                    'status' => $decision,
-                    'reviewed_by' => $request->user()->id,
-                    'reviewed_at' => now(),
-                ]);
-            if ($updated && $decision === 'approved') {
-                foreach (OrderItem::where('order_id', $id)->whereNotNull('product_id')->get() as $item) {
-                    DB::table('products')->where('id', $item->product_id)->increment('stock_quantity', $item->quantity);
-                }
+        $updated = DB::transaction(function () use ($request, $id, $decision, $lifecycle) {
+            $order = Order::query()->lockForUpdate()->findOrFail($id);
+            $cancellation = $this->cancellation($order);
+
+            if ($cancellation?->status !== 'pending') {
+                return false;
             }
 
-            return $updated;
+            $actor = $request->user()->id;
+            if ($decision === 'approved') {
+                $lifecycle->cancel($order, $actor);
+                $order->save();
+            }
+
+            DB::table('order_cancellations')->where('order_id', $id)->update([
+                'status' => $decision,
+                'reviewed_by' => $actor,
+                'reviewed_at' => now(),
+            ]);
+
+            if ($order->status !== null) {
+                $lifecycle->record($order, $actor, $decision === 'approved' ? 'Đã duyệt yêu cầu hủy' : 'Đã từ chối yêu cầu hủy');
+            }
+
+            return true;
         }, 3);
-        if (!$updated) {
+
+        if (! $updated) {
             return back()->with('error', 'Yêu cầu không còn chờ duyệt. Vui lòng kiểm tra lại.');
         }
 
         return back()->with('status', $decision === 'approved' ? 'Đã hủy đơn hàng.' : 'Đã từ chối yêu cầu hủy.');
     }
 
-    public function show(Request $request, string $code)
+    public function show(Request $request, string $code, OrderLifecycle $lifecycle): View
     {
         $order = $this->accessibleOrder($request, $code);
-        $cancellation = DB::table('order_cancellations')->where('order_id', $order->id)->first();
-        $canCancel = (int) $order->user_id === $request->user()->id;
-
-        $items = OrderItem::with('product:id,name')->where('order_id', $order->id)->get();
+        $cancellation = $this->cancellation($order);
+        $canCancel = (int) $order->user_id === $request->user()->id
+            && $lifecycle->buyerCanRequestCancel($order);
+        $items = $order->items()->with('product:id,name')->get();
 
         return view('order', compact('order', 'items', 'cancellation', 'canCancel'));
+    }
+
+    public function sales(Request $request): View
+    {
+        $filters = $request->validate([
+            'code' => ['nullable', 'string', 'max:32'],
+            'status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
+        ]);
+
+        $orders = Order::query()
+            ->leftJoin('order_cancellations as c', 'c.order_id', '=', 'orders.id')
+            ->select('orders.*', 'c.status as cancellation_status')
+            ->when(filled($filters['code'] ?? null), fn ($query) => $query->where('orders.order_code', strtoupper(trim($filters['code']))))
+            ->when(filled($filters['status'] ?? null), function ($query) use ($filters) {
+                $query->where(function ($matching) use ($filters) {
+                    $matching->where('orders.status', $filters['status']);
+                    if ($filters['status'] === 'cancelled') {
+                        $matching->orWhere('c.status', 'approved');
+                    }
+                });
+            })
+            ->orderByDesc('orders.ordered_at')->orderByDesc('orders.id')->paginate(20)->withQueryString();
+
+        return view('admin.orders.index', compact('orders', 'filters'));
+    }
+
+    public function adminShow(string $code, OrderLifecycle $lifecycle): View
+    {
+        $order = Order::query()->where('order_code', $code)->firstOrFail();
+        $cancellation = $this->cancellation($order);
+        $items = $order->items()->with('product:id,name')->get();
+        $actions = $lifecycle->actions($order, $cancellation?->status);
+        $events = $this->events($order);
+
+        return view('admin.orders.show', compact('order', 'items', 'cancellation', 'actions', 'events'));
+    }
+
+    public function update(Request $request, string $code, OrderLifecycle $lifecycle): RedirectResponse
+    {
+        $data = $request->validate([
+            'action' => ['required', Rule::in(array_keys(OrderLifecycle::ACTIONS))],
+            'tracking_code' => ['nullable', 'string', 'max:100'],
+            'event_note' => ['required_if:action,'.implode(',', OrderLifecycle::REQUIRES_NOTE), 'nullable', 'string', 'max:500'],
+        ], [
+            'action.in' => 'Chọn một thao tác hợp lệ.',
+            'event_note.required_if' => 'Vui lòng ghi chú lý do hoặc thông tin xác nhận.',
+            'event_note.max' => 'Ghi chú tối đa 500 ký tự.',
+            'tracking_code.max' => 'Mã vận đơn tối đa 100 ký tự.',
+        ]);
+
+        DB::transaction(function () use ($code, $lifecycle, $request, $data) {
+            $order = Order::query()->where('order_code', $code)->lockForUpdate()->firstOrFail();
+            $lifecycle->apply($order, $data, $request->user()->id, $this->cancellation($order)?->status);
+        }, 3);
+
+        return redirect()->route('admin.sales.show', $code)->with('status', 'Đã cập nhật đơn hàng.');
+    }
+
+    private function cancellation(Order $order): ?object
+    {
+        return DB::table('order_cancellations')->where('order_id', $order->id)->first();
+    }
+
+    private function events(Order $order): Collection
+    {
+        return DB::table('order_events as event')
+            ->leftJoin('users as actor', 'actor.id', '=', 'event.user_id')
+            ->where('event.order_id', $order->id)
+            ->orderByDesc('event.id')
+            ->get(['event.*', 'actor.name as actor_name']);
     }
 }

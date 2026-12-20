@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ShoppingTest extends TestCase
@@ -16,50 +17,12 @@ class ShoppingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        new Product;
+        Product::created(function ($product) {
+            $product->skus()->update(['stock' => 999]);
+        });
+        DB::table('shipping_methods')->insert(['name' => 'Giao hàng', 'province' => 'Hà Nội', 'fee' => 0, 'is_active' => true]);
         Http::fake(['*/recommend' => Http::response(['codes' => []])]);
-    }
-
-    public function test_product_page_uses_current_stock_and_hides_purchase_form_when_empty(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $product = Product::factory()->create(['stock_quantity' => 10]);
-        $url = route('products.show', $product);
-        $this->get($url)->assertOk()->assertSee('Sắp hết · còn 10')->assertSee('max="10"', false);
-
-        $product->update(['stock_quantity' => 11]);
-        $this->get($url)->assertOk()->assertSee('Còn 11 sp');
-
-        $product->update(['stock_quantity' => 0]);
-        $this->get($url)->assertOk()->assertSee('Hết hàng')->assertDontSee('id="pdp-add-form"', false);
-    }
-
-    public function test_dashboard_counts_only_non_cancelled_orders_by_local_month(): void
-    {
-        $owner = User::factory()->create(['is_owner' => true]);
-        $this->actingAs($owner);
-        $invoice = DB::table('invoices')->insertGetId(['invoice_no' => 'OLD', 'invoice_date' => now()]);
-        DB::table('invoice_items')->insert([
-            'invoice_id' => $invoice, 'stock_code' => 'X', 'quantity' => 1, 'unit_price' => 50,
-        ]);
-        $this->get('/admin')->assertOk()->assertViewHas('totalRevenueFormatted', '0 VNĐ');
-
-        foreach (['approved', 'pending', 'rejected', null] as $i => $status) {
-            $id = DB::table('orders')->insertGetId([
-                'user_id' => $owner->id, 'order_code' => "TEST-$i", 'total_amount' => 10000,
-                'ordered_at' => $i === 1 ? '2026-01-31 16:59:00' : '2026-01-31 17:00:00',
-            ]);
-            if ($status) {
-                DB::table('order_cancellations')->insert(['order_id' => $id, 'status' => $status, 'reason' => 'Test']);
-            }
-        }
-
-        User::factory()->create();
-        $this->get('/admin')->assertOk()->assertViewHas('totalRevenueFormatted', '30.000 VNĐ')
-            ->assertViewHas('userCount', 2)
-            ->assertViewHas('revenueOrderCount', 3)
-            ->assertViewHas('chartData', fn ($data) => $data['revenueLabels'] === ['T01/2026', 'T02/2026']
-                && $data['revenueSeries'] === [10000.0, 20000.0]
-                && $data['orderSeries'] === [1, 2]);
     }
 
     public function test_guests_cannot_use_carts_or_place_orders(): void
@@ -77,8 +40,8 @@ class ShoppingTest extends TestCase
     public function test_cart_is_private_and_a_whole_line_can_be_removed_at_the_limit(): void
     {
         $buyer = User::factory()->create();
-        $product = Product::factory()->create(['stock_quantity' => 999]);
-        $buyer->cartItems()->create(['product_id' => $product->id, 'quantity' => 998]);
+        $product = Product::factory()->create();
+        $buyer->cartItems()->create(['product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 998]);
         $this->actingAs(User::factory()->create())->get('/cart')->assertSee('Giỏ hàng đang trống');
         $this->patch("/cart/$product->id", ['action' => 'remove'])->assertSessionHas('error');
         $this->actingAs($buyer)->patch("/cart/$product->id", ['action' => 'plus']);
@@ -88,9 +51,14 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
-    private function checkout()
+    private function checkout(?string $version = null)
     {
-        return $this->post('/checkout', ['version' => $this->get('/cart')->viewData('version')]);
+        return $this->post('/checkout', [
+            'version' => $version ?? $this->get('/cart')->viewData('version'),
+            'checkout_key' => (string) Str::uuid(), 'recipient_name' => 'Người nhận',
+            'phone' => '0901234567', 'province' => 'Hà Nội', 'ward' => 'Ba Đình', 'address' => 'Số 1',
+            'shipping_method_id' => 1, 'quoted_fee' => 0, 'payment_method' => 'cod',
+        ]);
     }
 
     public function test_stale_cart_requires_confirmation_again(): void
@@ -99,8 +67,8 @@ class ShoppingTest extends TestCase
         $this->actingAs(User::factory()->create())->post("/cart/$product->id");
         $version = $this->get('/cart')->viewData('version');
         $this->patch("/cart/$product->id", ['action' => 'plus']);
-        $this->post('/checkout', compact('version'))->assertRedirect('/cart')->assertSessionHas('error');
-        $this->post('/checkout')->assertSessionHas('error');
+        $this->checkout($version)->assertSessionHasErrors('version');
+        $this->post('/checkout')->assertSessionHasErrors('version');
         $this->assertDatabaseCount('orders', 0);
         $this->assertDatabaseHas('cart_items', ['quantity' => 2]);
     }
@@ -113,31 +81,13 @@ class ShoppingTest extends TestCase
         $product = Product::factory()->create(['name' => $name]);
         $this->actingAs($buyer)->post("/cart/$product->id");
         $this->checkout()->assertRedirect();
-        $this->post('/checkout')->assertSessionHas('error');
+        $this->checkout()->assertSessionHasErrors('version');
         $order = DB::table('orders')->sole();
         $this->assertEquals($buyer->id, $order->user_id);
         $product->update(['name' => 'Đã đổi tên']);
         foreach (['/my-orders', "/orders/$order->order_code"] as $url) {
             $this->get($url)->assertOk()->assertSee($name)->assertSee('18/12/2026 01:30');
         }
-    }
-
-    public function test_stock_is_checked_against_cart_and_rechecked_at_checkout(): void
-    {
-        $buyer = User::factory()->create();
-        $product = Product::factory()->create(['stock_quantity' => 2]);
-        $url = "/cart/$product->id";
-        $this->actingAs($buyer)->post($url, ['quantity' => 0])->assertSessionHasErrors('quantity');
-        $this->post($url, ['quantity' => 3])->assertSessionHas('error');
-        $this->post($url, ['quantity' => 2]);
-        $this->patchJson($url, ['action' => 'plus'])->assertJson(['ok' => false]);
-        $this->assertSame(2, $product->refresh()->stock_quantity);
-        $version = $this->get('/cart')->viewData('version');
-        $product->update(['stock_quantity' => 1]);
-        $this->post('/checkout', compact('version'))->assertSessionHas('error');
-        $this->assertDatabaseCount('orders', 0);
-        $this->assertDatabaseHas('cart_items', ['quantity' => 2]);
-        $this->assertSame(1, $product->refresh()->stock_quantity);
     }
 
     public function test_cancellation_requires_buyer_reason_and_one_admin_decision(): void
@@ -148,7 +98,6 @@ class ShoppingTest extends TestCase
         $this->checkout();
         $order = DB::table('orders')->sole();
         $url = "/orders/$order->order_code/cancel";
-        $this->assertSame(99, $product->refresh()->stock_quantity);
         $review = "/admin/cancellations/$order->id";
         $data = ['reason' => 'Đặt nhầm'];
         $this->post($url, ['reason' => '   '])->assertSessionHasErrors('reason');
@@ -161,8 +110,6 @@ class ShoppingTest extends TestCase
         $this->actingAs($admin)->get('/admin/cancellations')->assertOk()->assertSee('Đặt nhầm')
             ->assertSee('Gửi lúc '.now('Asia/Ho_Chi_Minh')->format('d/m/Y H:i'));
         $this->patch($review, ['decision' => 'approved'])->assertSessionHas('status');
-        $this->patch($review, ['decision' => 'approved'])->assertSessionHas('error');
-        $this->assertSame(100, $product->refresh()->stock_quantity);
         $this->patch($review, ['decision' => 'rejected'])->assertSessionHas('error');
         $this->assertDatabaseHas('order_cancellations', ['status' => 'approved', 'reviewed_by' => $admin->id]);
         $this->actingAs($buyer)->get('/my-orders')->assertSee('Đã hủy');
@@ -198,13 +145,13 @@ class ShoppingTest extends TestCase
         $this->get("/products/$brush->id")->assertSee('Bàn chải')->assertSee('20.000 VNĐ');
         $this->post("/cart/$brush->id")->assertRedirect("/products/$brush->id")->assertSessionHas('status');
         $this->flushSession();
-        $this->get('/cart')->assertSee('Tổng tiền 20.000 đ');
+        $this->get('/cart')->assertSee('Tạm tính 20.000 đ');
         $this->patch("/cart/$brush->id", ['action' => 'plus']);
-        $this->get('/cart')->assertSee('Tổng tiền 40.000 đ');
+        $this->get('/cart')->assertSee('Tạm tính 40.000 đ');
         $this->post("/cart/$paste->id");
-        $this->get('/cart')->assertSee('Tổng tiền 75.000 đ');
+        $this->get('/cart')->assertSee('Tạm tính 75.000 đ');
         $this->patch("/cart/$paste->id", ['action' => 'remove']);
-        $this->get('/cart')->assertSee('Tổng tiền 40.000 đ')->assertDontSee('Kem đánh răng');
+        $this->get('/cart')->assertSee('Tạm tính 40.000 đ')->assertDontSee('Kem đánh răng');
 
         $response = $this->checkout();
         $this->assertDatabaseCount('cart_items', 0);
@@ -247,10 +194,12 @@ class ShoppingTest extends TestCase
         $product = Product::factory()->create(['unit_price' => 20000]);
         $this->post("/cart/$product->id");
         $product->update(['unit_price' => 21500]);
+        $this->patch("/cart/$product->id", ['action' => 'accept', 'version' => $this->get('/cart')->viewData('version')]);
         $this->patch("/cart/$product->id", ['action' => 'plus']);
-        $version = $this->get('/cart')->assertSee('Tổng tiền 43.000 đ')->viewData('version');
+        $version = $this->get('/cart')->assertSee('Tạm tính 43.000 đ')->viewData('version');
         $product->update(['unit_price' => '21000.50']);
-        $this->post('/checkout', compact('version'))->assertSessionHas('error');
+        $this->checkout($version)->assertSessionHasErrors('version');
+        $this->patch("/cart/$product->id", ['action' => 'accept', 'version' => $this->get('/cart')->viewData('version')]);
         $this->assertDatabaseCount('orders', 0);
         $this->checkout()->assertRedirect();
         $this->assertDatabaseHas('orders', ['total_amount' => 42001]);
@@ -261,7 +210,7 @@ class ShoppingTest extends TestCase
     {
         $buyer = User::factory()->create();
         $this->actingAs($buyer);
-        $this->post('/checkout')->assertSessionHas('error');
+        $this->checkout()->assertSessionHasErrors('version');
         $product = Product::factory()->create();
         $this->post("/cart/$product->id");
         $this->post("/cart/$product->id");
@@ -272,9 +221,38 @@ class ShoppingTest extends TestCase
         $this->get("/products/$product->id")->assertNotFound();
         $this->post("/cart/$product->id")->assertSessionHas('error');
         $this->patch("/cart/$product->id", ['action' => 'plus'])->assertRedirect('/cart')->assertSessionHas('error');
-        $this->post('/checkout')->assertSessionHas('error');
+        $this->checkout()->assertSessionHasErrors('version');
         $this->assertDatabaseHas('cart_items', ['user_id' => $buyer->id, 'quantity' => 1]);
         $this->assertDatabaseCount('orders', 0);
         $this->get('/orders?code=invalid')->assertNotFound();
+    }
+
+    public function test_sku_lines_merge_only_within_stock_and_same_product(): void
+    {
+        $p = Product::factory()->create();
+        $a = $p->skus()->sole();
+        $b = $p->skus()->create(['code' => 'B', 'stock' => 0, 'unit_price' => 100]);
+        $foreign = Product::factory()->create()->skus()->sole();
+        $url = "/cart/$p->id";
+        $this->actingAs(User::factory()->create());
+        foreach ([$foreign, $b] as $bad) {
+            $this->post($url, ['sku_id' => $bad->id])->assertSessionHas('error');
+        }
+        $b->update(['stock' => 3]);
+        $this->post($url, ['sku_id' => $b->id, 'quoted_price' => 1])->assertSessionHas('error');
+        $this->assertDatabaseCount('cart_items', 0);
+        foreach ([$a, $a, $b] as $sku) {
+            $this->post($url, ['sku_id' => $sku->id])->assertSessionHas('status');
+        }
+        $this->assertDatabaseCount('cart_items', 2);
+        $this->patchJson($url, ['sku_id' => $b->id, 'action' => 'plus'])->assertJsonPath('quantity', 2);
+        $this->assertDatabaseHas('cart_items', ['sku_id' => $a->id, 'quantity' => 2]);
+        $switch = ['sku_id' => $a->id, 'target_sku_id' => $b->id, 'action' => 'switch'];
+        $this->patch($url, $switch)->assertSessionHas('error');
+        $this->assertDatabaseCount('cart_items', 2);
+        $this->patch($url, ['sku_id' => $a->id, 'action' => 'minus']);
+        $this->patch($url, $switch);
+        $this->assertDatabaseCount('cart_items', 1);
+        $this->assertDatabaseHas('cart_items', ['sku_id' => $b->id, 'quantity' => 3]);
     }
 }

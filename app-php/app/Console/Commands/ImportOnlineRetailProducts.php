@@ -18,7 +18,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
     protected $signature = 'products:import-online-retail
         {username : Username của chủ cửa hàng}
         {--mode=append : append để thêm mã mới, overwrite để cập nhật cả mã trùng}
-        {--stock=random : Mặc định sinh tồn mẫu từ 10 đến 100 cho từng mã, hoặc nhập số cố định}';
+        {--stock=random : Mặc định sinh tồn mẫu từ 10 đến 100 cho từng mã mới, hoặc nhập số cố định}';
 
     protected $description = 'Nhập sản phẩm từ dataset Online Retail vào danh mục cửa hàng';
 
@@ -41,8 +41,8 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
 
         $overwrite = $mode === 'overwrite';
         $stock = $this->option('stock');
-        if ($stock !== 'random' && (! is_string($stock) || ! ctype_digit($stock) || $stock > 4294967295)) {
-            $this->error('Dùng --stock=random hoặc nhập số nguyên từ 0 đến 4294967295.');
+        if ($stock !== 'random' && (! is_string($stock) || ! ctype_digit($stock) || $stock > 2147483647)) {
+            $this->error('Dùng --stock=random hoặc nhập số nguyên từ 0 đến 2147483647.');
 
             return self::FAILURE;
         }
@@ -63,23 +63,17 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 return self::FAILURE;
             }
 
-            $inserted = DB::transaction(function () use ($products, $overwrite, $stock): int {
+            $inserted = DB::transaction(function () use ($products, $overwrite, $stock, $owner): int {
                 $existingCodes = array_fill_keys(Product::pluck('stock_code')->all(), true);
                 $newProducts = array_diff_key($products, $existingCodes);
                 $productsToWrite = $overwrite ? $products : $newProducts;
-                $timestamp = now();
-
-                foreach (array_chunk($productsToWrite, 150) as $batch) {
-                    $records = array_map(fn (array $product): array => $product + [
-                        'is_active' => true,
-                        'stock_quantity' => $stock === 'random' ? random_int(10, 100) : (int) $stock,
-                        'created_at' => $timestamp,
-                        'updated_at' => $timestamp,
-                    ], $batch);
-                    if ($overwrite) {
-                        Product::upsert($records, ['stock_code'], ['name', 'unit_price', 'stock_quantity', 'updated_at']);
-                    } else {
-                        Product::insert($records);
+                // Use Eloquent events to maintain the original SKU without touching verified stock.
+                foreach ($productsToWrite as $record) {
+                    $product = Product::updateOrCreate(['stock_code' => $record['stock_code']], [
+                        'name' => $record['name'], 'unit_price' => $record['unit_price'],
+                    ]);
+                    if ($product->wasRecentlyCreated) {
+                        $product->setPrimaryStock($stock === 'random' ? random_int(10, 100) : (int) $stock, $owner->id, 'Online Retail');
                     }
                 }
 

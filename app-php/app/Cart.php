@@ -21,27 +21,32 @@ class Cart
 
     public static function price(User $user, bool $lock = false): array
     {
-        $rows = $user->cartItems();
-        $cart = ($lock ? $rows->lockForUpdate() : $rows)->pluck('quantity', 'product_id')->all();
-        $query = Product::active()->whereKey(array_keys($cart));
+        $query = $user->cartItems()->orderBy('sku_id');
+        $rows = ($lock ? $query->lockForUpdate() : $query)->get();
+        $query = Product::whereKey($rows->pluck('product_id'))->orderBy('id')
+            ->with(['skus' => fn ($q) => $q->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())]);
         $products = ($lock ? $query->lockForUpdate() : $query)->get()->keyBy('id');
-        $items = [];
+        $items = $snapshot = [];
         $total = 0;
-        $available = $cart !== [];
-        $snapshot = [];
-        foreach ($cart as $id => $quantity) {
+        $available = $rows->isNotEmpty();
+        foreach ($rows as $row) {
+            $id = $row->product_id;
+            $lineId = $row->id;
             $product = $products->get($id);
-            $price = $product ? (int) str_replace('.', '', $product->unit_price) : 0;
-            if ($price <= 0 || $quantity < 1 || $quantity > 999 || $quantity > $product->stock_quantity) {
-                $available = false;
-            }
-            $snapshot[$id] = [$quantity, $price, $product?->name];
+            $sku = $product?->skus->find($row->sku_id);
+            $quantity = $row->quantity;
+            $price = (int) str_replace('.', '', $sku?->unit_price ?? '0');
+            $changed = $row->quoted_price !== null && $row->quoted_price !== $sku?->unit_price;
+            $valid = $product?->is_active && $sku?->sellable() && $quantity >= 1 && $quantity <= min(999, $sku->stock);
+            $available = $available && $valid && ! $changed;
+            $snapshot[] = [$lineId, $id, $quantity, $price, $product?->name, $product?->is_active,
+                $sku?->id, $sku?->code, $sku?->label, $sku?->unit, $sku?->attributes_json,
+                $sku?->stock, $sku?->is_active, $changed];
             $subtotal = $quantity * $price;
             $total += $subtotal;
-            $items[] = compact('id', 'product', 'quantity', 'subtotal');
+            $items[] = compact('id', 'lineId', 'product', 'sku', 'quantity', 'subtotal', 'valid', 'changed');
         }
 
-        ksort($snapshot);
         $version = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
 
         return compact('items', 'total', 'available', 'version');

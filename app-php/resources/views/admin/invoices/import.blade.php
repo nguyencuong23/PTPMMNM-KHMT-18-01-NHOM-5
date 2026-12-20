@@ -34,15 +34,15 @@
                     @enderror
                 </div>
 
-                <div class="import-rules" aria-label="Quy tắc lọc và xử lý dữ liệu">
-                    <strong>Quy tắc lọc dữ liệu áp dụng khi xem trước và nhập</strong>
+                <details class="import-rules" aria-label="Quy tắc lọc và xử lý dữ liệu">
+                    <summary>Quy tắc lọc dữ liệu áp dụng khi xem trước và nhập</summary>
                     <ul>
                         <li>Bỏ qua hóa đơn hủy có <code>InvoiceNo</code> bắt đầu bằng chữ <code>C</code>.</li>
                         <li>Bỏ qua dòng trả hàng có <code>Quantity</code> âm (&lt; 0).</li>
                         <li>Bỏ qua các mã phí/kế toán không phải sản phẩm: <code>POST</code>, <code>C2</code>, <code>DOT</code>, <code>M</code>, <code>AMAZONFEE</code>, <code>S</code>, <code>B</code>, <code>BANK CHARGES</code>.</li>
                         <li>Loại bỏ cột thông tin khách hàng (<code>CustomerID</code>) và tự động bỏ qua hóa đơn đã tồn tại trong CSDL để tránh trùng lặp.</li>
                     </ul>
-                </div>
+                </details>
 
                 <div class="import-actions">
                     <button class="button" type="submit">Xem trước</button>

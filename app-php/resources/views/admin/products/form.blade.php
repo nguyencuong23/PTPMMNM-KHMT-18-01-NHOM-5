@@ -7,7 +7,7 @@
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
-    $focusField = collect($isEditing ? ['name', 'unit_price', 'stock_quantity'] : ['stock_code', 'name', 'unit_price', 'stock_quantity'])
+    $focusField = collect($isEditing ? ['name', 'unit_price'] : ['stock_code', 'name', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
 
     $returnParams = $returnParams ?? [];
@@ -90,19 +90,6 @@
                         <small id="unit_price-hint">Lớn hơn 0, tối đa 2 chữ số thập phân (dùng dấu chấm).</small>
                         @error('unit_price')
                             <small class="error" id="unit_price-error" role="alert">{{ $message }}</small>
-                        @enderror
-                    </div>
-
-                    <div class="field">
-                        <label for="stock_quantity">Số lượng tồn kho</label>
-                        <div class="field-control">
-                            <input id="stock_quantity" name="stock_quantity" type="number" inputmode="numeric" min="0" max="4294967295" required
-                                value="{{ $hasOldInput ? old('stock_quantity') : ($product?->stock_quantity ?? 0) }}"
-                                @error('stock_quantity') aria-invalid="true" aria-describedby="stock_quantity-error" @enderror
-                                @if ($focusField === 'stock_quantity') autofocus @endif>
-                        </div>
-                        @error('stock_quantity')
-                            <small class="error" id="stock_quantity-error" role="alert">{{ $message }}</small>
                         @enderror
                     </div>
 

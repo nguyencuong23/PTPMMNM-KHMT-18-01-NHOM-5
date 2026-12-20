@@ -1,0 +1,62 @@
+.sku-page {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    justify-items: start;
+    gap: 16px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.sku-page :is(h1,h2) { margin: 0; font-weight: 700; letter-spacing: -.025em; }
+.sku-page h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.sku-page small { display: block; font-size: .85rem; color: var(--color-muted); font-weight: 400; }
+.sku-page a { min-height: 44px; display: inline-flex; align-items: center; }
+.sku-page a:not(.button) { color: var(--color-primary-hover); font-weight: 600; }
+.sku-tools, .sku-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.sku-tools, .sku-editor, .sku-list {
+    width: 100%;
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    padding: clamp(12px,2vw,24px);
+    border: 1px solid var(--color-divider);
+}
+.sku-tools label:first-child { flex: 1 1 240px; }
+.sku-page label { display: grid; gap: 6px; min-width: 0; font-size: .925rem; font-weight: 600; }
+.sku-page :is(input,select,textarea) {
+    font: inherit;
+    font-weight: 400;
+    color: var(--color-ink);
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+}
+.sku-page :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.sku-page [role=alert] { color: var(--color-error); }
+.sku-editor {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 18px;
+    max-width: 960px;
+}
+.sku-wide { grid-column: 1/-1; }
+.sku-list { list-style: none; margin: 0; padding-block: 0; }
+.sku-list li {
+    display: grid;
+    grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)) minmax(0,1.25fr);
+    align-items: center;
+    gap: 12px;
+    padding-block: 16px;
+    font-size: .95rem;
+}
+.sku-list li + li { border-top: 1px solid var(--color-divider); }
+@media(max-width:1050px) {
+    .sku-list li { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:680px) {
+    .sku-editor,.sku-list li { grid-template-columns: minmax(0,1fr); }
+    .sku-tools label { width: 100%; }
+}

@@ -7,7 +7,6 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -26,87 +25,31 @@ class DashboardController extends Controller
         $invoiceCount = Invoice::count();
         $orderCount = Order::count();
         $pendingCancellations = DB::table('order_cancellations')->where('status', 'pending')->count();
-        $userCount = User::count();
-
-        // Category breakdown from real product names (DB-agnostic)
-        $categoryRules = [
-            'Túi & giỏ đựng' => ['BAG', 'TOTE', 'POUCH', 'TÚI', 'GIỎ'],
-            'Thiệp & quà tặng' => ['CARD', 'RIBBON', 'WRAP', 'GIFT', 'THIỆP'],
-            'Cốc & đồ bàn ăn' => ['MUG', 'CUP', 'TRAY', 'PLATE', 'BOWL', 'SPOON', 'CỐC'],
-            'Hộp & khay đựng' => ['BOX', 'TIN', 'CASE', 'CRATE', 'JAR', 'HỘP'],
-            'Đèn & nến trang trí' => ['LIGHT', 'LAMP', 'CANDLE', 'LANTERN', 'ĐÈN'],
-            'Đồng hồ & phụ kiện' => ['CLOCK', 'KEY RING', 'KEYRING', 'HOOK', 'ĐỒNG HỒ'],
-            'Chăm sóc cá nhân' => ['KEM', 'BÀN CHẢI', 'KHĂN', 'SOAP', 'TOWEL'],
-        ];
-
-        $categoryCounts = array_fill_keys(array_keys($categoryRules), 0);
-        $categoryCounts['Gia dụng khác'] = 0;
-
-        $priceBuckets = [
-            '< 10' => 0,
-            '10 – 50' => 0,
-            '50 – 200' => 0,
-            '> 200' => 0,
-        ];
-
-        Product::query()
-            ->select(['name', 'unit_price'])
-            ->chunk(1000, function ($products) use ($categoryRules, &$categoryCounts, &$priceBuckets): void {
-                foreach ($products as $product) {
-                    $upper = mb_strtoupper((string) $product->name);
-                    $matched = false;
-                    foreach ($categoryRules as $label => $keywords) {
-                        foreach ($keywords as $kw) {
-                            if (str_contains($upper, $kw)) {
-                                $categoryCounts[$label]++;
-                                $matched = true;
-                                break 2;
-                            }
-                        }
-                    }
-                    if (! $matched) {
-                        $categoryCounts['Gia dụng khác']++;
-                    }
-
-                    $price = (float) $product->unit_price;
-                    if ($price < 10) {
-                        $priceBuckets['< 10']++;
-                    } elseif ($price <= 50) {
-                        $priceBuckets['10 – 50']++;
-                    } elseif ($price <= 200) {
-                        $priceBuckets['50 – 200']++;
-                    } else {
-                        $priceBuckets['> 200']++;
-                    }
-                }
-            });
-
-        $categoryCounts = array_filter($categoryCounts, fn (int $count): bool => $count > 0);
-        arsort($categoryCounts);
-        $activeCategoryCount = count($categoryCounts);
-
-        // ordered_at is stored in UTC. Group by the store's local month (UTC+7).
+        $completedOrders = Order::query()->where('status', 'completed')->where('payment_status', 'paid');
+        $orderRevenue = (clone $completedOrders)->sum('total_amount');
         $month = DB::getDriverName() === 'sqlite'
             ? "strftime('%Y-%m', ordered_at, '+7 hours')"
             : "DATE_FORMAT(ordered_at + INTERVAL 7 HOUR, '%Y-%m')";
-        $monthly = Order::query()
-            ->whereNotIn('id', DB::table('order_cancellations')->select('order_id')->where('status', 'approved'))
-            ->selectRaw("$month AS sale_month, SUM(total_amount) AS revenue, COUNT(*) AS order_count")
-            ->groupBy('sale_month')
-            ->orderBy('sale_month')
-            ->get();
+        $monthlyRevenue = Order::query()
+            ->selectRaw("$month AS month, COUNT(*) AS order_count,
+                SUM(CASE WHEN status = 'completed' AND payment_status = 'paid' THEN total_amount ELSE 0 END) AS total")
+            ->groupBy('month')->orderByDesc('month')->limit(6)->get()->reverse()->values();
 
         $revenueLabels = [];
         $revenueSeries = [];
-        $orderSeries = [];
-        foreach ($monthly->slice(-6) as $row) {
-            [$y, $m] = explode('-', $row->sale_month);
-            $revenueLabels[] = "T{$m}/{$y}";
-            $revenueSeries[] = (float) $row->revenue;
-            $orderSeries[] = (int) $row->order_count;
+        foreach ($monthlyRevenue as $row) {
+            [$year, $month] = explode('-', $row->month);
+            $revenueLabels[] = "T{$month}/{$year}";
+            $revenueSeries[] = (float) $row->total;
         }
 
-        // Top-selling products from invoice_items (fallback to active products)
+        $priceBuckets = DB::table('skus')->join('products', 'products.id', '=', 'skus.product_id')
+            ->where('skus.is_active', true)->where('products.is_active', true)->selectRaw(
+                'SUM(CASE WHEN skus.unit_price < 10000 THEN 1 ELSE 0 END) AS low,
+             SUM(CASE WHEN skus.unit_price >= 10000 AND skus.unit_price < 50000 THEN 1 ELSE 0 END) AS medium,
+             SUM(CASE WHEN skus.unit_price >= 50000 AND skus.unit_price < 200000 THEN 1 ELSE 0 END) AS high,
+             SUM(CASE WHEN skus.unit_price >= 200000 THEN 1 ELSE 0 END) AS premium'
+            )->first();
         $topSelling = DB::table('invoice_items')
             ->leftJoin('products', 'products.stock_code', '=', 'invoice_items.stock_code')
             ->where('invoice_items.quantity', '>', 0)
@@ -137,24 +80,19 @@ class DashboardController extends Controller
                 'hidden' => $hiddenCount,
             ],
             'invoiceCount' => $invoiceCount,
+            'userCount' => \App\Models\User::count(),
             'orderCount' => $orderCount,
             'pendingCancellations' => $pendingCancellations,
-            'userCount' => $userCount,
-            'activeCategoryCount' => $activeCategoryCount,
-            'totalRevenueFormatted' => InvoiceItem::formatMoney($monthly->sum('revenue')).' VNĐ',
-            'revenueOrderCount' => $monthly->sum('order_count'),
+            'totalRevenueFormatted' => InvoiceItem::formatMoney($orderRevenue).' VNĐ',
             'recentProducts' => $recentProducts,
             'chartData' => [
                 'revenueLabels' => $revenueLabels,
+                'orderSeries' => $monthlyRevenue->pluck('order_count')->all(),
                 'revenueSeries' => $revenueSeries,
-                'orderSeries' => $orderSeries,
-                'categoryLabels' => array_keys($categoryCounts),
-                'categoryValues' => array_values($categoryCounts),
                 'topProductLabels' => $topProductLabels,
                 'topProductValues' => $topProductValues,
-                'priceLabels' => array_keys($priceBuckets),
-                'priceValues' => array_values($priceBuckets),
-                'statusValues' => [$activeCount, $hiddenCount],
+                'priceLabels' => ['< 10.000', '10.000 đến < 50.000', '50.000 đến < 200.000', 'Từ 200.000'],
+                'priceValues' => [(int) $priceBuckets->low, (int) $priceBuckets->medium, (int) $priceBuckets->high, (int) $priceBuckets->premium],
             ],
         ]);
     }

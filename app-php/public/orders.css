@@ -1,0 +1,140 @@
+.order-workflow {
+    display: grid;
+    gap: 16px;
+    margin-block: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.order-panel {
+    min-inline-size: 0;
+    padding: clamp(14px, 2.4vw, 24px);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    overflow-wrap: anywhere;
+}
+
+.order-panel h2 {
+    margin-bottom: 12px;
+    font-size: 1.125rem;
+}
+
+.order-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.order-details-grid dt {
+    color: var(--color-muted);
+    font-size: .875rem;
+}
+
+.order-details-grid dd {
+    margin: 3px 0 0;
+    font-weight: 600;
+}
+
+.order-cancel-status {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--color-divider);
+}
+
+.order-product-list, .order-event-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.order-product-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--color-divider);
+}
+
+.order-product-amount p {
+    font-size: .875rem;
+}
+
+.order-totals {
+    display: grid;
+    gap: 6px;
+    max-width: 24rem;
+    margin: 14px 0 0 auto;
+}
+
+.order-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.order-totals dd {
+    margin: 0;
+    text-align: end;
+}
+
+.order-grand-total {
+    color: var(--color-primary-deep);
+    font-weight: 800;
+}
+
+.order-form, .order-event-list {
+    display: grid;
+    gap: 12px;
+}
+
+.order-event-list > li + li {
+    padding-top: 12px;
+    border-top: 1px solid var(--color-divider);
+}
+
+.order-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    resize: vertical;
+}
+
+.order-actions, .order-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px 14px;
+}
+
+.order-filters > .field {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.order-filters .button,
+.order-form .button,
+.order-actions .button,
+.sales-entry h2 a {
+    min-height: 44px;
+}
+
+.sales-entry h2 a {
+    display: inline-flex;
+    align-items: center;
+}
+
+.order-error {
+    color: var(--color-error);
+}
+
+.order-workflow .buy-banner h1 {
+    overflow-wrap: anywhere;
+}

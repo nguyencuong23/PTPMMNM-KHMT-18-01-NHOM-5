@@ -182,7 +182,10 @@
                                 <span class="stock-code">{{ $product->stock_code }}</span>
                             </td>
                             <td class="col-name" data-sort-value="{{ $product->name }}">
-                                <strong>{{ $product->name }}</strong>
+                                <div class="adm-product-cell">
+                                    <x-catalog-photo :product="$product" />
+                                    <strong>{{ $product->name }}</strong>
+                                </div>
                             </td>
                             <td class="col-num" data-sort-value="{{ (float) $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
                             <td class="col-status" data-sort-value="{{ $product->statusLabel() }}" data-filter-value="{{ $product->is_active ? 'active' : 'hidden' }}">

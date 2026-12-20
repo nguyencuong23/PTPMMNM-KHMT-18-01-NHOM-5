@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -132,15 +133,15 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse|JsonResponse
     {
-        $product = new Product($request->safe()->only(['stock_code', 'name', 'unit_price', 'stock_quantity']));
+        $product = new Product($request->safe()->only(['stock_code', 'name', 'unit_price']));
         $product->is_active = true;
 
         try {
-            $product->save();
+            DB::transaction(fn () => $product->save());
         } catch (UniqueConstraintViolationException $exception) {
             $request->flashFormContext();
 
-            if (Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
+            if (Sku::whereRaw('LOWER(code) = ?', [strtolower($product->stock_code)])->exists() || Product::whereRaw('LOWER(stock_code) = ?', [strtolower($product->stock_code)])->exists()) {
                 throw ValidationException::withMessages([
                     'stock_code' => 'Mã hàng đã được sử dụng.',
                 ]);
@@ -187,7 +188,7 @@ class ProductController extends Controller
     public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
     {
         try {
-            $product->update($request->safe()->only(['name', 'unit_price', 'stock_quantity']));
+            DB::transaction(fn () => $product->update($request->safe()->only(['name', 'unit_price'])));
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
@@ -359,21 +360,21 @@ class ProductController extends Controller
         }
 
         $rows = [];
-        $query->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
+        $query->with('skus')->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
             foreach ($chunk as $product) {
                 $rows[] = [
                     $product->stock_code,
                     $product->name,
                     (float) $product->unit_price,
                     $product->statusLabel(),
-                    $product->stock_quantity,
+                    $product->skus->firstWhere('is_primary', true)?->stock,
                 ];
             }
         });
 
         return $excel->downloadXlsx(
             'danh-sach-san-pham.xlsx',
-            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái', 'Tồn kho'],
+            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái', 'Tồn kho SKU gốc'],
             $rows
         );
     }
@@ -419,6 +420,7 @@ class ProductController extends Controller
         $rules = ProductRequest::productRules() + [
             'stock_code' => ['required', 'alpha_dash:ascii', 'max:32'],
             'is_active' => ['boolean'],
+            'stock_quantity' => ['integer', 'min:0', 'max:2147483647'],
         ];
 
         try {
@@ -446,7 +448,12 @@ class ProductController extends Controller
                         $field = array_key_first($validator->failed());
                         throw ValidationException::withMessages(['file' => 'Dòng '.($i + 1).": cột {$field} không hợp lệ. Hãy sửa tệp và nhập lại."]);
                     }
+                    $stock = $data['stock_quantity'] ?? null;
+                    unset($data['stock_quantity']);
                     $product = Product::updateOrCreate(['stock_code' => $data['stock_code']], $data);
+                    if ($stock !== null) {
+                        $product->setPrimaryStock((int) $stock, auth()->id(), 'Nhập Excel sản phẩm');
+                    }
                     $product->wasRecentlyCreated ? $created++ : $updated++;
                 }
 

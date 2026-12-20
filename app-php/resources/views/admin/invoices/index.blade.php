@@ -111,6 +111,7 @@
                         <tr>
                             <td class="col-code" data-sort-value="{{ $invoice->invoice_no }}">
                                 <a class="invoice-code-link" href="{{ route('admin.invoices.show', array_merge(['invoice' => $invoice], $listState)) }}">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="var(--color-tint)" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h10l5 5v15H5zM15 2v6h5M9 12h7m-7 4h5"/></svg>
                                     <span class="stock-code">{{ $invoice->invoice_no }}</span>
                                 </a>
                             </td>
