@@ -36,7 +36,7 @@ class HomeController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::active()->with('skus');
+        $query = Product::active()->with('skus')->withCount('reviews')->withAvg('reviews', 'rating');
         if ($search !== '') {
             $query->where(fn ($q) => $q->matchingName($search)
                 ->orWhereHas('skus', fn ($sku) => $sku->whereRaw('LOWER(code) = LOWER(?)', [$search])));

@@ -19,7 +19,7 @@ Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần 
 | Điểm vào và view | Thao tác và kết quả | Ca biên và đường phục hồi |
 |---|---|---|
 | `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | So sánh chọn gợi ý với Enter. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
-| `/products/{id}` · `product` | Xem tên, mã, giá và số lượng. Thêm vào giỏ cần đăng nhập | Thử 0 và vượt giới hạn hiện trên ô. Kiểm tra thông báo, số lượng và huy hiệu giỏ. Đối chiếu quy cách với dòng giỏ và bản chụp đơn |
+| `/products/{id}` · `product` | Xem tên, mã, giá, số lượng và đánh giá người mua (lọc theo số sao). Thêm vào giỏ cần đăng nhập; đánh giá yêu cầu đã đặt mua (đơn chưa bị hủy/giao thất bại) và cho phép sửa/xóa đánh giá của mình | Thử 0 và vượt giới hạn hiện trên ô. Thử gửi đánh giá khi chưa mua, đơn đã hủy, thiếu sao, nhận xét dưới 10 ký tự hoặc chỉ có dấu cách, sửa và xóa đánh giá có xác nhận 2 bước |
 | `/login`, `/register` · `auth/login`, `auth/register` | Khách nhập thông tin, gửi form và theo chuyển hướng | Sai thông tin, email đã dùng. Lỗi trong form, không toast lỗi trùng. Thử lại với tài khoản thử |
 | `/forgot-password` → `/reset-password/{token}` · `auth/forgot-password`, `auth/reset-password` | Xin liên kết qua email, mở liên kết và đặt lại mật khẩu | Email sai định dạng, token hết hạn, xác nhận không khớp. Kiểm tra cách xin lại liên kết |
 | `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |

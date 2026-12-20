@@ -168,6 +168,14 @@ class Product extends Model
         return $this->hasMany(Sku::class)->chaperone();
     }
 
+    /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
     public function catalogPrice(): string
     {
         $prices = $this->skus->where('is_active', true)->where('unit_price', '>', 0)->pluck('unit_price');

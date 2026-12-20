@@ -536,6 +536,26 @@
     color: var(--color-ink);
 }
 
+.mp-card-rating {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .82rem;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-card-rating svg {
+    color: var(--color-accent);
+    flex: none;
+}
+
+.mp-card-rating strong {
+    color: var(--color-ink);
+    font-weight: 700;
+}
+
 .mp-card-title a {
     text-decoration: none;
     color: inherit;
