@@ -38,7 +38,7 @@
                     </svg>
                 </button>
             </figure>
-            <p class="muted" data-photo-note>{{ $selected?->photo_path ? 'Ảnh của SKU '.$selected->code : 'Ảnh minh họa danh mục, không thể hiện quy cách cụ thể.' }}</p>
+            <p class="muted" data-photo-note @if(!$selected?->photo_path) hidden @endif>{{ $selected?->photo_path ? 'Ảnh của SKU '.$selected->code : '' }}</p>
         </div>
         <div class="mp-pdp-info">
             <h1>{{ $product->displayName() }}</h1>

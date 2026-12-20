@@ -19,7 +19,7 @@
         </a>
     </div>
     <div class="tableware-picks">
-        <header><h2>Cốc cho buổi sáng</h2><small>Hình minh họa</small></header>
+        <header><h2>Cốc cho buổi sáng</h2></header>
         <ul aria-label="Cốc cho buổi sáng" aria-busy="true"></ul>
         <p hidden role="status">Chưa tải được gợi ý. <button type="button">Thử lại</button></p>
     </div>

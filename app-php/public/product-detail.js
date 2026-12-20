@@ -21,10 +21,12 @@
         const note = document.querySelector('[data-photo-note]');
         const describe = () => {
             zoom.hidden = data.ownPhoto !== '1';
-            note.textContent = zoom.hidden ? 'Ảnh minh họa danh mục, không thể hiện quy cách cụ thể.' : 'Ảnh của SKU ' + data.code;
+            note.hidden = zoom.hidden;
+            note.textContent = zoom.hidden ? '' : 'Ảnh của SKU ' + data.code;
         };
         if (image.src === data.photo) return describe();
         zoom.hidden = true;
+        note.hidden = false;
         note.textContent = 'Đang tải ảnh quy cách…';
         const next = new Image();
         next.src = data.photo;
@@ -32,7 +34,8 @@
         catch {
             if (revision !== request) return;
             image.src = image.parentElement.dataset.original;
-            note.textContent = 'Không tải được ảnh quy cách. Đang dùng ảnh minh họa.';
+            note.hidden = true;
+            note.textContent = '';
             return;
         }
         if (revision !== request) return;
