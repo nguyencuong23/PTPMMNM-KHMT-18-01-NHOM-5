@@ -2,6 +2,7 @@
 @section('title', 'Đơn hàng '.$order->order_code)
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+    <link rel="stylesheet" href="{{ asset('purchase.css') }}?v={{ filemtime(public_path('purchase.css')) }}">
 @endpush
 @section('content')
 <section class="wrap storefront receipt">
@@ -15,7 +16,7 @@
         <span aria-current="page">{{ $order->order_code }}</span>
     </nav>
 
-    <header class="receipt-heading">
+    <header class="receipt-heading buy-banner"> <svg class="buy-engraving" aria-hidden="true" viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21 39 78-4-10 33-53 4zM16 38l85-5 1 7-85 6zM35 36l14-24m29 22L63 12M43 51l4 13m10-15 2 14m13-16-1 15m14-16-4 14"/><path d="M55 32c-9-5-12-14-11-24 11 3 17 12 16 23m2-1c-1-11 5-18 15-22 0 11-4 18-15 22Z" fill="currentColor" stroke="none"/></svg>
         <h1>Chi tiết đơn hàng</h1>
         <x-order-state :status="$cancellation?->status" />
     </header>

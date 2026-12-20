@@ -22,6 +22,7 @@
             backdrop.hidden = true;
             openBtn.setAttribute('aria-expanded', 'false');
             document.body.classList.remove('adm-drawer-lock');
+            if (openBtn.getClientRects().length) openBtn.focus({preventScroll: true});
         };
 
         openBtn.addEventListener('click', openDrawer);
@@ -31,7 +32,6 @@
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
                 closeDrawer();
-                openBtn.focus();
             }
         });
 
@@ -40,23 +40,5 @@
                 closeDrawer();
             }
         });
-    }
-
-    // 2. Live Running Date & Clock in Topbar (Vietnam timezone)
-    const clockEl = shell.querySelector('[data-admin-clock]');
-    if (clockEl) {
-        const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-        const pad = (n) => String(n).padStart(2, '0');
-
-        const updateClock = () => {
-            const now = new Date();
-            const dayName = weekdays[now.getDay()];
-            const dateStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
-            const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-            clockEl.textContent = `${dayName}, ${dateStr} · ${timeStr}`;
-        };
-
-        updateClock();
-        window.setInterval(updateClock, 1000);
     }
 })();

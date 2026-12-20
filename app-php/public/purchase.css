@@ -1,0 +1,74 @@
+/* Purchase pages share a basket engraving and a deep green masthead. */
+.cart-page .buy-banner, .receipt > .buy-banner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: clamp(22px, 4vw, 48px);
+    border-radius: var(--radius-xl);
+    color: var(--color-on-primary);
+    background: var(--color-primary-deep);
+}
+.buy-banner .buy-engraving {
+    position: absolute;
+    z-index: -1;
+    width: 220px;
+    right: 19%;
+    top: -22px;
+    transform: rotate(-9deg);
+    color: var(--color-tint-strong);
+    opacity: .13;
+}
+.buy-banner h1, .cart-page .cart-heading.buy-banner h1 {
+    color: var(--color-on-primary);
+    font-size: clamp(30px, 4vw, 52px);
+    line-height: 1.15;
+    letter-spacing: -.045em;
+    margin: 0;
+}
+.buy-banner .cart-continue-link, .buy-banner .button-outline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 16px;
+    background: var(--color-surface);
+    color: var(--color-primary-deep);
+    border-radius: var(--radius-pill);
+}
+.mp-pdp .mp-pdp-card {
+    border-radius: var(--radius-xl);
+    padding: clamp(14px, 3vw, 38px);
+    background: var(--color-surface);
+    border: 1px solid var(--color-divider);
+}
+.mp-pdp .mp-pdp-stage {
+    border-radius: var(--radius-lg);
+    background: var(--color-photo-bg);
+}
+.mp-pdp .mp-pdp-info h1 {
+    color: var(--color-primary-deep);
+    font-size: clamp(28px, 3.6vw, 50px);
+    letter-spacing: -.045em;
+    line-height: 1.15;
+}
+.mp-pdp .mp-pdp-cat-pill {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+}
+.receipt .receipt-panel {
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+.receipt .receipt-summary, .receipt .receipt-labels {
+    background: var(--color-surface-subtle);
+}
+.receipt .order-status-tab, .mp-pdp .mp-pdp-thumb { min-height: 44px; }
+.receipt, .cart-page, .mp-pdp { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+    .buy-banner .buy-engraving { width: 142px; right: -10px; top: 0; }
+}

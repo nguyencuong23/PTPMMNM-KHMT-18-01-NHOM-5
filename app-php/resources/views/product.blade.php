@@ -5,11 +5,13 @@
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
     <script defer src="{{ asset('product-detail.js') }}?v={{ filemtime(public_path('product-detail.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('purchase.css') }}?v={{ filemtime(public_path('purchase.css')) }}">
+    <link rel="stylesheet" href="{{ asset('product-detail.css') }}?v={{ filemtime(public_path('product-detail.css')) }}">
 @endpush
 @section('content')
 @php
     $stock = $product->stockSummary();
-    $gallery = $product->galleryPaths();
+    $productPhoto = asset($product->photoPath());
     $variants = $product->variants();
     $variantGroup = $variants[0]['group'] ?? 'Phân loại';
     $firstVariant = $variants[0] ?? null;
@@ -24,41 +26,21 @@
     </nav>
 
     <article class="mp-pdp-card">
-        {{-- Left: Interactive Multi-Angle Studio Gallery --}}
         <div class="mp-pdp-gallery">
             <figure class="mp-pdp-stage">
-                <img
-                    src="{{ $gallery[0]['src'] }}"
-                    alt="{{ $product->name }}"
-                    class="mp-pdp-main-img"
-                    data-pdp-main-img
-                    fetchpriority="high"
-                >
-                @if ($stock['level'] === 'low')
-                    <span class="mp-card-stock-tag is-low">Sắp hết hàng</span>
-                @endif
+                <img src="{{ $productPhoto }}" alt="{{ $product->displayName() }}" class="mp-pdp-main-img" data-pdp-main-img fetchpriority="high">
+                <button type="button" class="detail-zoom" aria-label="Phóng to ảnh sản phẩm" aria-pressed="false" data-zoom>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">
+                        <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/>
+                    </svg>
+                </button>
             </figure>
-
-            <div class="mp-pdp-thumbs" role="group" aria-label="Chọn góc ảnh sản phẩm">
-                @foreach ($gallery as $i => $photo)
-                    <button
-                        type="button"
-                        class="mp-pdp-thumb @if($i === 0) is-active @endif"
-                        data-pdp-thumb="{{ $photo['src'] }}"
-                        aria-pressed="{{ $i === 0 ? 'true' : 'false' }}"
-                        aria-label="{{ $photo['label'] }}"
-                    >
-                        <img src="{{ $photo['src'] }}" alt="" loading="lazy">
-                    </button>
-                @endforeach
-            </div>
         </div>
 
-        {{-- Right: High-Conversion Buy Box --}}
         <div class="mp-pdp-info">
             <div class="mp-pdp-badges">
-                <span class="mp-pdp-cat-pill">{{ $product->categoryLabel() }}</span>
-                <span class="product-state">{{ $product->statusLabel() }}</span>
+
+
                 <span class="mp-pdp-sku">Mã SP: <strong data-pdp-sku-code data-base-sku="{{ $product->stock_code }}">{{ $product->stock_code }}</strong></span>
                 @if (($soldCount ?? 0) > 0)
                     <span class="mp-pdp-sold">Đã bán <strong>{{ number_format($soldCount, 0, ',', '.') }}</strong></span>
@@ -70,14 +52,10 @@
             {{-- Price & Live Stock Box --}}
             <div class="mp-price-box">
                 <div class="mp-price-top">
-                    <span class="mp-price-label">Đơn giá niêm yết</span>
+                    <span class="sr-only">Đơn giá</span>
                     <span class="mp-pdp-stock-pill is-{{ $stock['level'] }}">{{ $stock['label'] }}</span>
                 </div>
                 <strong class="mp-price-value">{{ $product->formattedUnitPrice() }}</strong>
-                <div class="mp-stock-meter mp-stock-meter-lg" aria-hidden="true">
-                    <span class="mp-stock-fill is-{{ $stock['level'] }}" style="width: {{ $stock['percent'] }}%"></span>
-                </div>
-                <span class="mp-price-note">Giá minh bạch đã gồm thuế · Sẵn sàng xuất kho giao nhanh</span>
             </div>
 
             {{-- Interactive Product Variants --}}
@@ -121,11 +99,15 @@
                             <label for="pdp-qty" class="mp-qty-label">Số lượng</label>
                             <div class="mp-qty-stepper">
                                 <button type="button" class="mp-qty-btn" data-pdp-qty-minus aria-label="Giảm số lượng">−</button>
-                                <input id="pdp-qty" name="quantity" type="number" min="1" max="{{ max(1, min(99, $stock['qty'])) }}" value="1" data-pdp-qty-input>
+                                <input id="pdp-qty" inputmode="numeric" @error('quantity') aria-invalid="true" aria-describedby="quantity-error" @enderror name="quantity" type="number" min="1" max="{{ max(1, min(99, $stock['qty'])) }}" value="1" data-pdp-qty-input>
                                 <button type="button" class="mp-qty-btn" data-pdp-qty-plus aria-label="Tăng số lượng">+</button>
                             </div>
-                            <span class="mp-qty-avail">{{ $stock['qty'] }} sản phẩm có sẵn</span>
+
                         </div>
+
+                        @error('quantity')
+                            <p id="quantity-error" class="mp-quantity-error" role="alert">{{ $message }}</p>
+                        @enderror
 
                         <div class="mp-pdp-actions">
                             <button class="button mp-pdp-cta" type="submit">
@@ -161,7 +143,7 @@
 
     {{-- Detailed Specifications Card --}}
     <section class="mp-pdp-specs" aria-labelledby="pdp-specs-title">
-        <h2 id="pdp-specs-title">Thông tin chi tiết sản phẩm</h2>
+        <h2 id="pdp-specs-title">Thông tin sản phẩm</h2>
         <dl class="mp-specs-grid">
             <div>
                 <dt>Danh mục</dt>
@@ -203,31 +185,7 @@
 
             <ul class="mp-product-grid">
                 @foreach ($relatedProducts as $rel)
-                    @php($relStock = $rel->stockSummary())
-                    <li class="mp-card">
-                        <div class="mp-card-media">
-                            <x-catalog-photo :product="$rel" />
-                            @if ($relStock['level'] === 'low')
-                                <span class="mp-card-stock-tag is-low">Sắp hết</span>
-                            @endif
-                        </div>
-                        <div class="mp-card-body">
-                            <div class="mp-card-meta">
-                                <span class="mp-card-cat">{{ $rel->categoryLabel() }}</span>
-                                <span class="mp-card-sku">{{ $rel->stock_code }}</span>
-                            </div>
-                            <h3 class="mp-card-title">
-                                <a href="{{ route('products.show', $rel) }}">{{ $rel->displayName() }}</a>
-                            </h3>
-                            <div class="mp-card-foot">
-                                <p class="mp-card-price">{{ $rel->formattedUnitPrice() }}</p>
-                                <span class="mp-card-status is-{{ $relStock['level'] }}">{{ $relStock['label'] }}</span>
-                            </div>
-                            <div class="mp-stock-meter" aria-hidden="true">
-                                <span class="mp-stock-fill is-{{ $relStock['level'] }}" style="width: {{ $relStock['percent'] }}%"></span>
-                            </div>
-                        </div>
-                    </li>
+                    <x-market-card :product="$rel" />
                 @endforeach
             </ul>
         </section>

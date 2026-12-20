@@ -36,37 +36,15 @@
     @if (!$items)
         <div class="empty-basket">
             <div class="empty-basket-icon" aria-hidden="true">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 3h3l3 13h11l3-10H6"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
-                </svg>
+                <x-brand-mark size="56" />
             </div>
             <h2>Giỏ hàng đang trống.</h2>
-            <p class="muted">Hãy chọn thêm các sản phẩm thiết yếu đang bán để bắt đầu đặt đơn.</p>
-            <a class="button" href="{{ route('home') }}#san-pham">Mua sắm ngay</a>
+            <p class="muted">Chọn sản phẩm để thêm vào giỏ hàng.</p>
+            <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua sắm</a>
         </div>
     @else
-        {{-- Shopee-style Full-Width Cart Table --}}
-        <div class="cart-shopee-stack">
-            <div class="cart-head-card" aria-hidden="true">
-                <span>Sản phẩm</span>
-                <span class="cart-col-right">Đơn giá</span>
-                <span class="cart-col-center">Số lượng</span>
-                <span class="cart-col-right">Số tiền</span>
-                <span class="cart-col-center">Thao tác</span>
-            </div>
-
+        <div class="cart-layout">
             <div class="cart-shop-card">
-                <div class="cart-shop-bar">
-                    <div class="cart-shop-brand">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"/>
-                            <path d="m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"/>
-                        </svg>
-                        <strong>Tiệm Thiết Yếu</strong>
-                    </div>
-                    <span class="cart-shop-perk">Miễn phí vận chuyển nội thành</span>
-                </div>
-
                 <ul class="cart-lines">
                     @foreach ($items as $item)
                         @php($product = $item['product'])
@@ -91,14 +69,6 @@
                                         <span class="cart-item-badge-off">Không khả dụng</span>
                                     @endif
                                 </div>
-                            </div>
-
-                            <div class="cart-unit-price">
-                                @if ($product)
-                                    <span>{{ App\Cart::display($product->unit_price) }}</span>
-                                @else
-                                    <span class="muted">—</span>
-                                @endif
                             </div>
 
                             <form class="cart-stepper-form" id="quantity-{{ $item['id'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
@@ -146,20 +116,22 @@
                 </ul>
             </div>
 
-            {{-- Shopee-style Sticky Bottom Checkout Bar --}}
-            <aside class="cart-checkout-bar" aria-label="Tóm tắt và xác nhận đơn hàng">
-                <div class="cart-checkout-left">
-                    <span class="cart-free-badge">Miễn phí vận chuyển</span>
-                    <span class="cart-checkout-note">Kiểm tra hàng khi nhận · Đổi trả trong 7 ngày</span>
+            <aside class="cart-receipt" aria-label="Tóm tắt và xác nhận đơn hàng">
+                <div class="receipt-head">
+                    <h2>Đơn hàng của bạn</h2>
+                    <svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                        <path fill="var(--color-accent-hover)" d="m12 14 20-9 21 9v23l-21 10-20-10Z"/>
+                        <path d="m12 14 20 10 21-10M32 24v23M22 10l20 10v9l5-2v-9L27 7M17 31l8 4M4 21h4M1 28h6"/>
+                    </svg>
                 </div>
-
+                <div class="receipt-line">Số lượng <strong data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</strong></div>
+                <div class="receipt-line">Giao nội thành <strong>Miễn phí</strong></div>
                 <div class="cart-checkout-right">
                     @if (!$available)
                         <p class="cart-warn">Hãy bỏ các món đã ngừng bán trước khi xác nhận.</p>
                     @endif
 
-                    <div class="cart-checkout-total">
-                        <span class="cart-checkout-label" data-cart-total-qty="parens">({{ $totalQty }} sản phẩm)</span>
+                    <div class="cart-checkout-total" aria-live="polite" aria-atomic="true">
                         <h2 data-cart-total-heading>Tổng tiền {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
                     </div>
 
@@ -167,7 +139,7 @@
                         <form method="post" action="{{ route('checkout') }}">
                             @csrf
                             <input type="hidden" name="version" value="{{ $version }}">
-                            <button class="button cart-checkout-btn">Xác nhận đơn</button>
+                            <button class="button cart-checkout-btn">Xác nhận đơn <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></button>
                         </form>
                     @endif
                 </div>
@@ -177,8 +149,7 @@
 
     <section class="suggestions" aria-labelledby="suggestions-title">
         <div class="suggestions-head">
-            <h2 id="suggestions-title">Có thể bạn cũng thích · Thường mua cùng</h2>
-            <span class="muted">Gợi ý từ các hóa đơn mua kèm thực tế</span>
+            <h2 id="suggestions-title">Thường mua cùng</h2>
         </div>
         @if ($suggestions === null)
             <div class="suggestion-fallback">
@@ -209,21 +180,23 @@
 </section>
 
 <dialog id="remove-item" aria-labelledby="remove-question">
-    <strong id="remove-question">Bạn có chắc chắn muốn bỏ sản phẩm này?</strong>
+    <h2 id="remove-question">Bỏ sản phẩm khỏi giỏ?</h2>
+    <p data-remove-name></p>
     <div class="confirm-bar">
-        <button type="button" class="button button-outline" autofocus>Không</button>
-        <button type="submit" class="button" name="action" value="remove">Đồng ý</button>
+        <button type="button" class="button button-outline" autofocus>Giữ lại</button>
+        <button type="submit" class="button" name="action" value="remove">Bỏ khỏi giỏ</button>
     </div>
 </dialog>
 
 <script>
     const removeDialog = document.getElementById('remove-item');
     const confirmRemoval = removeDialog.querySelector('[value="remove"]');
-    document.querySelectorAll('[data-confirm-remove]').forEach(button => {
-        button.addEventListener('click', () => {
-            confirmRemoval.setAttribute('form', button.form.id);
-            removeDialog.showModal();
-        });
+    document.querySelector('.cart-page').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-confirm-remove]');
+        if (!button) return;
+        removeDialog.querySelector('[data-remove-name]').textContent = button.closest('.cart-line').querySelector('.cart-item-name').textContent;
+        confirmRemoval.setAttribute('form', button.form.id);
+        removeDialog.showModal();
     });
     removeDialog.querySelector('[autofocus]').addEventListener('click', () => removeDialog.close());
 </script>
