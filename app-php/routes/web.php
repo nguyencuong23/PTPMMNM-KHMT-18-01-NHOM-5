@@ -57,6 +57,8 @@ Route::middleware(['auth', 'owner'])->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        require __DIR__.'/skus.php';
+
         Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
         Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');
         Route::get('/recommendations/progress', [RecommendationController::class, 'progress'])->name('recommendations.progress');
