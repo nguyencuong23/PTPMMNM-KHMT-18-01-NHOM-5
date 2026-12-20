@@ -98,12 +98,15 @@ class RecommendationTest extends TestCase
         $user = User::factory()->create();
         foreach (['A', 'H', 'X', 'Y', 'Z', 'W'] as $code) {
             $product = Product::factory()->create(['stock_code' => $code, 'is_active' => $code !== 'H']);
+            if ($code === 'W') {
+                $product->skus()->update(['stock' => 0]);
+            }
             if ($code === 'A') {
                 $user->cartItems()->create(['product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 2]);
             }
         }
         Http::fakeSequence()->push([
-            'codes' => ['A', 'H', 'missing', 'Y', 'Y', 'X', 'Z', 'W'],
+            'codes' => ['A', 'H', 'missing', 'W', 'Y', 'Y', 'X', 'Z'],
             'basis' => ['Y' => 'A'],
         ])->pushStatus(503);
         $this->actingAs($user)->get('/cart')->assertViewHas('suggestions',

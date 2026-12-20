@@ -134,6 +134,7 @@ class OrderLifecycleTest extends TestCase
 
         $this->actingAs($owner)->get(route('admin'))->assertOk()
             ->assertViewHas('totalRevenueFormatted', '29.000 VNĐ')
+            ->assertViewHas('chartData.orderSeries', [5])
             ->assertViewHas('chartData.revenueSeries', [29000.0]);
         $this->get(route('admin.sales.index', ['status' => 'completed', 'code' => $order->order_code]))
             ->assertOk()->assertViewHas('orders', fn ($orders) => $orders->total() === 1);

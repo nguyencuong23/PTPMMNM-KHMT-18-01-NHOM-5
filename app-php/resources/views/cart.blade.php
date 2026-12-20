@@ -170,7 +170,7 @@
 
     <section class="suggestions" aria-labelledby="suggestions-title">
         <div class="suggestions-head">
-            <h2 id="suggestions-title">Thường mua cùng</h2>
+            <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
         </div>
         @if ($suggestions === null)
             <div class="suggestion-fallback">

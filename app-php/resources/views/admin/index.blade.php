@@ -89,6 +89,10 @@
                 <strong>{{ number_format($orderCount, 0, ',', '.') }}</strong>
                 <small @class(['adm-pending' => $pendingCancellations > 0])>{{ $pendingCancellations ? $pendingCancellations.' yêu cầu hủy đang chờ' : 'Không có yêu cầu hủy' }}</small>
             </a>
+            <div class="adm-kpi-card">
+                <span>Tổng tài khoản</span>
+                <strong>{{ number_format($userCount, 0, ',', '.') }}</strong>
+            </div>
         </section>
 
         <nav class="adm-tasks" aria-label="Việc cần kiểm tra">
@@ -190,19 +194,19 @@
         </section>
 
         <details class="adm-reports">
-            <summary>Doanh thu theo tháng và phân bổ giá</summary>
+            <summary>Doanh thu, số đơn theo tháng và phân bổ giá</summary>
             <section class="adm-charts-primary" aria-label="Doanh thu và phân bổ giá">
                 <article class="adm-card">
                     <div class="adm-card-head">
-                        <h2>Doanh thu đơn hàng</h2>
+                        <h2>Doanh thu &amp; Số đơn hàng</h2>
                         <a class="adm-card-link" href="{{ route('admin.sales.index', ['status' => 'completed']) }}">Chi tiết →</a>
                     </div>
-                    <p class="adm-caption">Tối đa 6 tháng đặt hàng gần nhất có đơn đã hoàn tất và thanh toán.</p>
+                    <p class="adm-caption">6 tháng có đơn gần nhất. Đếm mọi đơn đặt, chỉ tính doanh thu từ đơn hoàn tất đã thu tiền.</p>
                     <div class="adm-chart-box">
                         @if (count($chartData['revenueLabels']) > 0)
-                            <canvas id="chart-order-revenue" aria-label="Biểu đồ doanh thu đơn hàng theo tháng đặt"></canvas>
+                            <canvas id="chart-order-revenue" aria-label="Doanh thu và số đơn hàng theo tháng đặt"></canvas>
                         @else
-                            <div class="adm-chart-empty">Chưa có đơn hoàn tất và thanh toán.</div>
+                            <div class="adm-chart-empty">Chưa có đơn hàng.</div>
                         @endif
                     </div>
                 </article>

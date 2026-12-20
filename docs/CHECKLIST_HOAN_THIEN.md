@@ -1,0 +1,45 @@
+# Checklist hoàn thiện bài tập lớn
+
+**Đề tài 1 — Xây dựng web bán hàng gợi ý sản phẩm mua kèm**
+
+Đối chiếu với [đề bài và rubric, trang 2–5](DE_TAI_BTL_KHMT.pdf) và [hướng dẫn kiến trúc, GitHub và bàn giao](HUONG_DAN_KIEN_TRUC_MA_NGUON_GITHUB_FIT4111.pdf). Danh sách gồm cả yêu cầu của đề và các bước nhóm cần làm để kiểm tra, bàn giao.
+
+Đánh dấu `[x]` khi hoàn thành. Với lỗi demo, tạo issue ở mục 19 và lưu kết quả kiểm thử thất bại trước khi sửa để có minh chứng cho mục 20.
+
+## Giai đoạn 1 — Đảm bảo demo chạy được
+
+- [ ] **01.** Đối chiếu và thống nhất nghiệp vụ tồn kho giữa `dev` và `cuongnm/dev`.
+- [ ] **02.** Sửa lệnh `php artisan demo:seed-invoices` để cả bàn chải và kem đánh răng đều mua được.
+- [ ] **03.** Loại sản phẩm hết hàng khỏi gợi ý.
+- [ ] **04.** Chạy lại toàn bộ kiểm thử PHP và Python, bao gồm ca tích hợp với FastAPI thật.
+- [ ] **05.** Kiểm tra lại ca 10 hóa đơn từ CSDL trống. Xác nhận 6/8 hóa đơn có bàn chải cũng có kem đánh răng. Khi thêm kem đánh răng vào giỏ, tổng tiền cập nhật và gợi ý đó biến mất.
+- [ ] **06.** Hoàn thiện trang HTML độc lập để nhóm khác chọn bàn chải và xem gợi ý kem đánh răng cùng số hóa đơn mua chung.
+
+## Giai đoạn 2 — Đáp ứng yêu cầu dữ liệu và mô hình
+
+- [ ] **07.** Loại thông tin khách hàng, gồm cột `CustomerID`, khỏi dữ liệu trong bản phát hành.
+- [ ] **08.** Ghi rõ nguồn, phiên bản, cách tải và giấy phép của UCI Online Retail.
+- [ ] **09.** Cấu hình giới hạn tải tệp của PHP và Laravel để nhập được bộ dữ liệu đầy đủ.
+- [ ] **10.** Chạy lại đánh giá trên toàn bộ dữ liệu, chia tập theo thời gian và so sánh với ba sản phẩm bán chạy nhất.
+- [ ] **11.** Bổ sung ví dụ dự đoán đúng và phân tích một trường hợp dự đoán sai.
+
+## Giai đoạn 3 — Hoàn thiện bàn giao kỹ thuật
+
+- [ ] **12.** Viết script Shell để cài đặt, nạp dữ liệu mẫu, khởi chạy và kiểm thử.
+- [ ] **13.** Viết hướng dẫn cài đặt và chạy trên Linux.
+- [ ] **14.** Hoàn thiện [README](../README.md) với môi trường đã thử, vai trò, chức năng, lệnh chạy, kiểm thử và cách dùng trang HTML độc lập.
+- [ ] **15.** Lập danh mục nguồn và giấy phép của thư viện, dữ liệu, mô hình và tài nguyên bên thứ ba.
+- [ ] **16.** Bổ sung sơ đồ kiến trúc và kiểm tra đường dẫn trong tài liệu đóng góp cá nhân.
+- [ ] **17.** Kiểm thử giao diện trên máy tính và điện thoại, thao tác bằng bàn phím và các trạng thái đang xử lý, lỗi, chưa có kết quả.
+- [ ] **18.** Dựng lại toàn bộ ứng dụng trên Linux từ CSDL trống theo README và chạy thử ca demo.
+
+## Giai đoạn 4 — Hoàn thiện minh chứng và phát hành
+
+- [ ] **19.** Tạo issue cho lỗi demo thực tế, ghi các bước tái hiện, kết quả mong đợi và kết quả thực tế.
+- [ ] **20.** Mở PR sửa lỗi, liên kết issue và đính kèm kết quả kiểm thử trước và sau khi sửa.
+- [ ] **21.** Nhờ thành viên khác chạy thử và review PR trên GitHub.
+- [ ] **22.** Bổ sung minh chứng đóng góp cá nhân cho từng thành viên.
+- [ ] **23.** Đồng bộ phiên bản cuối đã kiểm thử vào `main`.
+- [ ] **24.** Tạo tag và GitHub Release cho phiên bản đã kiểm tra.
+- [ ] **25.** Bàn giao chéo và lưu minh chứng nhóm nhận tự cài từ tag, thử mô hình và dùng trang HTML độc lập.
+- [ ] **26.** Chuẩn bị kịch bản demo, vấn đáp và bài tập sửa một yêu cầu nhỏ cho từng thành viên.

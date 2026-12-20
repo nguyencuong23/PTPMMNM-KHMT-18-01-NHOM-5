@@ -17,6 +17,10 @@ class SeedDemoInvoicesTest extends TestCase
         $this->artisan('demo:seed-invoices')->assertSuccessful();
 
         $this->assertDatabaseCount('products', 2);
+        $this->assertDatabaseCount('skus', 2);
+        $this->assertDatabaseHas('skus', ['code' => 'DEMO-BC', 'stock' => 20]);
+        $this->assertDatabaseHas('skus', ['code' => 'DEMO-KDR', 'stock' => 20]);
+        $this->assertDatabaseCount('shipping_methods', 1);
         $this->assertDatabaseCount('invoices', 10);
         $this->assertDatabaseCount('invoice_items', 16);
         $this->assertDatabaseHas('products', ['stock_code' => 'DEMO-BC', 'unit_price' => 12000]);

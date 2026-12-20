@@ -27,9 +27,13 @@ class DashboardController extends Controller
         $pendingCancellations = DB::table('order_cancellations')->where('status', 'pending')->count();
         $completedOrders = Order::query()->where('status', 'completed')->where('payment_status', 'paid');
         $orderRevenue = (clone $completedOrders)->sum('total_amount');
-        $monthlyRevenue = $completedOrders
-            ->selectRaw('SUBSTR(ordered_at, 1, 7) AS month, SUM(total_amount) AS total')
-            ->groupBy('month')->orderByDesc('month')->limit(6)->get()->reverse();
+        $month = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', ordered_at, '+7 hours')"
+            : "DATE_FORMAT(ordered_at + INTERVAL 7 HOUR, '%Y-%m')";
+        $monthlyRevenue = Order::query()
+            ->selectRaw("$month AS month, COUNT(*) AS order_count,
+                SUM(CASE WHEN status = 'completed' AND payment_status = 'paid' THEN total_amount ELSE 0 END) AS total")
+            ->groupBy('month')->orderByDesc('month')->limit(6)->get()->reverse()->values();
 
         $revenueLabels = [];
         $revenueSeries = [];
@@ -76,12 +80,14 @@ class DashboardController extends Controller
                 'hidden' => $hiddenCount,
             ],
             'invoiceCount' => $invoiceCount,
+            'userCount' => \App\Models\User::count(),
             'orderCount' => $orderCount,
             'pendingCancellations' => $pendingCancellations,
             'totalRevenueFormatted' => InvoiceItem::formatMoney($orderRevenue).' VNĐ',
             'recentProducts' => $recentProducts,
             'chartData' => [
                 'revenueLabels' => $revenueLabels,
+                'orderSeries' => $monthlyRevenue->pluck('order_count')->all(),
                 'revenueSeries' => $revenueSeries,
                 'topProductLabels' => $topProductLabels,
                 'topProductValues' => $topProductValues,

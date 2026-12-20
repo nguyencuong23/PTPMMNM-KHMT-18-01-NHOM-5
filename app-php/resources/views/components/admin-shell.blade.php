@@ -6,7 +6,8 @@
     $pendingCancellations ??= \Illuminate\Support\Facades\DB::table('order_cancellations')->where('status', 'pending')->count();
 
     $isProductsOpen = request()->routeIs('admin.products.*', 'admin.skus.*');
-    $isOrdersOpen = request()->routeIs('admin.invoices.*', 'admin.cancellations', 'orders.lookup', 'admin.sales.*', 'admin.shipping.*');
+    $isOrdersOpen = request()->routeIs('admin.cancellations', 'admin.sales.*', 'admin.shipping.*', 'orders.lookup');
+    $isInvoicesOpen = request()->routeIs('admin.invoices.*');
     $isAnalyticsOpen = request()->routeIs('admin.recommendations.*');
 
     $adminUser = auth()->user();
@@ -86,14 +87,7 @@
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" data-editor href="{{ route('admin.products.create') }}" @if (request()->routeIs('admin.products.create')) aria-current="page" @endif>
-                            + Thêm sản phẩm
-                        </a>
-                    </li>
-                    <li>
-                        <a class="adm-sublink" href="{{ route('admin.skus.index') }}" @if (request()->routeIs('admin.skus.*')) aria-current="page" @endif>
-                            SKU và tồn kho
-                        </a>
+                        <a class="adm-sublink" href="{{ route('admin.skus.index') }}" @if (request()->routeIs('admin.skus.*')) aria-current="page" @endif>SKU và tồn kho</a>
                     </li>
                 </ul>
             </details>
@@ -102,8 +96,7 @@
                 <summary class="adm-menu-summary @if ($isOrdersOpen) is-group-active @endif">
                     <span class="adm-menu-label">
                         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
-                            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+                            <path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>
                         </svg>
                         <span>Đơn hàng</span>
                     </span>
@@ -118,20 +111,7 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.sales.index') }}" @if (request()->routeIs('admin.sales.*')) aria-current="page" @endif>
-                            Đơn hàng trực tuyến
-                        </a>
-                    </li>
-                    <li>
-                        <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
-                            Danh sách hóa đơn
-                            <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="adm-sublink" href="{{ route('admin.invoices.import') }}" @if (request()->routeIs('admin.invoices.import')) aria-current="page" @endif>
-                            Nhập hóa đơn
-                        </a>
+                        <a class="adm-sublink" href="{{ route('admin.sales.index') }}" @if (request()->routeIs('admin.sales.*')) aria-current="page" @endif>Danh sách đơn hàng</a>
                     </li>
                     <li>
                         <a class="adm-sublink" href="{{ route('admin.cancellations') }}" @if (request()->routeIs('admin.cancellations')) aria-current="page" @endif>
@@ -142,8 +122,32 @@
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.shipping.index') }}" @if (request()->routeIs('admin.shipping.*')) aria-current="page" @endif>
-                            Phương thức giao hàng
+                        <a class="adm-sublink" href="{{ route('admin.shipping.index') }}" @if (request()->routeIs('admin.shipping.*')) aria-current="page" @endif>Phương thức giao hàng</a>
+                    </li>
+                </ul>
+            </details>
+
+            <details class="adm-menu-group" @if ($isInvoicesOpen || request()->routeIs('admin')) open @endif>
+                <summary class="adm-menu-summary @if ($isInvoicesOpen) is-group-active @endif">
+                    <span class="adm-menu-label">
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+                            <path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>
+                        </svg>
+                        <span>Hóa đơn</span>
+                    </span>
+                    <span class="adm-menu-right">
+                        <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
+                        <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </span>
+                </summary>
+                <ul class="adm-submenu">
+                    <li>
+                        <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
+                            Danh sách hóa đơn
+                            <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
                         </a>
                     </li>
                 </ul>
@@ -173,10 +177,6 @@
                     </li>
                 </ul>
             </details>
-            <a class="sidebar-link" href="{{ route('admin.invoices.import') }}">
-                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 15v5h18v-5M12 15V3m-5 5 5-5 5 5"/></svg>
-                Nhập hóa đơn
-            </a>
         </nav>
 
         {{-- Pinned Bottom Back-to-Home Button --}}

@@ -35,9 +35,18 @@
                     {
                         label: 'Doanh thu (VNĐ)',
                         data: payload.revenueSeries,
+                        order: 2,
                         backgroundColor: cPrimary,
                         maxBarThickness: 56,
                         borderRadius: 6,
+                    },
+                    {
+                        type: 'line',
+                        label: 'Số đơn hàng',
+                        data: payload.orderSeries,
+                        borderColor: cFocus,
+                        backgroundColor: cFocus,
+                        yAxisID: 'orders',
                     },
                 ],
             },
@@ -50,6 +59,7 @@
                 },
                 scales: {
                     x: { grid: { display: false } },
+                    orders: { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 } },
                     y: {
                         position: 'left',
                         grid: { color: cDivider },

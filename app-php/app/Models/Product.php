@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Product extends Model
 {
@@ -177,6 +178,23 @@ class Product extends Model
         $high = InvoiceItem::formatMoney($prices->max());
 
         return ($low === $high ? $low : $low.' – '.$high).' VNĐ';
+    }
+
+    public function setPrimaryStock(int $quantity, int $actor, string $reason): void
+    {
+        $sku = $this->skus()->where('is_primary', true)->lockForUpdate()->firstOrFail();
+        $before = $sku->stock;
+        if ($before === $quantity) {
+            return;
+        }
+        $sku->stock = $quantity;
+        $sku->stock_is_demo = false;
+        $sku->save();
+        DB::table('stock_movements')->insert([
+            'sku_id' => $sku->id, 'user_id' => $actor, 'reason' => $reason,
+            'stock_before' => $before, 'stock_after' => $quantity, 'delta' => $quantity - ($before ?? 0),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
     }
 
     public function stockSummary(): array

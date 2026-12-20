@@ -25,15 +25,17 @@ php artisan products:import-online-retail
 
 Lệnh sẽ hỏi username của chủ cửa hàng. Có thể truyền trực tiếp bằng `php artisan products:import-online-retail cuong`.
 
-Lệnh đọc `dataset/Online Retail.xlsx` và nhập vào danh mục chung của cơ sở dữ liệu đã cấu hình. Mỗi mã lấy tên và đơn giá GBP từ lần bán hợp lệ gần nhất. Sản phẩm mới ở trạng thái Đang bán.
+Chạy `php artisan migrate` trước lần nhập đầu tiên. Lệnh đọc `dataset/Online Retail.xlsx`, lấy tên và giá từ lần bán hợp lệ gần nhất của mỗi mã rồi quy đổi GBP sang VNĐ. Sản phẩm mới ở trạng thái Đang bán.
 
 ```powershell
 php artisan products:import-online-retail cuong --mode=append
 php artisan products:import-online-retail cuong --mode=overwrite
+php artisan products:import-online-retail cuong --mode=overwrite --stock=100
 ```
 
 - `append` là chế độ mặc định, chỉ thêm mã mới.
-- `overwrite` thêm mã mới và cập nhật tên, đơn giá của mã trùng. Sản phẩm giữ trạng thái bán hiện tại và các mã ngoài Excel được giữ lại.
+- SKU gốc của sản phẩm mới có tồn mẫu ngẫu nhiên từ 10 đến 100. Dùng `--stock=100` để đặt số lượng cố định cho mã mới.
+- `overwrite` thêm mã mới và cập nhật tên và đơn giá của mã trùng, giữ nguyên tồn kho của mọi SKU. Sản phẩm giữ trạng thái bán hiện tại và các mã ngoài Excel được giữ lại.
 
 ## Cấu hình production
 

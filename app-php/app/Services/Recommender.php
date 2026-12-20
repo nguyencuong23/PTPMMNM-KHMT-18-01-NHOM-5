@@ -84,7 +84,7 @@ class Recommender
         foreach (array_chunk(array_map('strval', array_keys($ranked)), 500) as $chunk) {
             $products = Product::active()->with('skus')->whereIn('stock_code', $chunk)->get()->keyBy('stock_code');
             foreach ($chunk as $code) {
-                if (isset($products[$code])) {
+                if (isset($products[$code]) && $products[$code]->skus->contains(fn ($sku) => $sku->sellable())) {
                     $products[$code]->basis_code = $ranked[$code];
                     $result[] = $products[$code];
                     if (count($result) === 3) {
