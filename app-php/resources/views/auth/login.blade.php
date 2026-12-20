@@ -11,6 +11,9 @@
     <p class="auth-lead">Dùng email hoặc tên đăng nhập của bạn để tiếp tục.</p>
     <form class="auth-form" method="POST" action="{{ route('login.store') }}" novalidate>
         @csrf
+        @if (is_string(request()->query('living')) && preg_match('/^[A-Za-z0-9_-]{1,32}$/D', request()->query('living')))
+            <input type="hidden" name="living" value="{{ request()->query('living') }}">
+        @endif
         <x-auth-field name="login" label="Email hoặc tên đăng nhập" autocomplete="username" autocapitalize="none" maxlength="255" />
         <x-auth-field name="password" label="Mật khẩu" type="password" autocomplete="current-password" />
         <div class="auth-options">

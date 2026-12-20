@@ -12,6 +12,7 @@ class LoginRequest extends FormRequest
             'login' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string', 'regex:/\A.{1,72}\z/s'],
             'remember' => ['sometimes', 'boolean'],
+            'living' => ['nullable', 'string', 'max:32'],
         ];
     }
 

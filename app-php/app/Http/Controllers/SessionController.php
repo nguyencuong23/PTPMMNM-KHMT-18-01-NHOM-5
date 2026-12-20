@@ -48,6 +48,11 @@ class SessionController extends Controller
 
         $request->session()->forget('url.intended');
 
+        $code = $request->validated('living');
+        if (is_string($code) && preg_match('/^[A-Za-z0-9_-]{1,32}$/D', $code)) {
+            return redirect()->route('explore.3d', ['sku' => $code]);
+        }
+
         return redirect()->route('home');
     }
 

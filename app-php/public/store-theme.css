@@ -513,6 +513,9 @@ button.is-submitting,
     right: 0;
     z-index: 45;
     width: min(390px, calc(100vw - 24px));
+    max-height:calc(100dvh - 150px);
+    overflow:auto;
+    overscroll-behavior:contain;
     background: var(--color-surface);
     color: var(--color-ink);
     border: 1px solid var(--color-divider);

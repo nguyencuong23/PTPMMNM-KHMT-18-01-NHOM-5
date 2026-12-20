@@ -35,3 +35,9 @@
 # Chuyển động giao diện
 
 Tuân thủ [Motion Design System](docs/MOTION_DESIGN_SYSTEM.md) khi thêm hoặc sửa animation. Dùng token trong `app-php/public/tokens.css`, tái sử dụng hiệu ứng chung, tránh lặp thời gian và easing. Luôn có phương án giảm chuyển động. Không trì hoãn nghiệp vụ hoặc báo thành công trước phản hồi hệ thống. Thử trực tiếp trên trình duyệt thật cả khi bật và tắt chuyển động. Cập nhật tài liệu liên quan trong cùng lượt.
+
+## Bằng chứng khi sửa giao diện
+
+- Đọc hiện trạng, xác định vấn đề và tiêu chí nghiệm thu trước khi thiết kế lại. Phân biệt quan sát trực tiếp, kết luận từ mã và giả thuyết.
+- Kiểm tra các nơi dùng chung component trên trình duyệt thật ở desktop và mobile. Giữ khả năng dùng bàn phím, tương phản và chế độ giảm chuyển động. Lưu bằng chứng trước và sau cho thay đổi quan trọng với cùng dữ liệu an toàn và viewport.
+- Không che lỗi backend. Ghi rõ ca chưa thử, cập nhật tài liệu liên quan trong cùng lượt và chỉ thử thao tác ghi trên môi trường được phép.

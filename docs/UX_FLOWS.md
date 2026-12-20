@@ -68,3 +68,9 @@ Trên desktop, thử đặt tổng giỏ cạnh danh sách. Trên mobile, đọc
 ## Chuyển động và phản hồi
 
 Thử tìm tỉnh không dấu, chọn phường bằng mũi tên và Enter, rồi đổi tỉnh để kiểm tra việc xóa phường và phí cũ. Đối chiếu tổng COD. Thử Back từ trang sản phẩm, thêm hàng lỗi, hủy xóa, đổi SKU nhanh và tải lại biên nhận. Xem [quy chuẩn chuyển động](MOTION_DESIGN_SYSTEM.md).
+
+## Khi sửa đơn và chọn địa chỉ
+
+- Khi xóa, kiểm tra tên, quy cách và số lượng. Escape đóng hộp thoại. Sau lỗi cập nhật giỏ, chỉ bỏ cảnh báo khi máy chủ xác nhận thành công. Giữ focus nếu khách chưa chuyển sang nơi khác.
+- Chọn tỉnh rồi lọc phường, xã. Enter xác nhận mục đang chọn hoặc kết quả duy nhất. Khi có nhiều lựa chọn, dùng phím mũi tên. Mở lại cùng tỉnh phải giữ phường và phí. Đổi tỉnh phải chọn lại phường. Máy chủ quyết định phí cuối cùng.
+- Từ tổng quan quản trị, mở danh sách đơn chờ xác nhận hoặc SKU sắp hết và đã hết. Kiểm tra trạng thái giao và thanh toán riêng khi xem đơn.
