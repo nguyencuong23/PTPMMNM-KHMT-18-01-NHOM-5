@@ -11,7 +11,10 @@
     if (!form || !input || !panel || !endpoint) return;
 
     const STORAGE_KEY = 'tty_recent_searches';
-    const POPULAR_TERMS = ['Kem đánh răng', 'Bàn chải', 'BAG', 'MUG', 'LIGHT', 'CLOCK'];
+    const POPULAR_TERMS = [
+        ['Kem đánh răng', 'Kem'], ['Bàn chải', 'Bàn chải'], ['Túi đựng', 'BAG'],
+        ['Cốc & ly', 'MUG'], ['Đèn chiếu sáng', 'LIGHT'], ['Đồng hồ', 'CLOCK'],
+    ];
     const SVG_NS = 'http://www.w3.org/2000/svg';
 
     let debounceTimer = null;
@@ -126,10 +129,16 @@
 
     function openPanel() {
         panel.hidden = false;
+        panel.scrollTop = 0;
+        input.removeAttribute('aria-activedescendant');
+        activeIndex = -1;
         input.setAttribute('aria-expanded', 'true');
     }
 
     function closePanel() {
+        clearTimeout(debounceTimer);
+        controller?.abort();
+        input.removeAttribute('aria-activedescendant');
         panel.hidden = true;
         input.setAttribute('aria-expanded', 'false');
         activeIndex = -1;
@@ -151,18 +160,20 @@
             opt.classList.toggle('is-highlighted', isCurrent);
             opt.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
             if (isCurrent) {
+                opt.id = 'suggest-option-' + i;
+                input.setAttribute('aria-activedescendant', opt.id);
                 opt.scrollIntoView({ block: 'nearest' });
             }
         });
     }
 
-    function buildChip(term, iconType) {
+    function buildChip(term, iconType, label = term) {
         const link = el('a', 'mp-suggest-chip');
         link.href = searchUrl(term);
         link.setAttribute('data-suggest-option', '');
         link.setAttribute('role', 'option');
         link.setAttribute('aria-selected', 'false');
-        link.append(makeIcon(iconType), el('span', '', term));
+        link.append(makeIcon(iconType), el('span', '', label));
         return link;
     }
 
@@ -192,9 +203,9 @@
 
         const popularGroup = el('div', 'mp-suggest-group');
         const popularHead = el('div', 'mp-suggest-head');
-        popularHead.append(el('span', '', 'Từ khóa phổ biến'));
+        popularHead.append(el('span', '', 'Tìm theo danh mục'));
         const popularChips = el('div', 'mp-suggest-chips');
-        POPULAR_TERMS.forEach((term) => popularChips.append(buildChip(term, 'search')));
+        POPULAR_TERMS.forEach(([label, term]) => popularChips.append(buildChip(term, 'search', label)));
         popularGroup.append(popularHead, popularChips);
         fragment.append(popularGroup);
 
@@ -321,15 +332,28 @@
                 headers: { Accept: 'application/json' },
                 signal: controller.signal,
             });
-            if (!res.ok) return;
+            if (!res.ok) throw new Error();
             const data = await res.json();
             if (input.value.trim() !== query) return;
             renderResults(query, Array.isArray(data.items) ? data.items : []);
         } catch (err) {
-            if (err && err.name === 'AbortError') return;
+            if (err.name === 'AbortError' || input.value.trim() !== query) return;
+            const retry = el('button', 'mp-suggest-retry', 'Thử lại');
+            retry.type = 'button';
+            retry.addEventListener('click', () => {
+                if (document.activeElement === input) fetchSuggestions(query);
+                else input.focus();
+            });
+            const error = el('div', 'mp-suggest-empty', 'Chưa tải được gợi ý. ');
+            error.append(retry);
+            panel.replaceChildren(error);
+            openPanel();
         }
     }
 
+    wrap.addEventListener('focusout', event => {
+        if (event.relatedTarget && !wrap.contains(event.relatedTarget)) closePanel();
+    });
     input.addEventListener('focus', () => {
         const value = input.value.trim();
         if (value === '') {
@@ -341,9 +365,11 @@
 
     input.addEventListener('input', () => {
         window.clearTimeout(debounceTimer);
+        controller?.abort();
+        activeIndex = -1;
+        input.removeAttribute('aria-activedescendant');
         const value = input.value.trim();
         if (value === '') {
-            if (controller) controller.abort();
             renderIdleState();
             return;
         }
@@ -351,7 +377,7 @@
     });
 
     input.addEventListener('keydown', (event) => {
-        if (panel.hidden) return;
+        if (panel.hidden && event.key !== 'Escape') return;
         const options = getOptions();
 
         if (event.key === 'ArrowDown') {
@@ -378,7 +404,7 @@
     });
 
     document.addEventListener('click', (event) => {
-        if (!wrap.contains(event.target)) {
+        if (!event.composedPath().includes(wrap)) {
             closePanel();
         }
     });
