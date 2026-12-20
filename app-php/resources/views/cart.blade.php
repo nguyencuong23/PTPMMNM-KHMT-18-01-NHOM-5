@@ -93,7 +93,7 @@
                                 </div>
                             </div>
 
-                            <form class="cart-stepper-form" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
+                            <form class="cart-stepper-form" aria-label="{{ $product?->displayName() }} {{ $sku?->label ?: $sku?->code }}" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="version" value="{{ $version }}">
                                 <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
@@ -104,7 +104,7 @@
                                     @else
                                         <button type="submit" class="cart-qty-btn" name="action" value="minus" aria-label="Giảm số lượng">−</button>
                                     @endif
-                                    <span class="cart-qty-value" aria-label="Số lượng hiện tại">{{ $item['quantity'] }}</span>
+                                    <span class="cart-qty-value" aria-live="polite" aria-label="Số lượng hiện tại">{{ $item['quantity'] }}</span>
                                     @if ($item['valid'] && !$item['changed'])
                                         <button @disabled($item['quantity'] >= min(999, $sku->stock)) type="submit" class="cart-qty-btn" name="action" value="plus" aria-label="Tăng số lượng">+</button>
                                     @else
@@ -128,7 +128,7 @@
                                     form="quantity-{{ $item['lineId'] }}"
                                     data-confirm-remove
                                     aria-haspopup="dialog"
-                                    aria-label="Xóa {{ $product?->name ?? 'sản phẩm' }}"
+                                    aria-label="Xóa {{ $product?->displayName() ?? 'sản phẩm' }} {{ $sku?->label }} {{ $sku?->code }}"
                                 >
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -206,9 +206,9 @@
     </section>
 </section>
 
-<dialog id="remove-item" aria-labelledby="remove-question">
+<dialog id="remove-item" aria-labelledby="remove-question" aria-describedby="remove-name">
     <h2 id="remove-question">Bỏ sản phẩm khỏi giỏ?</h2>
-    <p data-remove-name></p>
+    <p id="remove-name" data-remove-name></p>
     <div class="confirm-bar">
         <button type="button" class="button button-outline" autofocus>Giữ lại</button>
         <button type="submit" class="button" name="action" value="remove">Bỏ khỏi giỏ</button>
@@ -221,7 +221,12 @@
     document.querySelector('.cart-page').addEventListener('click', (event) => {
         const button = event.target.closest('[data-confirm-remove]');
         if (!button) return;
-        removeDialog.querySelector('[data-remove-name]').textContent = button.closest('.cart-line').querySelector('.cart-item-name').textContent;
+        const row = button.closest('.cart-line');
+        removeDialog.querySelector('[data-remove-name]').textContent = [
+            row.querySelector('.cart-item-name').textContent,
+            row.querySelector('.cart-item-sku')?.textContent,
+            'Số lượng ' + row.querySelector('.cart-qty-value').textContent
+        ].filter(Boolean).join(' · ');
         confirmRemoval.setAttribute('form', button.form.id);
         removeDialog.showModal();
     });

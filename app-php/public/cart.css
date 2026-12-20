@@ -15,6 +15,7 @@
     font-weight: 700;
     font-size: .85rem;
 }
+.cart-continue-link { min-height:44px; }
 .cart-continue-link, .cart-item-name {
     min-height: 44px;
     text-decoration: none;
@@ -269,3 +270,7 @@
 .cart-switch .button { flex: none; }
 .cart-stock { display:block; margin-top:.25rem; font-size:.875rem; color:var(--color-ink); }
 .cart-qty-btn:disabled { opacity:.5; cursor:not-allowed; }
+#remove-name { overflow-wrap:anywhere; }
+.cart-page .cart-item-name { display:inline-flex; align-items:center; min-height:44px; }
+.cart-page .cart-item-sku { overflow-wrap:anywhere; }
+.cart-page .cart-switch select { max-width:100%; }
