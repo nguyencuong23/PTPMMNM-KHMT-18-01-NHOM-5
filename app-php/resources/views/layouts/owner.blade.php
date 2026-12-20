@@ -57,7 +57,7 @@
                         @auth
                             <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif>Đơn mua của tôi</a>
                             @if (auth()->user()->is_owner)
-                                <a href="{{ route('admin') }}">Kênh người bán</a>
+                                <a href="{{ route('admin') }}">Trang quản trị</a>
                             @endif
                             <p class="nav-account">{{ auth()->user()->name }}</p>
                             <form method="POST" action="{{ route('logout') }}" class="mp-logout-form">

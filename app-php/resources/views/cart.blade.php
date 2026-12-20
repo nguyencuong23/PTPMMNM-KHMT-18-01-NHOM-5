@@ -180,7 +180,7 @@
 
     <section class="suggestions" aria-labelledby="suggestions-title">
         <div class="suggestions-head">
-            <h2 id="suggestions-title">Có thể bạn cũng thích · Thường mua cùng</h2>
+            <h2 id="suggestions-title">Thường mua cùng</h2>
             <span class="muted">Gợi ý từ các hóa đơn mua kèm thực tế</span>
         </div>
         @if ($suggestions === null)
