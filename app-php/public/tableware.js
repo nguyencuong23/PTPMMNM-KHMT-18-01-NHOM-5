@@ -23,6 +23,9 @@
 
         const row = list.querySelector(`[data-cup="${pin.dataset.pin}"]`);
         row.classList.add('is-previewed');
+        preview.style.transformOrigin = pin.offsetLeft - preview.offsetLeft + 'px ' + (pin.offsetTop - preview.offsetTop) + 'px';
+        window.shopMotion?.play(preview,[{scale:.96},{scale:1}]);
+        window.shopMotion?.play(row,[{backgroundColor:'var(--color-tint-strong)'},{backgroundColor:'transparent'}],'smooth');
         pin.setAttribute('aria-expanded', 'true');
         preview.href = row.querySelector('a').href;
         preview.querySelector('span').textContent = row.querySelector('strong').textContent;
@@ -67,6 +70,9 @@
                 card.querySelector('a').href = item.url;
                 card.querySelector('strong').textContent = item.name;
                 card.querySelector('b').textContent = item.price;
+                const availability = document.createElement('small');
+                availability.textContent = item.availability;
+                card.querySelector('b').after(availability);
                 list.append(card);
                 const pin = photo.querySelector(`[data-pin="${template.dataset.code}"]`);
                 if (pin) {
