@@ -262,3 +262,10 @@
     .suggestion-body { padding: 10px; overflow-wrap: anywhere; }
     .suggestion-body .button { padding-inline: 4px; white-space: normal; }
 }
+
+.cart-info-text, .cart-switch > * { min-width: 0; overflow-wrap: anywhere; }
+.cart-switch { display: flex; gap: .5rem; margin-top: .5rem; max-width: 100%; }
+.cart-switch select { flex: 1; min-height: 44px; font: inherit; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.cart-switch .button { flex: none; }
+.cart-stock { display:block; margin-top:.25rem; font-size:.875rem; color:var(--color-ink); }
+.cart-qty-btn:disabled { opacity:.5; cursor:not-allowed; }
