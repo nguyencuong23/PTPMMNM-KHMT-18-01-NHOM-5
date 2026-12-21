@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Cart;
+use App\DeliveryAreas;
 use App\Http\Requests\StoreOrderRequest;
 use App\Services\CheckoutService;
 use Illuminate\Database\QueryException;
@@ -20,6 +21,10 @@ class CheckoutController extends Controller
         }
         $methods = DB::table('shipping_methods')->where('is_active', true)->orderBy('province')->orderBy('name')->orderBy('id')
             ->get(['id', 'name', 'province', 'ward', 'fee']);
+
+        foreach ($methods as $method) {
+            $method->province = DeliveryAreas::province($method->province);
+        }
 
         return view('checkout', ['priced' => $priced, 'methods' => $methods, 'key' => (string) Str::uuid()]);
     }

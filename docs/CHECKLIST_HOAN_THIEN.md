@@ -35,8 +35,8 @@
 
 ## Giai đoạn 4 — Hoàn thiện minh chứng và phát hành
 
-- [ ] **19.** Tạo issue cho lỗi demo thực tế, ghi các bước tái hiện, kết quả mong đợi và kết quả thực tế.
-- [ ] **20.** Mở PR sửa lỗi, liên kết issue và đính kèm kết quả kiểm thử trước và sau khi sửa.
+- [x] **19.** Tạo issue cho lỗi demo thực tế, ghi các bước tái hiện, kết quả mong đợi và kết quả thực tế. [Issue #70 — Phí giao hàng không khớp khi chọn Đà Nẵng](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/issues/70).
+- [x] **20.** Mở [PR #85](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/pull/85) sửa lỗi, liên kết issue và đính kèm kết quả kiểm thử trước và sau khi sửa.
 - [ ] **21.** Nhờ thành viên khác chạy thử và review PR trên GitHub.
 - [ ] **22.** Bổ sung minh chứng đóng góp cá nhân cho từng thành viên.
 - [ ] **23.** Đồng bộ phiên bản cuối đã kiểm thử vào `main`.
