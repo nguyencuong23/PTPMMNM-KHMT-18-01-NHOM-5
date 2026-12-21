@@ -73,7 +73,7 @@ dpkg-query -W ca-certificates curl unzip python3-venv php8.2-{curl,mbstring,mysq
 
 ```bash
 cd ~
-git clone https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5.git
+git clone --branch v1.0.2 https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5.git
 cd PTPMMNM-KHMT-18-01-NHOM-5
 ```
 
