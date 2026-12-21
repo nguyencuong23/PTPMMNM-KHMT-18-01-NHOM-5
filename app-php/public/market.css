@@ -403,7 +403,7 @@
 
 /* Keep the homepage grid quieter than the featured selection. */
 .mp-home .mp-card { padding: 0; border: 0; box-shadow: none; }
-.mp-home .mp-card-body { padding-inline: 2px; }
+.mp-home .mp-card-body { padding-inline: clamp(8px, 2vw, 12px); }
 .mp-home .mp-card-media { border-radius: var(--radius-md); }
 .mp-home .mp-card-sku { font-family: var(--font-sans); }
 
