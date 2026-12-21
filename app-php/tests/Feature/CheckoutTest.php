@@ -34,14 +34,14 @@ class CheckoutTest extends TestCase
             'unit_price' => '1200.50', 'stock' => 2, 'is_active' => true,
         ]);
         $method = DB::table('shipping_methods')->insertGetId([
-            'name' => 'Giao tại nhà', 'province' => 'Vùng thử', 'ward' => 'Khu thử',
+            'name' => 'Giao tại nhà', 'province' => 'Đà Nẵng', 'ward' => 'Phường Hải Châu',
             'fee' => '2050.25', 'is_active' => true,
         ]);
         $this->addLine($this->buyer);
         $this->actingAs($this->buyer);
         $this->data = [
             'recipient_name' => 'Người nhận thử', 'phone' => '0901234567', 'address' => '12 Ngõ thử',
-            'province' => 'Vùng thử', 'ward' => 'Khu thử', 'note' => 'Gọi trước khi giao.',
+            'province' => 'Đà Nẵng', 'ward' => 'Phường Hải Châu', 'note' => 'Gọi trước khi giao.',
             'shipping_method_id' => $method, 'payment_method' => 'cod', 'quoted_fee' => '2050.25',
             'checkout_key' => (string) Str::uuid(), 'version' => Cart::price($this->buyer)['version'],
         ];
@@ -81,7 +81,7 @@ class CheckoutTest extends TestCase
     public function test_invalid_shipping_stale_fee_or_invalid_contact_preserves_cart_and_stock(): void
     {
         foreach ([
-            ['ward', 'Ngoài vùng', 'shipping_method_id'], ['quoted_fee', '0', 'shipping_method_id'],
+            ['ward', 'Phường Hải Vân', 'shipping_method_id'], ['quoted_fee', '0', 'shipping_method_id'],
             ['address', '', 'address'], ['phone', 'letters', 'phone'], ['payment_method', 'credit', 'payment_method'],
             ['version', str_repeat('0', 64), 'version'],
         ] as [$field, $value, $error]) {
@@ -125,15 +125,28 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseHas('skus', ['id' => $this->skuId, 'stock' => 2]);
     }
 
+    public function test_legacy_city_prefix_applies_to_all_wards_of_that_city_only(): void
+    {
+        DB::table('shipping_methods')->update(['province' => 'Thành phố Đà Nẵng', 'ward' => null]);
+        $this->get('/checkout')->assertViewHas('methods', fn ($methods) => $methods->sole()->province === 'Đà Nẵng');
+        $this->post('/checkout', array_replace($this->data, ['ward' => 'Phường Ba Đình']))->assertSessionHasErrors('ward');
+        $this->post('/checkout', array_replace($this->data, ['province' => 'Hà Nội', 'ward' => 'Phường Ba Đình']))
+            ->assertSessionHasErrors('shipping_method_id');
+        $this->post('/checkout', $this->data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('orders', ['province' => 'Đà Nẵng', 'ward' => 'Phường Hải Châu']);
+    }
+
     public function test_owner_can_configure_or_suspend_a_region_and_invalid_fee_is_rejected(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
         $this->actingAs($owner)->get('/admin/shipping')->assertOk();
-        $fields = ['name' => 'Nội thành', 'province' => 'Vùng kiểm thử', 'ward' => '', 'fee' => '11.25', 'is_active' => 1];
+        $fields = ['name' => 'Nội thành', 'province' => 'Thành phố Đà Nẵng', 'ward' => '', 'fee' => '11.25', 'is_active' => 1];
         $this->post('/admin/shipping', array_replace($fields, ['fee' => '-1']))->assertSessionHasErrors('fee');
+        $this->post('/admin/shipping', array_replace($fields, ['province' => 'Vùng lạ']))->assertSessionHasErrors('province');
+        $this->post('/admin/shipping', array_replace($fields, ['ward' => 'Phường Ba Đình']))->assertSessionHasErrors('ward');
         $this->post('/admin/shipping', $fields)->assertRedirect('/admin/shipping');
         $id = DB::table('shipping_methods')->where('name', 'Nội thành')->value('id');
-        $this->assertDatabaseHas('shipping_methods', ['id' => $id, 'ward' => null, 'fee' => 11.25]);
+        $this->assertDatabaseHas('shipping_methods', ['id' => $id, 'province' => 'Đà Nẵng', 'ward' => null, 'fee' => 11.25]);
         $this->patch('/admin/shipping/'.$id, array_replace($fields, ['is_active' => 0]))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('shipping_methods', ['id' => $id, 'is_active' => 0]);
     }

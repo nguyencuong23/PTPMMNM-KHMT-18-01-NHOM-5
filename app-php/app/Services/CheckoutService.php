@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Cart;
+use App\DeliveryAreas;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class CheckoutService
             }
 
             $method = DB::table('shipping_methods')->where('id', $data['shipping_method_id'])->where('is_active', true)->lockForUpdate()->first();
-            if (! $method || mb_strtolower($method->province) !== mb_strtolower($data['province'])
+            if (! $method || DeliveryAreas::province($method->province) !== $data['province']
                 || ($method->ward !== null && mb_strtolower($method->ward) !== mb_strtolower($data['ward']))) {
                 throw ValidationException::withMessages(['shipping_method_id' => 'Phương thức này chưa phục vụ địa chỉ đã nhập.']);
             }
