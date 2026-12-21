@@ -14,7 +14,7 @@ class HomeController extends Controller
     {
 
         $search = $request->query('q');
-        $search = is_string($search) ? trim($search) : '';
+        $search = is_string($search) ? mb_substr(trim($search), 0, 80) : '';
         $sort = $request->query('sort');
         $sort = is_string($sort) && in_array($sort, ['newest', 'price_asc', 'price_desc'], true) ? $sort : 'newest';
         $priceRange = $request->query('price');
@@ -38,8 +38,7 @@ class HomeController extends Controller
 
         $query = Product::active()->with('skus');
         if ($search !== '') {
-            $query->where(fn ($q) => $q->matchingName($search)
-                ->orWhereHas('skus', fn ($sku) => $sku->whereRaw('LOWER(code) = LOWER(?)', [$search])));
+            $query->matchingSearch($search);
         }
 
         $offers = function ($q) use ($priceRange) {
@@ -90,15 +89,7 @@ class HomeController extends Controller
             return response()->json(['query' => '', 'items' => []]);
         }
 
-        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
-        $pattern = '%'.$escaped.'%';
-
-        $products = Product::active()->with('skus')
-            ->where(function ($builder) use ($pattern, $term) {
-                $builder
-                    ->matchingName($term)
-                    ->orWhereHas('skus', fn ($sku) => $sku->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
-            })
+        $products = Product::active()->with('skus')->matchingSearch($term)
             ->orderByDesc('id')
             ->limit(6)
             ->get();

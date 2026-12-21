@@ -15,7 +15,7 @@
         $isFiltering = $search !== '' || $priceRange !== '' || $sort !== 'newest';
         $quickCategories = [
             ['label' => 'Tất cả', 'q' => '', 'icon' => 'all'],
-            ['label' => 'Kem đánh răng', 'q' => 'Kem', 'icon' => 'toothpaste'],
+            ['label' => 'Kem đánh răng', 'q' => 'Kem đánh răng', 'icon' => 'toothpaste'],
             ['label' => 'Bàn chải', 'q' => 'Bàn chải', 'icon' => 'toothbrush'],
             ['label' => 'Túi đựng', 'q' => 'BAG', 'icon' => 'bag'],
             ['label' => 'Cốc & ly', 'q' => 'MUG', 'icon' => 'mug'],
@@ -150,7 +150,7 @@
 
         @unless ($isFiltering)
                 <div class="mp-hero-side">
-                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Kem']) }}#san-pham">
+                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Kem đánh răng']) }}#san-pham">
                         <img src="{{ asset('images/banners/promo-personal.jpg') }}" alt="Chăm sóc cá nhân hằng ngày" loading="lazy">
                         <div class="mp-promo-overlay">
                             <span class="mp-promo-tag">Chăm sóc cá nhân</span>

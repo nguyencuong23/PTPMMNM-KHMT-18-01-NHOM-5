@@ -14,12 +14,15 @@ class AdminProductListTest extends TestCase
 
     public function test_storefront_filters_active_names_and_preserves_search_across_pages(): void
     {
-        Product::factory()->count(13)->create(['name' => 'Ribbon blue', 'is_active' => true]);
+        Product::factory()->count(13)->sequence(fn ($sequence) => [
+            'stock_code' => 'BLUE-'.chr(65 + $sequence->index),
+        ])->create(['name' => 'Ribbon blue', 'is_active' => true]);
         Product::factory()->hidden()->create(['name' => 'Ribbon hidden']);
         Product::factory()->create(['stock_code' => 'RIBBON', 'name' => '100% Cotton', 'is_active' => true]);
 
-        $this->get('/?q=%20ribb%20')->assertOk()->assertSee('13 sản phẩm phù hợp')
-            ->assertSee('q=ribb&amp;page=2#san-pham', false)->assertDontSee('Ribbon hidden')->assertDontSee('Cotton');
+        $this->get('/?q=%20ribb%20')->assertOk()->assertSee('14 sản phẩm phù hợp')
+            ->assertSee('q=ribb&amp;page=2#san-pham', false)->assertDontSee('Ribbon hidden')->assertSee('100% Cotton');
+        $this->get('/products/suggest?q=ribb')->assertJsonPath('items.0.name', '100% Cotton');
         $this->get('/?q=ribb&page=2')->assertSee('Ribbon blue');
         $this->get('/?q=ribb&page=99')->assertRedirect(route('home', ['q' => 'ribb', 'page' => 2]));
         $this->get('/?q=%25')->assertSee('100% Cotton')->assertDontSee('Ribbon blue');
