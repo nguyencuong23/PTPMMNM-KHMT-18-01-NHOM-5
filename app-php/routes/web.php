@@ -46,7 +46,7 @@ Route::get('/admin/orders', [OrderController::class, 'lookup'])->middleware(['au
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [SessionController::class, 'store'])
-        ->middleware('throttle:5,1')->name('login.store');
+        ->middleware('throttle:5,1,login:')->name('login.store');
 
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', [RegisterController::class, 'store'])

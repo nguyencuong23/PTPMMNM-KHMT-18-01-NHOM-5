@@ -160,6 +160,15 @@ class RecommendationTest extends TestCase
         $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
     }
 
+    public function test_demo_requests_do_not_consume_login_attempts(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->get('/demo/products')->assertOk();
+        }
+
+        $this->post('/login', [])->assertSessionHasErrors('login')->assertRedirect();
+    }
+
     public function test_public_demo_limits_sellable_suggestions_and_keeps_invoices_private(): void
     {
         $source = Product::factory()->create(['stock_code' => 'A']);
