@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sku;
+use App\Services\AdminCounts;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,21 +20,23 @@ class SkuController extends Controller
     {
         $term = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
         $status = $request->query('status');
-        $query = Sku::with('product');
+        $query = Sku::with('product:id,name,stock_code,is_active');
         if ($term !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
             $query->where(fn ($query) => $query->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern])
                 ->orWhereHas('product', fn ($q) => $q->matchingName($term)
                     ->orWhereRaw("LOWER(stock_code) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
         }
-        match ($status) {
+        $statusFilter = match ($status) {
             'unknown' => $query->whereNull('stock'),
             'low' => $query->whereBetween('stock', [1, Sku::LOW_STOCK]),
             'out' => $query->where('stock', 0),
             'inactive' => $query->where('is_active', false),
             default => null,
         };
-        $skus = $query->orderByDesc('product_id')->orderByDesc('is_primary')->orderBy('id')->paginate(20)->withQueryString();
+        $skus = $query->orderByDesc('product_id')->orderByDesc('is_primary')->orderBy('id')->paginate(
+            20, total: $term === '' && $statusFilter === null ? AdminCounts::skus() : null
+        )->withQueryString();
 
         return view('admin.skus.index', compact('skus', 'term', 'status'));
     }

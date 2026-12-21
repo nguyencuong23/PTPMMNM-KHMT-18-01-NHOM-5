@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
 use App\Models\Sku;
+use App\Services\AdminCounts;
 use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,12 +47,9 @@ class ProductController extends Controller
         $summaryQuery = Product::query();
         $this->applySearch($summaryQuery, $search);
 
-        $summary = $summaryQuery
-            ->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) as active')
-            ->first();
-
-        $totalCount = (int) ($summary->total ?? 0);
-        $activeCount = (int) ($summary->active ?? 0);
+        $summary = AdminCounts::products($summaryQuery, $search);
+        $totalCount = $summary['total'];
+        $activeCount = $summary['active'];
         $hiddenCount = $totalCount - $activeCount;
         $filteredTotal = match ($statusFilter) {
             'active' => $activeCount,
@@ -109,7 +107,7 @@ class ProductController extends Controller
             ['path' => Paginator::resolveCurrentPath()]
         ))->withQueryString();
 
-        $storeTotal = $search === '' ? $totalCount : Product::count();
+        $storeTotal = $search === '' ? $totalCount : AdminCounts::products()['total'];
 
         return view('admin.products.index', [
             'products' => $products,

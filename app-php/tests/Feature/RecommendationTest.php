@@ -15,6 +15,18 @@ class RecommendationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_pending_pair_detail_validates_responses_and_handles_outages(): void
+    {
+        $valid = ['invoices' => ['A1'], 'first_total' => 1, 'second_total' => 2];
+        Http::fakeSequence()->push($valid)->push([], 404)->push(['invalid'])->pushFailedConnection();
+        $api = app(\App\Services\Recommender::class);
+        $pending = $api->startDetail('A', 'B');
+        $this->assertSame($valid, $pending());
+        $this->assertSame([], $api->detail('A', 'B'));
+        $this->assertNull($api->detail('A', 'B'));
+        $this->assertNull($api->detail('A', 'B'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

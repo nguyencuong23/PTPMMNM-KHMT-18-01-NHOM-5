@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\InvoiceImportPreviewRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
-use App\Models\Product;
+use App\Services\AdminCounts;
 use App\Services\ExcelSpreadsheetService;
 use App\Services\SalesCsvImportService;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,7 +45,7 @@ class InvoiceController extends Controller
 
         $summaryQuery = Invoice::query();
         $this->applySearch($summaryQuery, $search);
-        $filteredTotal = $summaryQuery->count();
+        $filteredTotal = AdminCounts::invoices($summaryQuery, $search);
 
         $perPage = 25;
         $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
@@ -62,21 +62,21 @@ class InvoiceController extends Controller
         $sortCol = $request->query('sort');
         $sortDir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        if ($sortCol === 'code') {
-            $query->orderBy('invoice_no', $sortDir)->orderByDesc('id');
-        } elseif ($sortCol === 'date') {
-            $query->orderBy('invoice_date', $sortDir)->orderByDesc('id');
-        } else {
-            $query->orderByDesc('invoice_date')->orderByDesc('id');
-        }
+        $column = $sortCol === 'code' ? 'invoice_no' : 'invoice_date';
+        $direction = in_array($sortCol, ['code', 'date'], true) ? $sortDir : 'desc';
+        $query->orderBy($column, $direction)->orderByDesc('id');
 
+        // Limit the page before joining line items, then restore its order after grouping.
+        $page = $query->forPage($requestedPage, $perPage);
         $items = $filteredTotal > 0
-            ? $query
-                ->forPage($requestedPage, $perPage)
-                ->get()
+            ? Invoice::query()->fromSub($page, 'i')
+                ->leftJoin('invoice_items as line', 'line.invoice_id', '=', 'i.id')
+                ->select('i.id', 'i.invoice_no', 'i.invoice_date')
+                ->selectRaw('COUNT(line.id) as items_count, COALESCE(SUM(line.quantity), 0) as total_quantity, COALESCE(SUM(line.quantity * line.unit_price), 0) as total_amount')
+                ->groupBy('i.id', 'i.invoice_no', 'i.invoice_date')
+                ->orderBy("i.$column", $direction)
+                ->orderByDesc('i.id')->get()
             : new Collection;
-
-        $this->attachTotals($items);
 
         $invoices = (new LengthAwarePaginator(
             $items,
@@ -86,13 +86,13 @@ class InvoiceController extends Controller
             ['path' => Paginator::resolveCurrentPath()]
         ))->withQueryString();
 
-        $storeTotal = $search === '' ? $filteredTotal : Invoice::count();
+        $storeTotal = $search === '' ? $filteredTotal : AdminCounts::invoices();
 
         return view('admin.invoices.index', [
             'invoices' => $invoices,
             'search' => $search,
             'storeTotal' => $storeTotal,
-            'productCount' => Product::count(),
+            'productCount' => AdminCounts::products()['total'],
         ]);
     }
 
@@ -155,8 +155,8 @@ class InvoiceController extends Controller
             'activeTab' => $activeTab,
             'errorPaginator' => $errorPaginator,
             'invoicePaginator' => $invoicePaginator,
-            'productCount' => Product::count(),
-            'invoiceCount' => Invoice::count(),
+            'productCount' => AdminCounts::products()['total'],
+            'invoiceCount' => AdminCounts::invoices(),
         ]);
     }
 
@@ -278,8 +278,8 @@ class InvoiceController extends Controller
         return view('admin.invoices.show', [
             'invoice' => $invoice,
             'returnParams' => $returnParams,
-            'productCount' => Product::count(),
-            'invoiceCount' => Invoice::count(),
+            'productCount' => AdminCounts::products()['total'],
+            'invoiceCount' => AdminCounts::invoices(),
         ]);
     }
 
