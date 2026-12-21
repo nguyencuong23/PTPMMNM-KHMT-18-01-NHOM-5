@@ -157,6 +157,11 @@ class AdminInvoiceImportTest extends TestCase
 
         $this->assertDatabaseCount('invoices', 1);
         $this->assertDatabaseCount('invoice_items', 2);
+        $page = $this->get('/admin/invoices')->assertOk()->viewData('invoices');
+        $this->assertSame(1, $page->total());
+        $this->assertEquals(2, $page->first()->items_count);
+        $this->assertEquals(3, $page->first()->total_quantity);
+        $this->assertEquals(51000, $page->first()->total_amount);
 
         $brush->update(['is_active' => false]);
 
