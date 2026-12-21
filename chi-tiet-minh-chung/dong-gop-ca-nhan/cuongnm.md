@@ -1,5 +1,5 @@
 Nhóm 5
-Họ tên: Nguyễn M. Cường *(cập nhật đủ tên đệm nếu cần)*
+Họ tên: Nguyễn Mạnh Cường
 Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
 
 Quy tắc nhánh:
