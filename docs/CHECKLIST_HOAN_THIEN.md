@@ -39,7 +39,7 @@
 - [x] **20.** Mở [PR #85](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/pull/85) sửa lỗi, liên kết issue và đính kèm kết quả kiểm thử trước và sau khi sửa.
 - [x] **21.** Nhờ thành viên khác chạy thử và review [PR #85](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/pull/85) trên GitHub.
 - [x] **22.** Bổ sung [minh chứng đóng góp cá nhân](../chi-tiet-minh-chung/dong-gop-ca-nhan/) cho từng thành viên.
-- [ ] **23.** Đồng bộ phiên bản cuối đã kiểm thử vào `main`.
-- [ ] **24.** Tạo tag và GitHub Release cho phiên bản đã kiểm tra.
+- [x] **23.** Đồng bộ phiên bản cuối đã kiểm thử vào `main` qua [PR #88](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/pull/88).
+- [x] **24.** Tạo tag và GitHub Release cho phiên bản đã kiểm tra [v1.0.0](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/releases/tag/v1.0.0) (`b167e30`).
 - [ ] **25.** Bàn giao chéo và lưu minh chứng nhóm nhận tự cài từ tag, thử mô hình và dùng trang HTML độc lập.
 - [ ] **26.** Chuẩn bị kịch bản demo, vấn đáp và bài tập sửa một yêu cầu nhỏ cho từng thành viên.

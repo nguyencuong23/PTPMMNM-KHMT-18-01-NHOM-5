@@ -18,17 +18,17 @@ Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần 
 
 | Điểm vào và view | Thao tác và kết quả | Ca biên và đường phục hồi |
 |---|---|---|
-| `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | So sánh chọn gợi ý với Enter. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
+| `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | Gợi ý và Enter cùng tìm theo tên gốc, tên tiếng Việt hoặc một phần mã SKU. Danh mục Kem đánh răng dùng đủ cụm từ. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
 | `/products/{id}` · `product` | Xem tên, mã, giá và số lượng. Thêm vào giỏ cần đăng nhập | Thử 0 và vượt giới hạn hiện trên ô. Kiểm tra thông báo, số lượng và huy hiệu giỏ. Đối chiếu quy cách với dòng giỏ và bản chụp đơn |
 | `/login`, `/register` · `auth/login`, `auth/register` | Khách nhập thông tin, gửi form và theo chuyển hướng | Sai thông tin, email đã dùng. Lỗi trong form, không toast lỗi trùng. Thử lại với tài khoản thử |
 | `/forgot-password` → `/reset-password/{token}` · `auth/forgot-password`, `auth/reset-password` | Xin liên kết qua email, mở liên kết và đặt lại mật khẩu | Email sai định dạng, token hết hạn, xác nhận không khớp. Kiểm tra cách xin lại liên kết |
-| `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |
+| `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Đối chiếu tên tiếng Việt trong gợi ý, giỏ và đơn hàng. Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |
 | `/my-orders` → `/orders/{code}` · `order-history`, `order` | Lọc trạng thái, mở mã đơn, gửi lý do hủy nếu được phép | Đơn trống, lý do trống, 500 và 501 ký tự. Phân biệt chờ duyệt, được duyệt, bị từ chối sau khi tải lại |
-| `/admin` · `admin/index` → `/admin/orders` | Chủ shop tra mã để mở chi tiết đơn | Mã sai quay về quản trị với lỗi. Mã đúng phải khớp đơn đang xem |
+| `/admin` · `admin/index` → `/admin/orders` | Chủ shop tra mã để mở chi tiết đơn | Thử xem biểu đồ khi mất Internet. Mã sai quay về quản trị với lỗi. Mã đúng phải khớp đơn đang xem |
 | `/admin/cancellations` · `admin/cancellations` | Đọc lý do, duyệt hủy hoặc từ chối | Dùng hai đơn thử riêng, đối chiếu trạng thái phía khách. Không áp quyết định sang dòng khác |
 | `/admin/products` · `admin/products/index`, `admin/products/form` | Tìm, tạo, sửa, ẩn hoặc hiện lại, nhập và xuất danh sách | Thử trường sai, tên dài, tệp sai. Xác minh đúng mã hàng và kết quả phía cửa hàng |
 | `/admin/shipping` · `admin/shipping` | Chọn tỉnh/thành phố theo danh mục đặt hàng. Chọn phường/xã hoặc để trống để giao toàn tỉnh | Thử Đà Nẵng với Phường Hải Châu. Đổi tỉnh và kiểm tra hệ thống báo lỗi nếu phường cũ không thuộc tỉnh mới. Phương thức cũ ghi “Thành phố Đà Nẵng” vẫn áp dụng tại Đà Nẵng |
-| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận |
+| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận. File Excel phải đủ mọi hóa đơn khớp bộ lọc, kể cả khi vượt 2.000 dòng |
 | `/admin/recommendations` · `admin/recommendations`, `admin/pair` | Xem gợi ý, mở cặp, chạy huấn luyện, theo dõi tiến độ hoặc đánh giá | Phân biệt chưa có dữ liệu, đang chạy, thất bại và hoàn tất. Kiểm tra phục hồi khi tải lại |
 
 ## Phác thảo để thử trước khi sửa

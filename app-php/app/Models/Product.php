@@ -64,6 +64,14 @@ class Product extends Model
         return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
     }
 
+    public function scopeMatchingSearch(Builder $query, string $term): Builder
+    {
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        return $query->where(fn ($q) => $q->matchingName($term)
+            ->orWhereHas('skus', fn ($sku) => $sku->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
+    }
+
     public function scopeMatchingName(Builder $query, string $term): Builder
     {
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
@@ -89,7 +97,12 @@ class Product extends Model
 
     public function displayName(): string
     {
-        return self::catalog()[$this->name][0] ?? $this->name;
+        return self::translateName($this->name);
+    }
+
+    public static function translateName(string $name): string
+    {
+        return self::catalog()[$name][0] ?? $name;
     }
 
     public function categoryKey(): string

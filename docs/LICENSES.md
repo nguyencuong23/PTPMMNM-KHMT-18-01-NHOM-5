@@ -26,7 +26,7 @@ Mã nguồn của nhóm dùng [Apache-2.0](../LICENSE). Tệp mô hình là cơ 
 
 | Thành phần | Nguồn và cách sử dụng | Giấy phép |
 |---|---|---|
-| [Chart.js 4.4.3](https://www.npmjs.com/package/chart.js/v/4.4.3) | [Biểu đồ quản trị](../app-php/resources/views/admin/index.blade.php), tải qua jsDelivr | MIT |
+| [Chart.js 4.4.3](https://www.npmjs.com/package/chart.js/v/4.4.3) | [Biểu đồ quản trị](../app-php/resources/views/admin/index.blade.php), [bản cục bộ](../app-php/public/chart.js/chart.umd.js) | [MIT](../app-php/public/chart.js/LICENSE.md) |
 | [Three.js 0.180.0](https://github.com/mrdoob/three.js/tree/r180) | [Thư viện 3D](../app-php/public/living/lib/) và các tiện ích thu gọn bằng [esbuild 0.25.12](https://www.npmjs.com/package/esbuild/v/0.25.12) (MIT) | [MIT](../app-php/public/living/lib/LICENSE) |
 
 ### Python

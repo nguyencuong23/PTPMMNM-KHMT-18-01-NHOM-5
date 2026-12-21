@@ -25,7 +25,7 @@ class ShopController extends Controller
         $soldCount = $soldFromInvoices + $soldFromOrders;
 
         $categoryKeyword = match ($product->categoryKey()) {
-            'personal' => 'Kem',
+            'personal' => 'Kem đánh răng',
             'bag' => 'BAG',
             'mug' => 'MUG',
             'lamp' => 'LIGHT',
