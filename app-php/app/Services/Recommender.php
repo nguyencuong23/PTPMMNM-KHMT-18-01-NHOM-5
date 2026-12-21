@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Jobs\TrainRecommendations;
 use App\Models\Product;
+use Closure;
+use GuzzleHttp\Handler\CurlMultiHandler;
 use GuzzleHttp\Psr7\AppendStream;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\ConnectionException;
@@ -128,13 +130,39 @@ class Recommender
 
     public function detail(string $first, string $second): ?array
     {
-        try {
-            $response = $this->api()->withToken((string) config('services.recommender.token'))
-                ->get('/pairs/detail', compact('first', 'second'));
-        } catch (ConnectionException) {
-            return null;
+        return $this->startDetail($first, $second)();
+    }
+
+    /** @return Closure(): ?array */
+    public function startDetail(string $first, string $second): Closure
+    {
+        $request = $this->api()->withToken((string) config('services.recommender.token'));
+        $handler = extension_loaded('curl') ? new CurlMultiHandler(['select_timeout' => 0.001]) : null;
+        if ($handler) {
+            $request->setHandler($handler);
         }
 
+        try {
+            $promise = $request->async()->get('/pairs/detail', compact('first', 'second'))->buildPromise();
+            // Dispatch the local HTTP request before the blocking database read.
+            $handler?->tick();
+        } catch (ConnectionException) {
+            return static fn () => null;
+        }
+
+        return function () use ($promise) {
+            try {
+                $response = $promise->wait();
+            } catch (ConnectionException) {
+                return null;
+            }
+
+            return $response instanceof Response ? $this->parseDetail($response) : null;
+        };
+    }
+
+    private function parseDetail(Response $response): ?array
+    {
         if ($response->status() === 404) {
             return [];
         }

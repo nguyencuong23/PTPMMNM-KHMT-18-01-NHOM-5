@@ -57,8 +57,10 @@ class RecommendationController extends Controller
         ]);
         $first = $input['first'];
         $second = $input['second'];
-        $detail = $api->detail($first, $second);
+        $pendingDetail = $api->startDetail($first, $second);
         $names = Product::whereIn('stock_code', [$first, $second])->pluck('name', 'stock_code');
+
+        $detail = $pendingDetail();
 
         return view('admin.pair', compact('first', 'second', 'names', 'detail'));
     }

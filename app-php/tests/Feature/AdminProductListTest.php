@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Services\AdminCounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -11,6 +12,27 @@ use Tests\TestCase;
 class AdminProductListTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_counts_are_reused_and_invalidated_only_after_commit(): void
+    {
+        $product = Product::factory()->create(['is_active' => true]);
+        $this->assertSame(['total' => 1, 'active' => 1], AdminCounts::products());
+        $this->assertSame(1, AdminCounts::skus());
+
+        DB::beginTransaction();
+        $product->update(['is_active' => false]);
+        DB::rollBack();
+        DB::enableQueryLog();
+        $this->assertSame(1, AdminCounts::products()['active']);
+        $this->assertSame(1, AdminCounts::skus());
+        $this->assertSame([], DB::getQueryLog());
+        DB::disableQueryLog();
+
+        DB::transaction(fn () => $product->refresh()->update(['is_active' => false]));
+        $this->assertSame(0, AdminCounts::products()['active']);
+        Product::factory()->create();
+        $this->assertSame(2, AdminCounts::skus());
+    }
 
     public function test_storefront_filters_active_names_and_preserves_search_across_pages(): void
     {
