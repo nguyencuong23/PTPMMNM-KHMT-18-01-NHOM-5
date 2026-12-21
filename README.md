@@ -1,8 +1,16 @@
 # Cửa hàng Online — Hướng dẫn cài đặt & chạy local
 
-Ứng dụng web quản lý gian hàng và bán hàng xây dựng bằng Laravel 12 (mã nguồn nằm trong `app-php/`).
+## Người dùng và chức năng chính
+
+| Người dùng | Chức năng |
+|---|---|
+| Khách chưa đăng nhập | Tìm kiếm, lọc và xem chi tiết sản phẩm, thử gợi ý mua cùng tại [trang demo](http://127.0.0.1:8000/demo). |
+| Khách hàng đã đăng nhập | Thêm sản phẩm vào giỏ, xem gợi ý mua cùng, đặt hàng, theo dõi và yêu cầu hủy đơn. |
+| Chủ cửa hàng | Quản lý sản phẩm và đơn hàng, nhập hóa đơn, huấn luyện và đánh giá mô hình gợi ý. |
 
 ## 1. Cài đặt môi trường
+
+**Cấu hình đã thử** gồm Ubuntu 26.04.1 LTS (x86_64) trên WSL 2, CPU Intel Core i5-12450HX và 7,6 GiB RAM trong WSL.
 
 Trước khi bắt đầu, bạn cần cài đặt thành công **Ubuntu 26.04** và đăng nhập được vào môi trường dòng lệnh (CLI). Sau khi đăng nhập, cửa sổ terminal sẽ hiển thị dấu nhắc dạng `user@hostname:~$`.
 
@@ -75,17 +83,40 @@ Chọn **một trong hai cách** dưới đây.
 
 Từ thư mục `~/PTPMMNM-KHMT-18-01-NHOM-5` (mặc định dùng SQLite để chạy nhanh):
 
+**Bước 1. Cài thư viện PHP và Python, tạo `.env` và chạy migration**
+
 ```bash
-bash scripts/install.sh   # Cài thư viện PHP/Python, tạo .env và chạy migration
-bash scripts/seed.sh      # Nạp demo; hỏi thêm tạo chủ cửa hàng & nhập danh mục UCI
-bash scripts/start.sh     # Chạy FastAPI và Laravel (thêm --with-worker nếu huấn luyện lại)
-bash scripts/test.sh      # Chạy kiểm thử PHP, Python và JavaScript
+bash scripts/install.sh
 ```
+
+**Bước 2. Nạp dữ liệu demo**
+
+```bash
+bash scripts/seed.sh
+```
+
+Khi được hỏi, nhập `y` để tạo tài khoản chủ cửa hàng và nhập danh mục UCI. Nhấn Enter để bỏ qua.
+
+**Bước 3. Khởi chạy FastAPI và Laravel**
+
+```bash
+bash scripts/start.sh
+```
+
+Giữ terminal này mở. Nếu cần huấn luyện lại hoặc đánh giá mô hình, thêm `--with-worker` vào cuối lệnh khi khởi chạy.
 
 - [Trang chủ](http://127.0.0.1:8000)
 - [Trang demo gợi ý](http://127.0.0.1:8000/demo)
 
 Dự án có sẵn [mô hình](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo.
+
+**Bước 4. Chạy kiểm thử PHP, Python và JavaScript**
+
+Nếu ứng dụng đang chạy, mở terminal Ubuntu thứ hai và vào thư mục `~/PTPMMNM-KHMT-18-01-NHOM-5` trước khi chạy lệnh sau.
+
+```bash
+bash scripts/test.sh
+```
 
 ### Cách 2: Cài đặt và chạy thủ công (MySQL)
 
@@ -241,7 +272,9 @@ Sau khi che `23129`, giỏ còn 11 mã. Tỷ lệ mua cùng cao nhất của `23
 
 Với mô hình đóng gói và dữ liệu demo ở bước 6, mở [Thường mua cùng](http://127.0.0.1:8000/demo), chọn **Bàn chải · DEMO-BC** rồi bấm **Xem gợi ý**. [Trang HTML độc lập](app-php/public/demo.html) gọi [API công khai](docs/API.md#trang-demo) và hiển thị **Kem đánh răng** vì 6/8 hóa đơn có bàn chải cũng có kem đánh răng (75%).
 
-## 5. Nguồn dữ liệu và giấy phép
+## 5. Nguồn và giấy phép
+
+Xem [danh mục chi tiết](docs/LICENSES.md) để tra cứu nguồn và giấy phép của mô hình, dữ liệu, thư viện và tài nguyên giao diện.
 
 ### 5.1. UCI Online Retail
 
@@ -251,7 +284,7 @@ Dự án dùng [Online Retail của Daqing Chen (2015)](https://doi.org/10.24432
 
 Nhóm dùng [mã Python](app-python/main.py) để tính số lần các sản phẩm xuất hiện cùng nhau. [Bản mô hình ngày 20/12/2026](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI và [10 hóa đơn mẫu của nhóm](app-php/app/Console/Commands/SeedDemoInvoices.php).
 
-Mã nguồn dự án dùng [Apache 2.0](LICENSE). Dữ liệu UCI dùng [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Dự án chưa công bố giấy phép riêng cho tệp mô hình.
+Nhóm phát hành phần mô hình do mình tạo theo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Khi chia sẻ lại, hãy ghi công Nhóm 5 và Daqing Chen, dẫn liên kết giấy phép và nêu các thay đổi nếu có. Mã nguồn dự án dùng [Apache 2.0](LICENSE).
 
 ### 5.3. Thư viện chính của bên thứ ba
 
@@ -262,3 +295,4 @@ Mã nguồn dự án dùng [Apache 2.0](LICENSE). Dữ liệu UCI dùng [CC BY 4
 | [PyPI](app-python/requirements.txt) | FastAPI 0.168.1, Pydantic 2.14.4 | MIT |
 | [PyPI](app-python/requirements.txt) | Uvicorn 0.58.0, python-dotenv 1.2.4 | BSD-3-Clause |
 | [Three.js](app-php/public/living/lib/three.core.min.js) | r180 | [MIT](app-php/public/living/lib/LICENSE) |
+| [npm](https://www.npmjs.com/package/chart.js/v/4.4.3) | Chart.js 4.4.3 | MIT |

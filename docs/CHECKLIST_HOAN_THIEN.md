@@ -27,11 +27,11 @@
 
 - [x] **12.** Viết script Shell để cài đặt, nạp dữ liệu mẫu, khởi chạy và kiểm thử (`scripts/install.sh`, `scripts/seed.sh`, `scripts/start.sh`, `scripts/test.sh`).
 - [x] **13.** Viết hướng dẫn cài đặt và chạy trên Linux (mục 1–3 trong [README](../README.md), gồm cả script Shell và hướng dẫn thủ công).
-- [ ] **14.** Hoàn thiện [README](../README.md) với môi trường đã thử, vai trò, chức năng, lệnh chạy, kiểm thử và cách dùng trang HTML độc lập.
-- [ ] **15.** Lập danh mục nguồn và giấy phép của thư viện, dữ liệu, mô hình và tài nguyên bên thứ ba.
-- [ ] **16.** Bổ sung sơ đồ kiến trúc và kiểm tra đường dẫn trong tài liệu đóng góp cá nhân.
-- [ ] **17.** Kiểm thử giao diện trên máy tính và điện thoại, thao tác bằng bàn phím và các trạng thái đang xử lý, lỗi, chưa có kết quả.
-- [ ] **18.** Dựng lại toàn bộ ứng dụng trên Linux từ CSDL trống theo README và chạy thử ca demo.
+- [x] **14.** Hoàn thiện [README](../README.md) với môi trường đã thử, vai trò, chức năng, lệnh chạy, kiểm thử và cách dùng trang HTML độc lập.
+- [x] **15.** Lập [danh mục nguồn và giấy phép](LICENSES.md) của mã nguồn và mô hình do nhóm phát triển, dữ liệu, thư viện và tài nguyên bên thứ ba. Chưa xác định được nguồn và giấy phép của ảnh cửa hàng và biểu tượng.
+- [x] **16.** Bổ sung [sơ đồ kiến trúc](kien-truc-he-thong.drawio) ([xem ảnh](kien-truc-he-thong.png)) và kiểm tra đường dẫn trong tài liệu đóng góp cá nhân.
+- [x] **17.** Kiểm thử giao diện trên máy tính và điện thoại, thao tác bằng bàn phím và các trạng thái đang xử lý, lỗi, chưa có kết quả. Chưa đối chiếu báo cáo kiểm thử T17.
+- [x] **18.** Dựng lại toàn bộ ứng dụng trên Linux từ CSDL trống theo README và chạy thử ca demo. Đã thử trên Ubuntu 26.04 WSL với SQLite, cặp Bàn chải và Kem đánh răng đạt 6/8 hóa đơn.
 
 ## Giai đoạn 4 — Hoàn thiện minh chứng và phát hành
 

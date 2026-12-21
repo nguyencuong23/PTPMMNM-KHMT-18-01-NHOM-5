@@ -17,6 +17,6 @@ Mô tả đóng góp:
   - Nối điều kiện trạng thái đang bán (`is_active = true`) lên trang chủ (kèm phân trang và tìm kiếm), đảm bảo sản phẩm đã ẩn biến khỏi danh sách mua hàng và làm điều kiện lọc cho khối gợi ý về sau.
 
 Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Cam nhạt (`#FFE6CC` / viền `#D79B00`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Viet-vietdt`** và tab **`Tong-quan-nhom-5`**):
+- Phụ trách các khối được tô **màu Cam nhạt (`#FFE6CC` / viền `#D79B00`)** trong sơ đồ [kien-truc-he-thong.drawio](../../docs/kien-truc-he-thong.drawio) (tab **`Viet-vietdt`** và tab **`Tong-quan-nhom-5`**):
   - **Người dùng (Web)**: Trang danh sách sản phẩm quản trị (tìm kiếm, lọc, nút Thêm/Sửa/Ẩn) và danh sách sản phẩm đang bán trên trang chủ.
   - **Ứng dụng PHP (Laravel)**: Controller/Truy vấn danh sách quản trị, logic ẩn mềm (`is_active = false`) và lọc hiển thị sản phẩm đang bán trên trang chủ.

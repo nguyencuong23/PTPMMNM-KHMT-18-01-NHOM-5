@@ -1,5 +1,5 @@
 Nhóm 5
-Họ tên: Nguyễn M. Cường *(cập nhật đủ tên đệm nếu cần)*
+Họ tên: Nguyễn Mạnh Cường
 Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
 
 Quy tắc nhánh:
@@ -21,7 +21,7 @@ Mô tả đóng góp:
   - Hiển thị khối **Thường mua cùng** trên trang giỏ hàng (tên, đơn giá, nút *Thêm vào giỏ* cập nhật lại giỏ, tổng tiền và danh sách gợi ý), xử lý rõ trạng thái *Chưa có gợi ý* và fallback/thử lại khi dịch vụ Python lỗi hoặc quá thời gian chờ.
 
 Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Xanh dương (`#DAE8FC` / viền `#6C8EBF`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Cuong-cuongnm`** và tab **`Tong-quan-nhom-5`**):
+- Phụ trách các khối được tô **màu Xanh dương (`#DAE8FC` / viền `#6C8EBF`)** trong sơ đồ [kien-truc-he-thong.drawio](../../docs/kien-truc-he-thong.drawio) (tab **`Cuong-cuongnm`** và tab **`Tong-quan-nhom-5`**):
   - **Người dùng (Web)**: Giao diện nhập CSV & Lịch sử bán; khối *Thường mua cùng* trên trang giỏ hàng.
   - **Ứng dụng PHP (Laravel)**: Xác thực & phân quyền (`auth`/`owner`), thông báo `x-toast`; Controller/Service nhập CSV & lịch sử hóa đơn; tích hợp gọi API Python & lọc tối đa 3 sản phẩm đang bán.
   - **Dịch vụ Python**: API khai phá luật kết hợp và trả gợi ý sản phẩm mua kèm.
