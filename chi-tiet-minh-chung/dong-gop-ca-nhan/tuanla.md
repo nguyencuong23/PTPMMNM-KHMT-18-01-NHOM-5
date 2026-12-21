@@ -1,5 +1,5 @@
 Nhóm 5
-Họ tên: La Anh Tuấn
+Họ tên: Lã Anh Tuấn
 Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
 
 Quy tắc nhánh:
@@ -17,6 +17,6 @@ Mô tả đóng góp:
   - Hiển thị thông báo lỗi kiểm tra hợp lệ (thiếu dữ liệu, trùng mã hàng, đơn giá không hợp lệ) ngay dưới từng ô nhập; lưu thành công điều hướng về trang danh sách sản phẩm và chuẩn hóa `returnParams` giữ trạng thái quay về.
 
 Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Xanh lá (`#D5E8D4` / viền `#82B366`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Tuan-tuanla`** và tab **`Tong-quan-nhom-5`**):
+- Phụ trách các khối được tô **màu Xanh lá (`#D5E8D4` / viền `#82B366`)** trong sơ đồ [kien-truc-he-thong.drawio](../../docs/kien-truc-he-thong.drawio) (tab **`Tuan-tuanla`** và tab **`Tong-quan-nhom-5`**):
   - **Người dùng (Web)**: Biểu mẫu dùng chung Thêm / Sửa sản phẩm (khu vực quản trị).
   - **Ứng dụng PHP (Laravel)**: Xử lý lưu/cập nhật biểu mẫu sản phẩm, kiểm tra hợp lệ dữ liệu (`ProductRequest`) và bảo vệ trường `stock_code` khi chỉnh sửa.

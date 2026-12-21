@@ -18,7 +18,7 @@ Mô tả đóng góp:
   - Xây dựng trang chi tiết đơn đã lưu cho phép khách mở lại theo mã đơn; đảm bảo đơn giá và tổng tiền đã lưu trong đơn được giữ nguyên ngay cả khi giá sản phẩm thay đổi sau này.
 
 Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Tím nhạt (`#E1D5E7` / viền `#9673A6`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Chuc-chucpth`** và tab **`Tong-quan-nhom-5`**):
+- Phụ trách các khối được tô **màu Tím nhạt (`#E1D5E7` / viền `#9673A6`)** trong sơ đồ [kien-truc-he-thong.drawio](../../docs/kien-truc-he-thong.drawio) (tab **`Chuc-chucpth`** và tab **`Tong-quan-nhom-5`**):
   - **Người dùng (Web)**: Trang chi tiết sản phẩm, trang giỏ hàng (thêm/sửa/xóa số lượng) và trang chi tiết đơn hàng đã lưu.
   - **Ứng dụng PHP (Laravel)**: Quản lý giỏ hàng bằng session Laravel, tính lại tổng tiền theo giá hiện hành, kiểm tra trạng thái đang bán và xử lý xác nhận lưu đơn mô phỏng.
   - **CSDL / Kho tệp**: Bảng `orders` và `order_items`.
