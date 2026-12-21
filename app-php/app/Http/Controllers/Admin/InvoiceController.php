@@ -76,21 +76,7 @@ class InvoiceController extends Controller
                 ->get()
             : new Collection;
 
-        if ($items->isNotEmpty()) {
-            $aggregates = InvoiceItem::query()
-                ->whereIn('invoice_id', $items->pluck('id')->all())
-                ->groupBy('invoice_id')
-                ->selectRaw('invoice_id, COUNT(*) as items_count, COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(quantity * unit_price), 0) as total_amount')
-                ->get()
-                ->keyBy('invoice_id');
-
-            foreach ($items as $invoice) {
-                $stats = $aggregates->get($invoice->id);
-                $invoice->setAttribute('items_count', (int) ($stats->items_count ?? 0));
-                $invoice->setAttribute('total_quantity', (int) ($stats->total_quantity ?? 0));
-                $invoice->setAttribute('total_amount', (float) ($stats->total_amount ?? 0));
-            }
-        }
+        $this->attachTotals($items);
 
         $invoices = (new LengthAwarePaginator(
             $items,
@@ -401,38 +387,52 @@ class InvoiceController extends Controller
         $query = Invoice::query();
         $this->applySearch($query, $search);
 
-        $invoices = $query
-            ->orderByDesc('invoice_date')
-            ->orderByDesc('id')
-            ->limit(2000)
-            ->get();
-
-        $aggregates = $invoices->isNotEmpty()
-            ? InvoiceItem::query()
-                ->whereIn('invoice_id', $invoices->pluck('id')->all())
-                ->groupBy('invoice_id')
-                ->selectRaw('invoice_id, COUNT(*) as items_count, COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(quantity * unit_price), 0) as total_amount')
-                ->get()
-                ->keyBy('invoice_id')
-            : collect();
-
-        $rows = [];
-        foreach ($invoices as $invoice) {
-            $stats = $aggregates->get($invoice->id);
-            $rows[] = [
-                $invoice->invoice_no,
-                $invoice->formattedInvoiceDate(),
-                (int) ($stats->items_count ?? 0),
-                (int) ($stats->total_quantity ?? 0),
-                round((float) ($stats->total_amount ?? 0), 2),
-            ];
-        }
-
         return $excel->downloadXlsx(
             'danh-sach-hoa-don.xlsx',
             ['Mã HĐ', 'Ngày hóa đơn', 'Số dòng hàng', 'Tổng số lượng', 'Tổng tiền (GBP)'],
-            $rows
+            $this->exportRows($query)
         );
+    }
+
+    private function exportRows(Builder $query): \Generator
+    {
+        $invoices = $query->orderByDesc('invoice_date')->orderByDesc('id');
+        for ($page = 1; ; $page++) {
+            $items = $invoices->forPage($page, 500)->get();
+            if ($items->isEmpty()) {
+                break;
+            }
+
+            $this->attachTotals($items);
+            foreach ($items as $invoice) {
+                yield [
+                    $invoice->invoice_no,
+                    $invoice->formattedInvoiceDate(),
+                    $invoice->items_count,
+                    $invoice->total_quantity,
+                    round($invoice->total_amount, 2),
+                ];
+            }
+        }
+    }
+
+    private function attachTotals(Collection $items): void
+    {
+        if ($items->isNotEmpty()) {
+            $aggregates = InvoiceItem::query()
+                ->whereIn('invoice_id', $items->pluck('id')->all())
+                ->groupBy('invoice_id')
+                ->selectRaw('invoice_id, COUNT(*) as items_count, COALESCE(SUM(quantity), 0) as total_quantity, COALESCE(SUM(quantity * unit_price), 0) as total_amount')
+                ->get()
+                ->keyBy('invoice_id');
+
+            foreach ($items as $invoice) {
+                $stats = $aggregates->get($invoice->id);
+                $invoice->setAttribute('items_count', (int) ($stats->items_count ?? 0));
+                $invoice->setAttribute('total_quantity', (int) ($stats->total_quantity ?? 0));
+                $invoice->setAttribute('total_amount', (float) ($stats->total_amount ?? 0));
+            }
+        }
     }
 
     /**

@@ -28,7 +28,7 @@ Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần 
 | `/admin/cancellations` · `admin/cancellations` | Đọc lý do, duyệt hủy hoặc từ chối | Dùng hai đơn thử riêng, đối chiếu trạng thái phía khách. Không áp quyết định sang dòng khác |
 | `/admin/products` · `admin/products/index`, `admin/products/form` | Tìm, tạo, sửa, ẩn hoặc hiện lại, nhập và xuất danh sách | Thử trường sai, tên dài, tệp sai. Xác minh đúng mã hàng và kết quả phía cửa hàng |
 | `/admin/shipping` · `admin/shipping` | Chọn tỉnh/thành phố theo danh mục đặt hàng. Chọn phường/xã hoặc để trống để giao toàn tỉnh | Thử Đà Nẵng với Phường Hải Châu. Đổi tỉnh và kiểm tra hệ thống báo lỗi nếu phường cũ không thuộc tỉnh mới. Phương thức cũ ghi “Thành phố Đà Nẵng” vẫn áp dụng tại Đà Nẵng |
-| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận |
+| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận. File Excel phải đủ mọi hóa đơn khớp bộ lọc, kể cả khi vượt 2.000 dòng |
 | `/admin/recommendations` · `admin/recommendations`, `admin/pair` | Xem gợi ý, mở cặp, chạy huấn luyện, theo dõi tiến độ hoặc đánh giá | Phân biệt chưa có dữ liệu, đang chạy, thất bại và hoàn tất. Kiểm tra phục hồi khi tải lại |
 
 ## Phác thảo để thử trước khi sửa
