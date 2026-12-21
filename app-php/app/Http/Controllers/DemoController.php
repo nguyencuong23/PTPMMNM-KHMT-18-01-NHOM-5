@@ -18,7 +18,12 @@ class DemoController extends Controller
 
     public function products(): JsonResponse
     {
-        return response()->json($this->catalog()->orderBy('name')->get(['id', 'stock_code', 'name']));
+        return response()->json($this->catalog()->get(['id', 'stock_code', 'name'])
+            ->map(fn (Product $product) => [
+                'id' => $product->id,
+                'stock_code' => $product->stock_code,
+                'name' => $product->displayName(),
+            ])->sortBy('name')->values());
     }
 
     public function suggestions(int $id, Recommender $recommender): JsonResponse
@@ -33,7 +38,7 @@ class DemoController extends Controller
             abort_unless($pair, 503);
             $prices = $product->skus->filter(fn ($sku) => $sku->sellable())->pluck('unit_price');
             $items[] = [
-                'name' => $product->name,
+                'name' => $product->displayName(),
                 'stock_code' => $product->stock_code,
                 'price' => ($prices->min() != $prices->max() ? 'Từ ' : '').InvoiceItem::formatMoney($prices->min()).' đ',
                 'together' => count($pair['invoices']),

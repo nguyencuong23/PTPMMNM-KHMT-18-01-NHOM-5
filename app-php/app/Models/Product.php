@@ -97,7 +97,12 @@ class Product extends Model
 
     public function displayName(): string
     {
-        return self::catalog()[$this->name][0] ?? $this->name;
+        return self::translateName($this->name);
+    }
+
+    public static function translateName(string $name): string
+    {
+        return self::catalog()[$name][0] ?? $name;
     }
 
     public function categoryKey(): string

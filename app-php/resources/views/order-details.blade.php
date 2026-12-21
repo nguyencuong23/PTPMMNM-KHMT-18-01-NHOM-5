@@ -54,7 +54,7 @@
         @foreach ($items as $item)
             <li class="order-product-line">
                 <div>
-                    <strong>{{ $item->product_name }}</strong>
+                    <strong>{{ \App\Models\Product::translateName($item->product_name) }}</strong>
                     <p class="muted">SKU {{ $item->stock_code }} @if($item->variant_label) · {{ $item->variant_label }} @endif</p>
                 </div>
                 <div class="order-product-amount">
