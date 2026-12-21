@@ -4,7 +4,7 @@
 
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('admin-dashboard.css') }}?v={{ filemtime(public_path('admin-dashboard.css')) }}">
-    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script defer src="{{ asset('chart.js/chart.umd.js') }}"></script>
     <script defer src="{{ asset('admin-charts.js') }}?v={{ filemtime(public_path('admin-charts.js')) }}"></script>
 @endpush
 
