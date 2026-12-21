@@ -1,24 +1,21 @@
-Nhóm 5
-Họ tên: Phạm Thị Hồng Chúc
-Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
+# Phạm Thị Hồng Chúc
 
-Quy tắc nhánh:
-chucpth/*
-chucpth/feat/*
-chucpth/fix/*
-chucpth/chore/*
-chucpth/docs/*
+Nhóm 5 · Đề tài 1 – Web bán hàng gợi ý sản phẩm mua kèm
 
-Mô tả đóng góp:
-- Phát triển **Phần 3 — Mua hàng và lập đơn thử**:
-  - Nối danh sách sản phẩm đang bán trên trang chủ (từ Phần 1) với trang chi tiết sản phẩm: hiển thị tên, đơn giá và nút *Thêm vào giỏ*.
-  - Xây dựng trang giỏ hàng lưu bằng session Laravel: hiển thị tên, đơn giá, số lượng, thành tiền từng món và tổng tiền toàn giỏ; hỗ trợ tăng, giảm số lượng hoặc xóa món khỏi giỏ; mỗi lần giỏ thay đổi, Laravel lấy giá hiện hành từ bảng `products` để tính lại tổng tiền.
-  - Tạo bảng `orders` (mã đơn, tổng tiền, thời điểm lập đơn) và `order_items` (mặt hàng, số lượng, đơn giá tại thời điểm xác nhận).
-  - Xử lý thao tác *Xác nhận đơn* mô phỏng: kiểm tra các món còn trạng thái đang bán, tính lại tổng tiền theo giá hiện hành, lưu đơn cùng các dòng hàng, xóa giỏ và chuyển hướng sang trang chi tiết đơn vừa tạo.
-  - Xây dựng trang chi tiết đơn đã lưu cho phép khách mở lại theo mã đơn; đảm bảo đơn giá và tổng tiền đã lưu trong đơn được giữ nguyên ngay cả khi giá sản phẩm thay đổi sau này.
+Nhánh `chucpth/*` · [Sơ đồ kiến trúc](../../docs/kien-truc-he-thong.drawio) · Trang `Chuc-chucpth`
 
-Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Tím nhạt (`#E1D5E7` / viền `#9673A6`)** trong sơ đồ [kien-truc-he-thong.drawio](../../docs/kien-truc-he-thong.drawio) (tab **`Chuc-chucpth`** và tab **`Tong-quan-nhom-5`**):
-  - **Người dùng (Web)**: Trang chi tiết sản phẩm, trang giỏ hàng (thêm/sửa/xóa số lượng) và trang chi tiết đơn hàng đã lưu.
-  - **Ứng dụng PHP (Laravel)**: Quản lý giỏ hàng bằng session Laravel, tính lại tổng tiền theo giá hiện hành, kiểm tra trạng thái đang bán và xử lý xác nhận lưu đơn mô phỏng.
-  - **CSDL / Kho tệp**: Bảng `orders` và `order_items`.
+## Phần việc và minh chứng
+
+| Công việc | Mã nguồn hiện tại | Commit |
+|---|---|---|
+| Xem chi tiết sản phẩm, thêm vào giỏ và đổi số lượng theo SKU | [ShopController.php](../../app-php/app/Http/Controllers/ShopController.php) | [`8ca5404`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/8ca540409437bbdce6a70e53a464ee46231d35be), [`d68f3af`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/d68f3af4510298e36c95c05c1146f4a9c561f494) |
+| Xác nhận đơn theo giá hiện hành và kiểm tra phí giao hàng | [CheckoutService.php](../../app-php/app/Services/CheckoutService.php) | [`d6d5542`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/d6d5542f50df6985461604087a44a6f857d29cd9), [`88ca76d`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/88ca76dfae19f31b15bae8c339be1ee67fc501d2) |
+| Tra cứu đơn và theo dõi trạng thái | [OrderController.php](../../app-php/app/Http/Controllers/OrderController.php) | [`7c109a6`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/7c109a687d007afff4171516a2c9f408afc58ac4), [`3f1cf77`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/3f1cf77b3c1eb5aca7111add8ed25a70e373547c) |
+| Quản lý quy cách, tồn kho và lịch sử kiểm kho | [SkuController.php](../../app-php/app/Http/Controllers/Admin/SkuController.php) | [`b7c0bbb`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/b7c0bbb49a18b75e001d4f8ea8af9cfaa6e4050b) |
+| Sửa lỗi tràn menu quản trị | [admin-shell.blade.php](../../app-php/resources/views/components/admin-shell.blade.php) | [`2a5650f`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/2a5650f48506798f38d080c62c01c9f108c73514) |
+| Dựng căn hộ 3D, chọn sản phẩm và thêm vào giỏ | [main.js](../../app-php/public/living/main.js) | [`ff96de7`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/ff96de785d28d2d509a860a6984ad2eef949f3b7), [`8ddcf8c`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/8ddcf8c4a51dbdaea3947ae5eca7dcef29dae87e) |
+
+## Cách kiểm tra
+
+1. Đăng nhập, mở căn hộ 3D, chọn sản phẩm còn hàng và thêm một quy cách vào giỏ. Tăng số lượng và kiểm tra tạm tính.
+2. Chọn địa chỉ có hỗ trợ giao hàng, xác nhận đơn rồi tra cứu theo mã. Đối chiếu quy cách, số lượng và tổng tiền.
