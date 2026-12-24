@@ -1,5 +1,36 @@
 /* Storefront */
-.is-storefront { background: var(--color-surface); }
+.is-storefront { background: var(--color-bg); }
+.is-storefront .site-header.mp-header {
+    background: var(--color-surface-subtle);
+    color: var(--color-ink);
+    border-bottom: 1px solid var(--color-divider);
+    box-shadow: none;
+}
+
+.is-storefront .mp-header .mp-mainbar .mp-brand,
+.is-storefront .mp-header .mp-mainbar .mp-brand span {
+    color: var(--color-primary-deep);
+    font-family: var(--font-sans);
+    font-weight: 600;
+}
+
+.is-storefront .mp-header .mp-brand svg {
+    --color-accent: var(--primitive-clay-soft);
+    --color-accent-hover: var(--primitive-warm-sand);
+    --color-on-primary: var(--primitive-moss);
+}
+
+.is-storefront .mp-header :is(.mp-search, .mp-search-btn, .mp-cart-btn) {
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+}
+
+.is-storefront .mp-search { border: 1px solid var(--color-border); }
+.is-storefront .mp-search-btn { background: var(--color-primary); color: var(--color-on-primary); }
+.is-storefront .mp-search-btn:hover { background: var(--color-primary-hover); }
+.is-storefront .mp-header :is(.mp-account-btn, .mp-cart-btn) { color: var(--color-ink); background: transparent; }
+.is-storefront .mp-header :is(.mp-account-btn, .mp-cart-btn):hover { background: var(--color-tint-strong); }
+.is-storefront .mp-header :is(.account-avatar, .mp-cart-badge) { background: var(--primitive-clay-soft); color: var(--color-ink); }
 .site-header.mp-header {
     position: sticky;
     top: 0;

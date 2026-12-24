@@ -68,6 +68,7 @@
                 if (!item) continue;
                 const card = template.content.cloneNode(true);
                 card.querySelector('a').href = item.url;
+                card.querySelector('img').src = item.image;
                 card.querySelector('strong').textContent = item.name;
                 card.querySelector('b').textContent = item.price;
                 const availability = document.createElement('small');
