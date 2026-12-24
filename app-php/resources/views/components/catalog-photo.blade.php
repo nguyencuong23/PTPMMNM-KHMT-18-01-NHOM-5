@@ -2,7 +2,7 @@
 <span class="catalog-photo">
     <img
         src="{{ asset($sku?->photoPath() ?? $product->photoPath()) }}"
-        alt="{{ $product->displayName() }}"
+        alt="{{ $product->name }}"
         loading="{{ $loading }}"
         style="width:100%; height:100%; object-fit:cover; position:static; transform:none"
     >

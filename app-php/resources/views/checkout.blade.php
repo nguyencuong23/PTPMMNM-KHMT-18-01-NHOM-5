@@ -61,7 +61,7 @@
             <ul>
             @foreach ($priced['items'] as $line)
                 <li>
-                    <div><strong>{{ $line['product']->displayName() }}</strong><small>{{ $line['sku']->code }} @if($line['sku']->label) · {{ $line['sku']->label }} @endif</small>
+                    <div><strong>{{ $line['product']->name }}</strong><small>{{ $line['sku']->code }} @if($line['sku']->label) · {{ $line['sku']->label }} @endif</small>
                     <small>{{ $line['quantity'] }} × {{ App\Cart::display($line['sku']->unit_price) }}</small></div>
                     <b>{{ App\Cart::display(App\Cart::decimal($line['subtotal'])) }}</b>
                 </li>

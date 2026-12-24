@@ -3,7 +3,7 @@
     $stock = $product->stockSummary();
     $single = $product->skus->count() === 1 ? $product->skus->first() : null;
     $canAdd = $quickAdd && auth()->check() && $product->is_active && $single?->sellable();
-    $name = $product->displayName();
+    $name = $product->name;
 @endphp
 <li class="mp-card" data-product="{{ $product->id }}">
     <div class="mp-card-media">

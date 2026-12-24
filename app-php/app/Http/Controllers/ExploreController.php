@@ -38,7 +38,7 @@ class ExploreController extends Controller
                 $product = $sku->product;
                 $items[] = [
                     'room' => $room, 'index' => $anchor, 'kind' => $kind,
-                    'code' => (string) $sku->code, 'name' => $product->displayName(),
+                    'code' => (string) $sku->code, 'name' => $product->name,
                     'price' => (float) $sku->unit_price, 'priceLabel' => $sku->formattedUnitPrice(), 'image' => asset($sku->photoPath()),
                     'imageVerified' => (bool) $sku->photo_path,
                     'url' => route('products.show', $product), 'productId' => $product->id,
@@ -70,7 +70,7 @@ class ExploreController extends Controller
                 continue;
             }
             $items[] = [
-                'name' => $product->displayName(), 'url' => route('products.show', $product),
+                'name' => $product->name, 'url' => route('products.show', $product),
                 'code' => $placed?->code,
             ];
         }

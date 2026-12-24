@@ -36,7 +36,9 @@ class ShopController extends Controller
         };
 
         $relatedQuery = Product::active()->with('skus')->where('id', '!=', $product->id);
-        if ($categoryKeyword !== '') {
+        if (is_string($product->category) && $product->category !== '') {
+            $relatedQuery->where('category', $product->category);
+        } elseif ($categoryKeyword !== '') {
             $relatedQuery->whereRaw('LOWER(name) LIKE LOWER(?)', ['%'.$categoryKeyword.'%']);
         }
         $relatedProducts = $relatedQuery->orderByDesc('id')->limit(8)->get();

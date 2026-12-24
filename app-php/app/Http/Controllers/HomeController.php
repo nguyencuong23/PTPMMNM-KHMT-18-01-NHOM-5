@@ -97,7 +97,7 @@ class HomeController extends Controller
         $items = $products->map(function (Product $product): array {
             return [
                 'id' => $product->id,
-                'name' => $product->displayName(),
+                'name' => $product->name,
                 'stock_code' => $product->stock_code,
                 'price' => $product->catalogPrice(),
                 'availability' => $product->stockSummary()['label'],
