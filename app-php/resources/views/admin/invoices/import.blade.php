@@ -27,7 +27,7 @@
                         @error('import_file') aria-invalid="true" aria-describedby="import-file-error" @else aria-describedby="import-file-help" @enderror
                     >
                     <small id="import-file-help">
-                        Cột bắt buộc: InvoiceNo, StockCode, Quantity, InvoiceDate, UnitPrice (tối đa 30 MB).
+                        Cột bắt buộc: InvoiceNo, StockCode, Quantity, InvoiceDate, UnitPrice (tối đa 50 MB).
                     </small>
                     @error('import_file')
                         <small class="error" id="import-file-error">{{ $message }}</small>

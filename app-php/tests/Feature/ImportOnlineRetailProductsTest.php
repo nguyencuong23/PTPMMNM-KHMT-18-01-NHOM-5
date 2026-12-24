@@ -30,15 +30,15 @@ class ImportOnlineRetailProductsTest extends TestCase
         $base = base_path();
         $dir = sys_get_temp_dir().'/retail-'.bin2hex(random_bytes(8));
         mkdir($dir.'/dataset', 0700, true);
-        $path = $dir.'/dataset/Online Retail.xlsx';
+        $path = $dir.'/dataset/Online Retail VI.xlsx';
 
         try {
             $writer = new Writer;
             $writer->openToFile($path);
-            $writer->addRow(Row::fromValues(['InvoiceNo', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice']));
+            $writer->addRow(Row::fromValues(['InvoiceNo', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice', 'Country', 'NameVI', 'Category']));
             foreach (['SP01', 'SP02'] as $code) {
                 $writer->addRow(Row::fromValuesWithStyles(
-                    [123, $code, 'New name', 3, new DateTimeImmutable('2020-01-01'), 2],
+                    [123, $code, 'New name', 3, new DateTimeImmutable('2020-01-01'), 2, 'United Kingdom', 'Tên tiếng Việt', 'Trang trí nhà cửa'],
                     null, [4 => (new Style)->setFormat('yyyy-mm-dd')]
                 ));
             }
@@ -50,7 +50,21 @@ class ImportOnlineRetailProductsTest extends TestCase
             $this->artisan($command)->assertSuccessful();
             $this->assertSame(7, $existing->skus()->first()->stock);
             $this->assertTrue(\App\Models\Sku::where('code', 'SP02')->whereBetween('stock', [10, 100])->exists());
+            $sp02 = Product::where('stock_code', 'SP02')->firstOrFail();
+            $this->assertSame('Tên tiếng Việt', $sp02->name);
+            $this->assertSame('Trang trí nhà cửa', $sp02->category);
+            $sp02Sku = $sp02->skus()->where('is_primary', true)->firstOrFail();
+            $this->assertDatabaseHas('stock_movements', [
+                'sku_id' => $sp02Sku->id,
+                'user_id' => $owner->id,
+                'reason' => 'Online Retail',
+                'stock_before' => null,
+                'stock_after' => $sp02Sku->stock,
+                'delta' => $sp02Sku->stock,
+            ]);
             $this->artisan($command.' --mode=overwrite')->assertSuccessful();
+            $this->assertSame('64000.00', $existing->skus()->where('is_primary', true)->firstOrFail()->unit_price);
+            $this->assertSame('Tên tiếng Việt', $existing->fresh()->name);
             $this->assertSame(1, \App\Models\Sku::whereBetween('stock', [10, 100])->count());
             $this->artisan($command.' --mode=overwrite --stock=0')->assertSuccessful();
             $this->assertSame(7, $existing->skus()->first()->stock);
