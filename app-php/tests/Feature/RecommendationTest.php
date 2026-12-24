@@ -244,4 +244,48 @@ class RecommendationTest extends TestCase
         $this->post('/cart/'.Product::whereStockCode('DEMO-KDR')->firstOrFail()->id);
         $this->get('/cart')->assertSee('37.000 đ')->assertSee('Chưa có gợi ý');
     }
+
+    public function test_sidebar_splits_in_invoice_and_outside_invoice_recommendations(): void
+    {
+        Http::fake(['*/pairs*' => Http::response([
+            'stats' => [],
+            'page' => 1,
+            'total' => 0,
+            'items' => [],
+        ])]);
+
+        $owner = User::factory()->create(['is_owner' => true]);
+        $inInvoice = Product::factory()->create(['stock_code' => 'IN-INV-1', 'name' => 'Ấm trà có hóa đơn', 'is_active' => true]);
+        $outsideA = Product::factory()->create(['stock_code' => 'OUT-1', 'name' => 'Chuột không dây mới', 'is_active' => true]);
+        $outsideB = Product::factory()->create(['stock_code' => 'OUT-2', 'name' => 'Bàn phím cơ mới', 'is_active' => true]);
+        Product::factory()->create(['stock_code' => 'OUT-HIDDEN', 'name' => 'Sản phẩm đang ẩn', 'is_active' => false]);
+
+        $invoice = Invoice::create(['invoice_no' => 'INV-SPLIT-1', 'invoice_date' => '2026-01-10']);
+        $invoice->items()->create(['stock_code' => $inInvoice->stock_code, 'quantity' => 1, 'unit_price' => 10]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.index'))
+            ->assertOk()
+            ->assertSee('Gợi ý mua cùng')
+            ->assertSee('Trong hóa đơn')
+            ->assertSee('Ngoài hóa đơn')
+            ->assertDontSee('<span>Phân tích</span>', false);
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings'))
+            ->assertOk()
+            ->assertSee('Gợi ý mua cùng · Ngoài hóa đơn')
+            ->assertSee('2 sản phẩm chưa có trong hóa đơn')
+            ->assertSee('1 đã có trong hóa đơn')
+            ->assertSee($outsideA->name)
+            ->assertSee($outsideB->name)
+            ->assertDontSee($inInvoice->name)
+            ->assertDontSee('Sản phẩm đang ẩn');
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings', ['q' => 'Chuột']))
+            ->assertOk()
+            ->assertSee($outsideA->name)
+            ->assertDontSee($outsideB->name);
+    }
 }

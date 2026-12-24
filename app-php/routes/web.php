@@ -77,6 +77,7 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::patch('/sales/{code}', [OrderController::class, 'update'])->name('sales.update');
 
         Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
+        Route::get('/recommendations/embeddings', [RecommendationController::class, 'embeddings'])->name('recommendations.embeddings');
         Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');
         Route::get('/recommendations/progress', [RecommendationController::class, 'progress'])->name('recommendations.progress');
         Route::post('/recommendations', [RecommendationController::class, 'train'])->name('recommendations.train');

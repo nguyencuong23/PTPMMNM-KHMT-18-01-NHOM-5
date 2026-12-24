@@ -161,7 +161,7 @@
                             <path d="M3 3v18h18"/>
                             <path d="m19 9-5 5-4-4-3 3"/>
                         </svg>
-                        <span>Phân tích</span>
+                        <span>Gợi ý mua cùng</span>
                     </span>
                     <span class="adm-menu-right">
                         <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -171,8 +171,13 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.recommendations.index') }}" @if (request()->routeIs('admin.recommendations.*')) aria-current="page" @endif>
-                            Gợi ý mua cùng
+                        <a class="adm-sublink" href="{{ route('admin.recommendations.index') }}" @if (request()->routeIs('admin.recommendations.index', 'admin.recommendations.show')) aria-current="page" @endif>
+                            Trong hóa đơn
+                        </a>
+                    </li>
+                    <li>
+                        <a class="adm-sublink" href="{{ route('admin.recommendations.embeddings') }}" @if (request()->routeIs('admin.recommendations.embeddings')) aria-current="page" @endif>
+                            Ngoài hóa đơn
                         </a>
                     </li>
                 </ul>
