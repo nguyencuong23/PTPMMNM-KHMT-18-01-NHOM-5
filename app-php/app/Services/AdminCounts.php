@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Category;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Sku;
@@ -37,6 +38,11 @@ class AdminCounts
     public static function skus(): int
     {
         return self::remember(Sku::class, '', fn () => Sku::count());
+    }
+
+    public static function categories(): int
+    {
+        return self::remember(Category::class, '', fn () => Category::count());
     }
 
     private static function remember(string $model, string $search, callable $read): array|int

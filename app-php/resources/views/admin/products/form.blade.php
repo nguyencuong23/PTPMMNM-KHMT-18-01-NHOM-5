@@ -6,9 +6,12 @@
     $errors = $replayProductForm ? $errors : new \Illuminate\Support\ViewErrorBag;
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
+    $categoryIdValue = $hasOldInput ? old('category_id') : ($product?->category_id ?? null);
+    $imageUrlValue = $hasOldInput ? old('image_url') : ($product?->image_url ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
-    $focusField = collect($isEditing ? ['name', 'unit_price'] : ['stock_code', 'name', 'unit_price'])
+    $focusField = collect($isEditing ? ['name', 'category_id', 'image', 'image_url', 'unit_price'] : ['stock_code', 'name', 'category_id', 'image', 'image_url', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
+    $categories = $categories ?? collect();
 
     $returnParams = $returnParams ?? [];
 @endphp
@@ -23,6 +26,7 @@
 
                 <form class="auth-form" method="POST"
                     action="{{ $isEditing ? route('admin.products.update', $product) : route('admin.products.store') }}"
+                    enctype="multipart/form-data"
                     novalidate>
                     @csrf
                     @if ($isEditing)
@@ -77,6 +81,94 @@
                         @enderror
                     </div>
 
+                    @php
+                        $selectedCategory = $categories->first(fn ($c): bool => (string) $c->id === (string) $categoryIdValue);
+                        $selectedCategoryLabel = $selectedCategory ? $selectedCategory->code.' — '.$selectedCategory->name : '-- Chưa phân loại --';
+                    @endphp
+                    <div class="field" data-category-picker>
+                        <label for="category_id_trigger">Danh mục</label>
+                        <input type="hidden" id="category_id" name="category_id" value="{{ $categoryIdValue ?? '' }}" data-category-value>
+                        <div class="cat-select">
+                            <button type="button" id="category_id_trigger" class="cat-select-trigger"
+                                aria-haspopup="listbox" aria-expanded="false"
+                                @if ($errors->has('category_id')) aria-invalid="true" aria-describedby="category_id-error" @endif
+                                @if ($focusField === 'category_id') autofocus @endif
+                                data-category-trigger>
+                                <span data-category-label>{{ $selectedCategoryLabel }}</span>
+                                <svg class="cat-select-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </button>
+                            <div class="cat-select-menu" data-category-menu hidden>
+                                <div class="cat-select-search-wrap">
+                                    <input type="search" class="cat-select-search" autocomplete="off"
+                                        placeholder="Tìm mã hoặc tên danh mục..."
+                                        aria-label="Tìm mã hoặc tên danh mục"
+                                        data-category-search>
+                                </div>
+                                <ul class="cat-select-list" role="listbox" aria-label="Danh sách danh mục" data-category-list>
+                                    <li role="option" class="cat-select-option"
+                                        data-category-option
+                                        data-value=""
+                                        data-label="-- Chưa phân loại --"
+                                        data-search=""
+                                        aria-selected="{{ $selectedCategory ? 'false' : 'true' }}">
+                                        <span>-- Chưa phân loại --</span>
+                                        <span class="cat-select-check" aria-hidden="true">✓</span>
+                                    </li>
+                                    @foreach ($categories as $category)
+                                        @php
+                                            $catLabel = $category->code.' — '.$category->name;
+                                            $isSelected = (string) $categoryIdValue === (string) $category->id;
+                                        @endphp
+                                        <li role="option" class="cat-select-option"
+                                            data-category-option
+                                            data-value="{{ $category->id }}"
+                                            data-label="{{ $catLabel }}"
+                                            data-search="{{ mb_strtolower($category->code.' '.$category->name, 'UTF-8') }}"
+                                            aria-selected="{{ $isSelected ? 'true' : 'false' }}">
+                                            <span>{{ $catLabel }}</span>
+                                            <span class="cat-select-check" aria-hidden="true">✓</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                <p class="cat-select-empty" data-category-empty hidden>Không tìm thấy danh mục phù hợp.</p>
+                            </div>
+                        </div>
+                        @error('category_id')
+                            <small class="error" id="category_id-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image">Ảnh sản phẩm (tải lên Cloudinary)</label>
+                        <div class="field-control">
+                            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                                @if ($errors->has('image')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image-hint '.($errors->has('image') ? 'image-error' : '')) }}"
+                                @if ($focusField === 'image') autofocus @endif>
+                        </div>
+                        <small id="image-hint">Tùy chọn. JPG, PNG hoặc WebP, tối đa 5 MB. Nếu chọn ảnh mới sẽ tự ghi vào URL ảnh.</small>
+                        @error('image')
+                            <small class="error" id="image-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image_url">URL ảnh</label>
+                        <div class="field-control">
+                            <input id="image_url" name="image_url" type="text" autocomplete="off" maxlength="2048"
+                                @if (is_string($imageUrlValue)) value="{{ $imageUrlValue }}" @endif
+                                @if ($errors->has('image_url')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image_url-hint '.($errors->has('image_url') ? 'image_url-error' : '')) }}"
+                                @if ($focusField === 'image_url') autofocus @endif>
+                        </div>
+                        <small id="image_url-hint">Tùy chọn. Dùng URL http/https hoặc đường dẫn nội bộ (ví dụ: images/products/mug.jpg).</small>
+                        @error('image_url')
+                            <small class="error" id="image_url-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
                     <div class="field">
                         <label for="unit_price">Đơn giá</label>
                         <div class="field-control">
@@ -100,16 +192,4 @@
             </div>
         </section>
     </x-admin-shell>
-
-    <script>
-        (() => {
-            const codeInput = document.getElementById('stock_code');
-            if (codeInput) {
-                codeInput.addEventListener('input', () => {
-                    const upper = codeInput.value.toUpperCase();
-                    if (upper !== codeInput.value) codeInput.value = upper;
-                });
-            }
-        })();
-    </script>
 @endsection

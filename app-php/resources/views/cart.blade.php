@@ -61,7 +61,7 @@
                                 </div>
                                 <div class="cart-info-text">
                                     @if ($product?->is_active && $sku)
-                                        <a class="cart-item-name" href="{{ route('products.show', [$product, 'sku' => $sku->id]) }}">{{ $product->displayName() }}</a>
+                                        <a class="cart-item-name" href="{{ route('products.show', [$product, 'sku' => $sku->id]) }}">{{ $product->name }}</a>
                                         <div class="cart-item-meta">
                                             <span class="cart-item-sku">{{ $sku->code }} {{ $sku->label ? '· '.$sku->label : '' }}</span>
                                             <span class="cart-item-mobile-unit">{{ App\Cart::display($sku->unit_price) }} / {{ $sku->unit ?: "món" }}</span>
@@ -78,7 +78,7 @@
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="version" value="{{ $version }}">
                                 <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
-                                                <select class="choice" name="target_sku_id" aria-label="Quy cách {{ $product->displayName() }}">
+                                                <select class="choice" name="target_sku_id" aria-label="Quy cách {{ $product->name }}">
                                                     @foreach ($product->skus as $option)
                                                         <option value="{{ $option->id }}" @selected($option->is($sku)) @disabled(!$option->sellable())>{{ $option->label ?: $option->code }} @unless($option->is($sku)) · {{ $option->formattedUnitPrice() }} · {{ $option->stockSummary()['label'] }} @endunless</option>
                                                     @endforeach
@@ -93,7 +93,7 @@
                                 </div>
                             </div>
 
-                            <form class="cart-stepper-form" aria-label="{{ $product?->displayName() }} {{ $sku?->label ?: $sku?->code }}" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
+                            <form class="cart-stepper-form" aria-label="{{ $product?->name }} {{ $sku?->label ?: $sku?->code }}" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="version" value="{{ $version }}">
                                 <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
@@ -128,7 +128,7 @@
                                     form="quantity-{{ $item['lineId'] }}"
                                     data-confirm-remove
                                     aria-haspopup="dialog"
-                                    aria-label="Xóa {{ $product?->displayName() ?? 'sản phẩm' }} {{ $sku?->label }} {{ $sku?->code }}"
+                                    aria-label="Xóa {{ $product?->name ?? 'sản phẩm' }} {{ $sku?->label }} {{ $sku?->code }}"
                                 >
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -186,7 +186,7 @@
                         @csrf
                         <x-catalog-photo :product="$suggestion" />
                         <div class="suggestion-body">
-                            <strong>{{ $suggestion->displayName() }}</strong>
+                            <strong>{{ $suggestion->name }}</strong>
                             <p class="suggestion-price">{{ $suggestion->catalogPrice() }}</p>
                             @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
                                 <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
@@ -194,7 +194,7 @@
                             @if ($suggestion->skus->count() === 1 && $suggestion->skus->first()->sellable())
                                 <input type="hidden" name="sku_id" value="{{ $suggestion->skus->first()->id }}">
                                 <input type="hidden" name="quoted_price" value="{{ $suggestion->skus->first()->unit_price }}">
-                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->displayName() }}</span></button>
+                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
                             @else
                                 <a class="button button-outline" href="{{ route('products.show', $suggestion) }}">Xem quy cách</a>
                             @endif

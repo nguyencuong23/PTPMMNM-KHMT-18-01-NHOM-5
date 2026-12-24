@@ -10,7 +10,6 @@
     'templateUrl' => null,
     'importUrl' => null,
     'importModal' => false,
-    'importInlineAction' => null,
     'exportUrl' => null,
     'tableClass' => '',
     'empty' => false,
@@ -106,38 +105,7 @@
                 @endif
 
                 {{-- Import Excel (Emerald color) --}}
-                @if ($importInlineAction)
-                    <form
-                        class="adt-inline-import"
-                        method="POST"
-                        action="{{ $importInlineAction }}"
-                        enctype="multipart/form-data"
-                        data-adt-import-form
-                    >
-                        @csrf
-                        <input
-                            type="file"
-                            name="file"
-                            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-                            class="sr-only"
-                            data-adt-import-input
-                            aria-label="Chọn tệp Excel hoặc CSV để nhập"
-                        >
-                        <button
-                            type="button"
-                            class="adt-icon-btn adt-btn-import"
-                            data-adt-import-trigger
-                            title="Import từ file Excel / CSV"
-                            aria-label="Import Excel"
-                        >
-                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                <polyline points="17 8 12 3 7 8"/>
-                                <line x1="12" x2="12" y1="3" y2="15"/>
-                            </svg>
-                        </button>
-                    </form>
-                @elseif ($importUrl)
+                @if ($importUrl)
                     <a
                         class="adt-icon-btn adt-btn-import"
                         href="{{ $importUrl }}"

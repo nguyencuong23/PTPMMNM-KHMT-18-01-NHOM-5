@@ -18,7 +18,7 @@ Nhập họ tên, tên đăng nhập, email, mật khẩu và xác nhận mật 
     php artisan products:import-online-retail cuong
 
 Thay cuong bằng tên đăng nhập của chủ cửa hàng. Lệnh đọc tệp
-dataset/Online Retail.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
+dataset/Online Retail VI.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
 Để nhập hóa đơn lịch sử, dùng màn hình nhập dữ liệu trong Quản trị.
 
 Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ chế độ này bằng
@@ -26,10 +26,8 @@ Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ ch
     php artisan products:import-online-retail cuong --mode=append
 
 Chỉ dùng lệnh sau khi muốn cập nhật cả tên và đơn giá của các mã đã có.
-Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã
-mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
-số lượng cố định. Khi nhập qua giao diện quản trị, cột stock_quantity
-nếu được điền sẽ cập nhật tồn SKU gốc và ghi nhật ký điều chỉnh.
+Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
+số lượng cố định.
 
     php artisan products:import-online-retail cuong --mode=overwrite
 

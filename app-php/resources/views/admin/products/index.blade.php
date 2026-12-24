@@ -59,8 +59,6 @@
                 search-label="Tìm mã hàng hoặc tên sản phẩm"
                 :reset-url="route('admin.products.index')"
                 :has-server-filters="$hasActiveFilters || $statusFilter !== 'all'"
-                :template-url="route('admin.products.template')"
-                :import-inline-action="route('admin.products.import')"
                 :export-url="route('admin.products.export', $exportParams)"
                 :empty="$products->isEmpty()"
                 data-products-table

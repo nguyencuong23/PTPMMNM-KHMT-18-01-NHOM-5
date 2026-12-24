@@ -36,7 +36,7 @@ class HomeController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::active()->with('skus');
+        $query = Product::active()->with(['skus', 'category']);
         if ($search !== '') {
             $query->matchingSearch($search);
         }
@@ -89,7 +89,7 @@ class HomeController extends Controller
             return response()->json(['query' => '', 'items' => []]);
         }
 
-        $products = Product::active()->with('skus')->matchingSearch($term)
+        $products = Product::active()->with(['skus', 'category'])->matchingSearch($term)
             ->orderByDesc('id')
             ->limit(6)
             ->get();
@@ -97,7 +97,7 @@ class HomeController extends Controller
         $items = $products->map(function (Product $product): array {
             return [
                 'id' => $product->id,
-                'name' => $product->displayName(),
+                'name' => $product->name,
                 'stock_code' => $product->stock_code,
                 'price' => $product->catalogPrice(),
                 'availability' => $product->stockSummary()['label'],

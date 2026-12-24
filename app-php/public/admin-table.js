@@ -9,19 +9,6 @@
         const resetUrl = root.getAttribute('data-reset-url');
         const hasServerFilters = root.getAttribute('data-has-server-filters') === 'true';
 
-        // Inline Excel/CSV Import trigger
-        const importTrigger = root.querySelector('[data-adt-import-trigger]');
-        const importInput = root.querySelector('[data-adt-import-input]');
-        const importForm = root.querySelector('[data-adt-import-form]');
-        if (importTrigger && importInput && importForm) {
-            importTrigger.addEventListener('click', () => importInput.click());
-            importInput.addEventListener('change', () => {
-                if (importInput.files && importInput.files.length > 0) {
-                    importForm.submit();
-                }
-            });
-        }
-
         if (!table || !tbody) {
             clearButtons.forEach((btn) => {
                 btn.addEventListener('click', () => {

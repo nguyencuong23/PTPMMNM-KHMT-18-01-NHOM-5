@@ -15,7 +15,7 @@ class ShopController extends Controller
 {
     public function show(int $id)
     {
-        $product = Product::active()->with('skus')->findOrFail($id);
+        $product = Product::active()->with(['skus', 'category'])->findOrFail($id);
 
         $soldFromInvoices = (int) InvoiceItem::where('stock_code', $product->stock_code)
             ->where('quantity', '>', 0)
@@ -35,15 +35,17 @@ class ShopController extends Controller
             default => '',
         };
 
-        $relatedQuery = Product::active()->with('skus')->where('id', '!=', $product->id);
-        if ($categoryKeyword !== '') {
+        $relatedQuery = Product::active()->with(['skus', 'category'])->where('id', '!=', $product->id);
+        if ($product->category_id !== null) {
+            $relatedQuery->where('category_id', $product->category_id);
+        } elseif ($categoryKeyword !== '') {
             $relatedQuery->whereRaw('LOWER(name) LIKE LOWER(?)', ['%'.$categoryKeyword.'%']);
         }
         $relatedProducts = $relatedQuery->orderByDesc('id')->limit(8)->get();
 
         if ($relatedProducts->count() < 4) {
             $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
-            $fallback = Product::active()->with('skus')
+            $fallback = Product::active()->with(['skus', 'category'])
                 ->whereNotIn('id', $excludeIds)
                 ->orderByDesc('id')
                 ->limit(8 - $relatedProducts->count())

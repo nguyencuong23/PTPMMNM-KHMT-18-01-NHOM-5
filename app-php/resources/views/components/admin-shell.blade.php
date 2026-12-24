@@ -1,11 +1,12 @@
-@props(['productCount' => null, 'invoiceCount' => null, 'pendingCancellations' => null])
+@props(['productCount' => null, 'categoryCount' => null, 'invoiceCount' => null, 'pendingCancellations' => null])
 
 @php
     $productCount ??= \App\Models\Product::count();
+    $categoryCount ??= \App\Services\AdminCounts::categories();
     $invoiceCount ??= \App\Models\Invoice::count();
     $pendingCancellations ??= \Illuminate\Support\Facades\DB::table('order_cancellations')->where('status', 'pending')->count();
 
-    $isProductsOpen = request()->routeIs('admin.products.*', 'admin.skus.*');
+    $isProductsOpen = request()->routeIs('admin.products.*', 'admin.categories.*', 'admin.skus.*');
     $isOrdersOpen = request()->routeIs('admin.cancellations', 'admin.sales.*', 'admin.shipping.*', 'orders.lookup');
     $isInvoicesOpen = request()->routeIs('admin.invoices.*');
     $isAnalyticsOpen = request()->routeIs('admin.recommendations.*');
@@ -72,18 +73,14 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.products.index') }}" @if (request()->routeIs('admin.products.index') && ! request()->query('status')) aria-current="page" @endif>
+                        <a class="adm-sublink" href="{{ route('admin.products.index') }}" @if (request()->routeIs('admin.products.*')) aria-current="page" @endif>
                             Tất cả sản phẩm
                         </a>
                     </li>
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.products.index', ['status' => 'active']) }}" @if (request()->routeIs('admin.products.index') && request()->query('status') === 'active') aria-current="page" @endif>
-                            Đang bán
-                        </a>
-                    </li>
-                    <li>
-                        <a class="adm-sublink" href="{{ route('admin.products.index', ['status' => 'hidden']) }}" @if (request()->routeIs('admin.products.index') && request()->query('status') === 'hidden') aria-current="page" @endif>
-                            Đã ẩn
+                        <a class="adm-sublink" href="{{ route('admin.categories.index') }}" @if (request()->routeIs('admin.categories.*')) aria-current="page" @endif>
+                            <span>Danh mục</span>
+                            <span class="sidebar-count">{{ number_format($categoryCount, 0, ',', '.') }}</span>
                         </a>
                     </li>
                     <li>
@@ -161,7 +158,7 @@
                             <path d="M3 3v18h18"/>
                             <path d="m19 9-5 5-4-4-3 3"/>
                         </svg>
-                        <span>Phân tích</span>
+                        <span>Gợi ý mua cùng</span>
                     </span>
                     <span class="adm-menu-right">
                         <svg class="adm-chevron" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -171,8 +168,13 @@
                 </summary>
                 <ul class="adm-submenu">
                     <li>
-                        <a class="adm-sublink" href="{{ route('admin.recommendations.index') }}" @if (request()->routeIs('admin.recommendations.*')) aria-current="page" @endif>
-                            Gợi ý mua cùng
+                        <a class="adm-sublink" href="{{ route('admin.recommendations.index') }}" @if (request()->routeIs('admin.recommendations.index', 'admin.recommendations.show')) aria-current="page" @endif>
+                            Trong hóa đơn
+                        </a>
+                    </li>
+                    <li>
+                        <a class="adm-sublink" href="{{ route('admin.recommendations.embeddings') }}" @if (request()->routeIs('admin.recommendations.embeddings')) aria-current="page" @endif>
+                            Ngoài hóa đơn
                         </a>
                     </li>
                 </ul>

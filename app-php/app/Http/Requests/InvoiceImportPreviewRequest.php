@@ -17,7 +17,7 @@ class InvoiceImportPreviewRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'import_file' => ['required', 'file', 'extensions:csv,txt,xlsx', 'max:30720'],
+            'import_file' => ['required', 'file', 'extensions:csv,txt,xlsx', 'max:51200'],
         ];
     }
 
@@ -30,7 +30,7 @@ class InvoiceImportPreviewRequest extends FormRequest
             'import_file.required' => 'Chọn tệp CSV hoặc XLSX để xem trước.',
             'import_file.file' => 'Tệp tải lên không hợp lệ.',
             'import_file.extensions' => 'Chỉ hỗ trợ tệp định dạng .csv, .txt hoặc .xlsx.',
-            'import_file.max' => 'Dung lượng tệp tối đa là 30 MB.',
+            'import_file.max' => 'Dung lượng tệp tối đa là 50 MB.',
         ];
     }
 }

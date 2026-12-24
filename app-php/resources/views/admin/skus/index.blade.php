@@ -24,7 +24,7 @@
             @forelse ($skus as $sku)
                 <li>
                     <div>
-                        <strong>{{ $sku->product->displayName() }}</strong>
+                        <strong>{{ $sku->product->name }}</strong>
                         <small>Sản phẩm {{ $sku->product->stock_code }} {{ $sku->product->is_active ? '' : '· Đã ẩn' }}</small>
                     </div>
                     <div>
@@ -37,7 +37,7 @@
                     </div>
                     <div class="sku-actions">
                         <a class="button" href="{{ route('admin.skus.edit',$sku) }}" aria-label="Sửa SKU {{ $sku->code }}">Sửa SKU</a>
-                        <a href="{{ route('admin.skus.create',['product_id'=>$sku->product_id]) }}" aria-label="Thêm quy cách cho {{ $sku->product->displayName() }}">Thêm quy cách</a>
+                        <a href="{{ route('admin.skus.create',['product_id'=>$sku->product_id]) }}" aria-label="Thêm quy cách cho {{ $sku->product->name }}">Thêm quy cách</a>
                     </div>
                 </li>
             @empty

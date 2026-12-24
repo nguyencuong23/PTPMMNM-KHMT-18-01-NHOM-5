@@ -19,7 +19,7 @@ Có thể dùng đoạn ghi nguồn sau khi chia sẻ bản của nhóm.
 
 ## Tải và chuẩn bị tệp
 
-Nếu đã có [Online Retail.xlsx](Online%20Retail.xlsx) trong thư mục này, bạn có thể dùng ngay. Để tạo lại bản của nhóm từ nguồn gốc, thực hiện các bước sau.
+Nếu đã có [Online Retail VI.xlsx](Online%20Retail%20VI.xlsx) trong thư mục này, bạn có thể dùng ngay để nhập sản phẩm (dùng cột `NameVI` và `Category`) và hóa đơn. Bản gốc `Online Retail.xlsx` giữ nguyên bảy cột sau khi bỏ `CustomerID`. Để tạo lại bản gốc từ nguồn UCI, thực hiện các bước sau.
 
 1. Mở [trang Online Retail trên UCI](https://archive.ics.uci.edu/dataset/352/online+retail), chọn **Download** và giải nén vào thư mục riêng ngoài dự án.
 2. Mở `Online Retail.xlsx` bằng Excel hoặc LibreOffice Calc. Trong trang tính `Online Retail`, chọn toàn bộ cột `CustomerID` (cột G) và xóa cột. Giữ lại `Country`.
@@ -30,7 +30,7 @@ Nếu đã có [Online Retail.xlsx](Online%20Retail.xlsx) trong thư mục này,
 
 Sau khi [cài đặt ứng dụng](../README.md) và tạo tài khoản chủ cửa hàng, chọn thao tác theo mục đích.
 
-- **Nhập danh mục sản phẩm.** Từ thư mục `app-php`, chạy `php artisan products:import-online-retail cuong`. Thay `cuong` bằng tên đăng nhập của chủ cửa hàng. Mặc định lệnh chỉ thêm mã mới. Xem [các tùy chọn nhập](../docs/COMMANDS.txt).
+- **Nhập danh mục sản phẩm.** Từ thư mục `app-php`, chạy `php artisan products:import-online-retail cuong`. Thay `cuong` bằng tên đăng nhập của chủ cửa hàng. Lệnh đọc `dataset/Online Retail VI.xlsx` (9 cột gồm `NameVI` và `Category`). Mặc định lệnh chỉ thêm mã mới. Xem [các tùy chọn nhập](../docs/COMMANDS.txt).
 - **Nhập hóa đơn để tính gợi ý.** Đăng nhập bằng tài khoản chủ cửa hàng, mở `/admin/invoices/import`, chọn tệp XLSX đã xử lý và bấm **Xem trước**. Kiểm tra số hóa đơn, dòng bị bỏ qua và lỗi trước khi xác nhận. Lệnh nhập danh mục ở trên không tạo lịch sử hóa đơn.
 
 Khi [nhập hóa đơn](../app-php/app/Services/SalesCsvImportService.php), ứng dụng gom các dòng theo `InvoiceNo`, bỏ qua hóa đơn đã tồn tại, hóa đơn hủy có mã bắt đầu bằng `C`, dòng trả hàng có số lượng âm và các mã phí hoặc kế toán (`POST`, `C2`, `DOT`, `M`, `AMAZONFEE`, `S`, `B`, `BANK CHARGES`). Các quy tắc này áp dụng khi nhập nên số dòng lưu trong CSDL có thể ít hơn số dòng trong tệp.
