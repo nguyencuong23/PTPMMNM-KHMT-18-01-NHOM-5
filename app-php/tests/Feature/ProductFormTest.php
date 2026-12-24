@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -465,11 +466,19 @@ class ProductFormTest extends TestCase
     public function test_category_and_image_url_are_saved_validated_and_used_by_product_helpers(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
+        $kitchen = Category::create(['code' => 'NB', 'name' => 'Nhà bếp', 'slug' => 'nha-bep']);
+        $decor = Category::create(['code' => 'DTT', 'name' => 'Đồ trang trí', 'slug' => 'do-trang-tri']);
+
+        $this->actingAs($owner)->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertSee('data-category-search', false)
+            ->assertSee('NB — Nhà bếp')
+            ->assertSee('DTT — Đồ trang trí');
 
         $this->actingAs($owner)->post(route('admin.products.store'), [
             'stock_code' => 'SP-IMG',
             'name' => 'Cốc sứ',
-            'category' => 'Đồ bếp & bàn ăn',
+            'category_id' => $kitchen->id,
             'image_url' => 'javascript:alert(1)',
             'unit_price' => '45000',
         ])->assertSessionHasErrors('image_url');
@@ -477,24 +486,24 @@ class ProductFormTest extends TestCase
         $this->actingAs($owner)->post(route('admin.products.store'), [
             'stock_code' => 'SP-IMG',
             'name' => 'Cốc sứ',
-            'category' => 'Đồ bếp & bàn ăn',
+            'category_id' => $kitchen->id,
             'image_url' => 'https://example.com/cup.jpg',
             'unit_price' => '45000',
         ])->assertRedirect(route('admin.products.index'));
 
         $product = Product::where('stock_code', 'SP-IMG')->firstOrFail();
-        $this->assertSame('Đồ bếp & bàn ăn', $product->categoryLabel());
+        $this->assertSame('Nhà bếp', $product->categoryLabel());
         $this->assertSame('https://example.com/cup.jpg', $product->photoPath());
 
         $this->actingAs($owner)->put(route('admin.products.update', $product), [
             'name' => 'Cốc sứ trắng',
-            'category' => 'Trang trí nhà cửa',
+            'category_id' => $decor->id,
             'image_url' => 'images/products/mug.jpg',
             'unit_price' => '49000',
         ])->assertRedirect(route('admin.products.index'));
 
         $product->refresh();
-        $this->assertSame('Trang trí nhà cửa', $product->categoryLabel());
+        $this->assertSame('Đồ trang trí', $product->categoryLabel());
         $this->assertSame('images/products/mug.jpg', $product->photoPath());
     }
 
@@ -531,7 +540,7 @@ class ProductFormTest extends TestCase
             'services.cloudinary.cloud_name' => 'demo-cloud',
             'services.cloudinary.api_key' => 'demo-key',
             'services.cloudinary.api_secret' => 'demo-secret',
-            'services.cloudinary.folder' => 'products',
+            'services.cloudinary.folder' => 'CCTV_Shopping',
         ]);
 
         Http::fakeSequence('https://api.cloudinary.com/v1_1/demo-cloud/image/upload')
@@ -565,7 +574,7 @@ class ProductFormTest extends TestCase
             $fields = collect($request->data())->pluck('contents', 'name')->all();
 
             return ($fields['api_key'] ?? '') === 'demo-key'
-                && ($fields['folder'] ?? '') === 'products'
+                && ($fields['folder'] ?? '') === 'CCTV_Shopping/product_images'
                 && is_numeric($fields['timestamp'] ?? null)
                 && strlen((string) ($fields['signature'] ?? '')) === 40;
         });

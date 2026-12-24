@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\AdminCounts;
 use App\Services\SalesCsvImportService;
 use DateTimeInterface;
 use Illuminate\Console\Command;
@@ -74,10 +76,29 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 }
 
                 $now = now();
+                $categoryMap = [];
+                foreach (Category::pluck('id', 'name') as $catName => $catId) {
+                    $categoryMap[mb_strtolower((string) $catName, 'UTF-8')] = (int) $catId;
+                }
+                foreach ($productsToWrite as $record) {
+                    $catName = $record['category'];
+                    if ($catName === null) {
+                        continue;
+                    }
+                    $key = mb_strtolower($catName, 'UTF-8');
+                    if (! isset($categoryMap[$key])) {
+                        $category = Category::create([
+                            'name' => $catName,
+                            'slug' => Category::uniqueSlug($catName),
+                        ]);
+                        $categoryMap[$key] = (int) $category->id;
+                    }
+                }
+
                 $productRows = array_map(static fn (array $record): array => [
                     'stock_code' => $record['stock_code'],
                     'name' => $record['name'],
-                    'category' => $record['category'],
+                    'category_id' => $record['category'] !== null ? $categoryMap[mb_strtolower($record['category'], 'UTF-8')] : null,
                     'unit_price' => $record['unit_price'],
                     'is_active' => true,
                     'created_at' => $now,
@@ -85,7 +106,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 ], array_values($productsToWrite));
 
                 foreach (array_chunk($productRows, 500) as $chunk) {
-                    Product::upsert($chunk, ['stock_code'], ['name', 'category', 'unit_price', 'updated_at']);
+                    Product::upsert($chunk, ['stock_code'], ['name', 'category_id', 'unit_price', 'updated_at']);
                 }
 
                 if ($newProducts !== []) {
@@ -155,6 +176,9 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                             ]);
                     }
                 }
+
+                AdminCounts::invalidate(Category::class);
+                AdminCounts::invalidate(Product::class);
 
                 return count($newProducts);
             }, 3);

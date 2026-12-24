@@ -128,3 +128,26 @@
     .products-heading > .button { font-size: .875rem; padding-inline: 10px; }
     .products-heading > .button svg { display: none; }
 }
+.cat-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    display: block;
+    background: var(--color-photo-bg);
+}
+.cat-thumb-empty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-muted);
+    background: var(--color-surface-muted);
+}
+.cat-thumb-preview {
+    width: 96px;
+    height: 96px;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+    border: 1px solid var(--color-divider);
+    background: var(--color-photo-bg);
+}

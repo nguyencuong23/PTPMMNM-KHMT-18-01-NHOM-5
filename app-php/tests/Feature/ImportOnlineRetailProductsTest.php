@@ -52,7 +52,7 @@ class ImportOnlineRetailProductsTest extends TestCase
             $this->assertTrue(\App\Models\Sku::where('code', 'SP02')->whereBetween('stock', [10, 100])->exists());
             $sp02 = Product::where('stock_code', 'SP02')->firstOrFail();
             $this->assertSame('Tên tiếng Việt', $sp02->name);
-            $this->assertSame('Trang trí nhà cửa', $sp02->category);
+            $this->assertSame('Trang trí nhà cửa', $sp02->category?->name);
             $sp02Sku = $sp02->skus()->where('is_primary', true)->firstOrFail();
             $this->assertDatabaseHas('stock_movements', [
                 'sku_id' => $sp02Sku->id,

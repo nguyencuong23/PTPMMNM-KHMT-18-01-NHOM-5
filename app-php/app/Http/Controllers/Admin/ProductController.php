@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Sku;
 use App\Services\AdminCounts;
+use App\Services\CloudinaryUploader;
 use App\Services\ExcelSpreadsheetService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,11 +17,9 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -128,15 +128,16 @@ class ProductController extends Controller
     {
         return view('admin.products.form', [
             'replayProductForm' => $this->replaysForm($request, 'create'),
+            'categories' => Category::orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
 
-    public function store(ProductRequest $request): RedirectResponse|JsonResponse
+    public function store(ProductRequest $request, CloudinaryUploader $uploader): RedirectResponse|JsonResponse
     {
-        $data = $request->safe()->only(['stock_code', 'name', 'category', 'image_url', 'unit_price']);
+        $data = $request->safe()->only(['stock_code', 'name', 'category_id', 'image_url', 'unit_price']);
         if ($request->hasFile('image')) {
             try {
-                $data['image_url'] = $this->uploadImage($request->file('image'));
+                $data['image_url'] = $uploader->upload($request->file('image'), 'product_images');
             } catch (ValidationException $exception) {
                 $request->flashFormContext();
                 throw $exception;
@@ -181,6 +182,7 @@ class ProductController extends Controller
         return view('admin.products.form', [
             'product' => $product,
             'replayProductForm' => $replayProductForm,
+            'categories' => Category::orderBy('name')->get(['id', 'code', 'name']),
             'returnParams' => $replayProductForm
                 ? $this->extractListParams(
                     $request->old('return_status'),
@@ -195,12 +197,12 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
+    public function update(ProductRequest $request, Product $product, CloudinaryUploader $uploader): RedirectResponse|JsonResponse
     {
-        $data = $request->safe()->only(['name', 'category', 'image_url', 'unit_price']);
+        $data = $request->safe()->only(['name', 'category_id', 'image_url', 'unit_price']);
         if ($request->hasFile('image')) {
             try {
-                $data['image_url'] = $this->uploadImage($request->file('image'));
+                $data['image_url'] = $uploader->upload($request->file('image'), 'product_images');
             } catch (ValidationException $exception) {
                 $request->flashFormContext();
                 throw $exception;
@@ -283,70 +285,6 @@ class ProductController extends Controller
             ->with('status', 'Đã bỏ ẩn sản phẩm "'.$product->name.'".');
     }
 
-    private function uploadImage(UploadedFile $file): string
-    {
-        $cfg = config('services.cloudinary', []);
-        foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
-            if (! is_string($cfg[$field] ?? null) || trim($cfg[$field]) === '') {
-                throw ValidationException::withMessages([
-                    'image' => 'Chưa cấu hình Cloudinary trong tệp .env.',
-                ]);
-            }
-        }
-
-        $cloudName = trim($cfg['cloud_name']);
-        $apiKey = trim($cfg['api_key']);
-        $apiSecret = trim($cfg['api_secret']);
-        $folder = trim((string) ($cfg['folder'] ?? 'products'));
-        $timestamp = time();
-
-        $signParams = array_filter([
-            'folder' => $folder,
-            'timestamp' => (string) $timestamp,
-        ], fn (string $v): bool => $v !== '');
-        ksort($signParams);
-        $signature = sha1(
-            collect($signParams)->map(fn (string $v, string $k): string => "{$k}={$v}")->implode('&').$apiSecret
-        );
-
-        try {
-            $payload = [
-                'api_key' => $apiKey,
-                'timestamp' => $timestamp,
-                'signature' => $signature,
-            ];
-            if ($folder !== '') {
-                $payload['folder'] = $folder;
-            }
-
-            $stream = fopen($file->getRealPath(), 'r');
-            try {
-                $response = Http::timeout(20)
-                    ->attach('file', $stream, $file->getClientOriginalName())
-                    ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", $payload);
-            } finally {
-                if (is_resource($stream)) {
-                    fclose($stream);
-                }
-            }
-        } catch (Throwable $exception) {
-            report($exception);
-
-            throw ValidationException::withMessages([
-                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
-            ]);
-        }
-
-        $secureUrl = $response->json('secure_url');
-        if (! $response->successful() || ! is_string($secureUrl) || $secureUrl === '') {
-            throw ValidationException::withMessages([
-                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
-            ]);
-        }
-
-        return $secureUrl;
-    }
-
     private function saveFailure(ProductRequest $request): RedirectResponse|JsonResponse
     {
         $message = 'Đã xảy ra lỗi. Vui lòng thử lại sau.';
@@ -423,8 +361,8 @@ class ProductController extends Controller
             'mau-import-san-pham.xlsx',
             ['stock_code', 'name', 'category', 'image_url', 'unit_price', 'is_active', 'stock_quantity'],
             [
-                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 'Phụ kiện & chăm sóc cá nhân', '', 35000, 1, 50],
-                ['SP-DEMO-02', 'Bàn chải lông mềm', 'Phụ kiện & chăm sóc cá nhân', '', 22000, 1, 20],
+                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 'Phụ kiện', '', 35000, 1, 50],
+                ['SP-DEMO-02', 'Bàn chải lông mềm', 'Phụ kiện', '', 22000, 1, 20],
             ]
         );
     }
@@ -444,12 +382,12 @@ class ProductController extends Controller
         }
 
         $rows = [];
-        $query->with('skus')->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
+        $query->with(['skus', 'category'])->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
             foreach ($chunk as $product) {
                 $rows[] = [
                     $product->stock_code,
                     $product->name,
-                    $product->category,
+                    $product->category?->name,
                     $product->image_url,
                     (float) $product->unit_price,
                     $product->statusLabel(),
@@ -507,6 +445,7 @@ class ProductController extends Controller
         $imageUrlIdx = array_search('image_url', $header, true);
         $rules = ProductRequest::productRules() + [
             'stock_code' => ['required', 'alpha_dash:ascii', 'max:32'],
+            'category' => ['nullable', 'string', 'max:100'],
             'is_active' => ['boolean'],
             'stock_quantity' => ['integer', 'min:0', 'max:2147483647'],
         ];
@@ -514,6 +453,7 @@ class ProductController extends Controller
         try {
             [$created, $updated] = DB::transaction(function () use ($rows, $rules, $codeIdx, $nameIdx, $priceIdx, $activeIdx, $stockIdx, $categoryIdx, $imageUrlIdx) {
                 $created = $updated = 0;
+                $categoryIds = [];
                 foreach (array_slice($rows, 1, null, true) as $i => $row) {
                     $data = [
                         'stock_code' => strtoupper($row[$codeIdx] ?? ''),
@@ -543,6 +483,17 @@ class ProductController extends Controller
                     if ($validator->fails()) {
                         $field = array_key_first($validator->failed());
                         throw ValidationException::withMessages(['file' => 'Dòng '.($i + 1).": cột {$field} không hợp lệ. Hãy sửa tệp và nhập lại."]);
+                    }
+                    if ($categoryIdx !== false) {
+                        $categoryName = $data['category'];
+                        unset($data['category']);
+                        if ($categoryName !== null) {
+                            $categoryKey = mb_strtolower($categoryName, 'UTF-8');
+                            $categoryIds[$categoryKey] ??= Category::findOrCreateByName($categoryName)->id;
+                            $data['category_id'] = $categoryIds[$categoryKey];
+                        } else {
+                            $data['category_id'] = null;
+                        }
                     }
                     $stock = $data['stock_quantity'] ?? null;
                     unset($data['stock_quantity']);

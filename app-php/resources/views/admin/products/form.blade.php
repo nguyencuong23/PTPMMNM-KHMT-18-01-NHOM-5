@@ -6,11 +6,12 @@
     $errors = $replayProductForm ? $errors : new \Illuminate\Support\ViewErrorBag;
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
-    $categoryValue = $hasOldInput ? old('category') : ($product?->category ?? null);
+    $categoryIdValue = $hasOldInput ? old('category_id') : ($product?->category_id ?? null);
     $imageUrlValue = $hasOldInput ? old('image_url') : ($product?->image_url ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
-    $focusField = collect($isEditing ? ['name', 'category', 'image', 'image_url', 'unit_price'] : ['stock_code', 'name', 'category', 'image', 'image_url', 'unit_price'])
+    $focusField = collect($isEditing ? ['name', 'category_id', 'image', 'image_url', 'unit_price'] : ['stock_code', 'name', 'category_id', 'image', 'image_url', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
+    $categories = $categories ?? collect();
 
     $returnParams = $returnParams ?? [];
 @endphp
@@ -80,16 +81,62 @@
                         @enderror
                     </div>
 
-                    <div class="field">
-                        <label for="category">Danh mục</label>
-                        <div class="field-control">
-                            <input id="category" name="category" type="text" autocomplete="off" maxlength="100"
-                                @if (is_string($categoryValue)) value="{{ $categoryValue }}" @endif
-                                @if ($errors->has('category')) aria-invalid="true" aria-describedby="category-error" @endif
-                                @if ($focusField === 'category') autofocus @endif>
+                    @php
+                        $selectedCategory = $categories->first(fn ($c): bool => (string) $c->id === (string) $categoryIdValue);
+                        $selectedCategoryLabel = $selectedCategory ? $selectedCategory->code.' — '.$selectedCategory->name : '-- Chưa phân loại --';
+                    @endphp
+                    <div class="field" data-category-picker>
+                        <label for="category_id_trigger">Danh mục</label>
+                        <input type="hidden" id="category_id" name="category_id" value="{{ $categoryIdValue ?? '' }}" data-category-value>
+                        <div class="cat-select">
+                            <button type="button" id="category_id_trigger" class="cat-select-trigger"
+                                aria-haspopup="listbox" aria-expanded="false"
+                                @if ($errors->has('category_id')) aria-invalid="true" aria-describedby="category_id-error" @endif
+                                @if ($focusField === 'category_id') autofocus @endif
+                                data-category-trigger>
+                                <span data-category-label>{{ $selectedCategoryLabel }}</span>
+                                <svg class="cat-select-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </button>
+                            <div class="cat-select-menu" data-category-menu hidden>
+                                <div class="cat-select-search-wrap">
+                                    <input type="search" class="cat-select-search" autocomplete="off"
+                                        placeholder="Tìm mã hoặc tên danh mục..."
+                                        aria-label="Tìm mã hoặc tên danh mục"
+                                        data-category-search>
+                                </div>
+                                <ul class="cat-select-list" role="listbox" aria-label="Danh sách danh mục" data-category-list>
+                                    <li role="option" class="cat-select-option"
+                                        data-category-option
+                                        data-value=""
+                                        data-label="-- Chưa phân loại --"
+                                        data-search=""
+                                        aria-selected="{{ $selectedCategory ? 'false' : 'true' }}">
+                                        <span>-- Chưa phân loại --</span>
+                                        <span class="cat-select-check" aria-hidden="true">✓</span>
+                                    </li>
+                                    @foreach ($categories as $category)
+                                        @php
+                                            $catLabel = $category->code.' — '.$category->name;
+                                            $isSelected = (string) $categoryIdValue === (string) $category->id;
+                                        @endphp
+                                        <li role="option" class="cat-select-option"
+                                            data-category-option
+                                            data-value="{{ $category->id }}"
+                                            data-label="{{ $catLabel }}"
+                                            data-search="{{ mb_strtolower($category->code.' '.$category->name, 'UTF-8') }}"
+                                            aria-selected="{{ $isSelected ? 'true' : 'false' }}">
+                                            <span>{{ $catLabel }}</span>
+                                            <span class="cat-select-check" aria-hidden="true">✓</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                <p class="cat-select-empty" data-category-empty hidden>Không tìm thấy danh mục phù hợp.</p>
+                            </div>
                         </div>
-                        @error('category')
-                            <small class="error" id="category-error" role="alert">{{ $message }}</small>
+                        @error('category_id')
+                            <small class="error" id="category_id-error" role="alert">{{ $message }}</small>
                         @enderror
                     </div>
 
