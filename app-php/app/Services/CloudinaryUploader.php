@@ -74,4 +74,47 @@ class CloudinaryUploader
 
         return $secureUrl;
     }
+
+    public function destroyByUrl(?string $url): void
+    {
+        if (! is_string($url) || $url === '') {
+            return;
+        }
+
+        $cfg = config('services.cloudinary', []);
+        foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
+            if (! is_string($cfg[$field] ?? null) || trim($cfg[$field]) === '') {
+                return;
+            }
+        }
+
+        $cloudName = trim($cfg['cloud_name']);
+        $prefix = "https://res.cloudinary.com/{$cloudName}/image/upload/";
+        if (! str_starts_with($url, $prefix)) {
+            return;
+        }
+
+        $rest = strtok(substr($url, strlen($prefix)), '?#');
+        $rest = preg_replace('#^v\d+/#', '', (string) $rest);
+        $publicId = preg_replace('/\.[^.\/]+$/', '', (string) $rest);
+        if (! is_string($publicId) || $publicId === '') {
+            return;
+        }
+
+        $timestamp = time();
+        $apiKey = trim($cfg['api_key']);
+        $apiSecret = trim($cfg['api_secret']);
+        $signature = sha1("public_id={$publicId}&timestamp={$timestamp}{$apiSecret}");
+
+        try {
+            Http::timeout(10)->asForm()->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/destroy", [
+                'public_id' => $publicId,
+                'api_key' => $apiKey,
+                'timestamp' => $timestamp,
+                'signature' => $signature,
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
 }

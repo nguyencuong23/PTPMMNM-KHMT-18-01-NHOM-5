@@ -57,23 +57,6 @@ class Category extends Model
         return $slug;
     }
 
-    public static function findOrCreateByName(string $name): self
-    {
-        $trimmed = mb_substr(trim($name), 0, 100);
-        $lower = mb_strtolower($trimmed, 'UTF-8');
-        $existing = static::query()->get()->first(
-            fn (self $category): bool => mb_strtolower($category->name, 'UTF-8') === $lower
-        );
-        if ($existing !== null) {
-            return $existing;
-        }
-
-        return static::create([
-            'name' => $trimmed,
-            'slug' => static::uniqueSlug($trimmed),
-        ]);
-    }
-
     protected static function booted(): void
     {
         static::creating(function (Category $category): void {

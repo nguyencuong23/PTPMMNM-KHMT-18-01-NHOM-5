@@ -96,6 +96,7 @@ class ProductController extends Controller
 
         $items = $filteredTotal > 0
             ? $query
+                ->with('category')
                 ->forPage($requestedPage, $perPage)
                 ->get()
             : new Collection;
@@ -198,6 +199,7 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product, CloudinaryUploader $uploader): RedirectResponse|JsonResponse
     {
+        $oldImageUrl = $product->image_url;
         $data = $request->safe()->only(['name', 'category_id', 'image_url', 'unit_price']);
         if ($request->hasFile('image')) {
             try {
@@ -215,6 +217,10 @@ class ProductController extends Controller
             report($exception);
 
             return $this->saveFailure($request);
+        }
+
+        if ($oldImageUrl !== ($data['image_url'] ?? $oldImageUrl)) {
+            $uploader->destroyByUrl($oldImageUrl);
         }
 
         $returnParams = $this->extractListParams(

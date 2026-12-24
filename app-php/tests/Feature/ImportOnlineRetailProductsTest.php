@@ -25,7 +25,7 @@ class ImportOnlineRetailProductsTest extends TestCase
     public function test_import_randomizes_stock_by_default_and_preserves_existing_codes_in_append_mode(): void
     {
         $owner = User::factory()->create(['is_owner' => true]);
-        $existing = Product::factory()->hidden()->create(['stock_code' => 'SP01']);
+        $existing = Product::factory()->hidden()->create(['stock_code' => 'sp01']);
         $existing->skus()->update(['stock' => 7]);
         $base = base_path();
         $dir = sys_get_temp_dir().'/retail-'.bin2hex(random_bytes(8));

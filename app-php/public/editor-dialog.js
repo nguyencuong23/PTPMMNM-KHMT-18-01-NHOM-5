@@ -91,13 +91,16 @@
             for (const [name, messages] of Object.entries(result.errors)) {
                 const input = form.elements.namedItem(name);
                 if (!input) continue;
+                const target = input.type === 'hidden'
+                    ? (input.closest('[data-category-picker]')?.querySelector('[data-category-trigger]') || input)
+                    : input;
                 const error = document.createElement('small');
                 error.className = 'error';
                 error.id = input.id + '-error';
                 error.textContent = messages[0];
-                input.closest('.field').append(error);
-                input.setAttribute('aria-invalid', 'true');
-                input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
+                target.closest('.field').append(error);
+                target.setAttribute('aria-invalid', 'true');
+                target.setAttribute('aria-describedby', [target.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
             }
             const first = form.querySelector('[aria-invalid]');
             first?.focus();

@@ -42,6 +42,9 @@ class AdminCategoryTest extends TestCase
             'https://api.cloudinary.com/v1_1/demo-cloud/image/upload' => Http::response([
                 'secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/categories/decor.png',
             ]),
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy' => Http::response([
+                'result' => 'ok',
+            ]),
         ]);
 
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=');
@@ -99,6 +102,8 @@ class AdminCategoryTest extends TestCase
         $this->assertSame('TRANG-TRI', $category->fresh()->code);
         $this->assertSame('Trang trí nhà', $category->fresh()->name);
         $this->assertSame('https://example.com/decor-new.jpg', $category->fresh()->image_url);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy'
+            && ($request['public_id'] ?? '') === 'categories/decor');
 
         // Delete category nullifies products.category_id.
         $this->actingAs($owner)->delete(route('admin.categories.destroy', $category))

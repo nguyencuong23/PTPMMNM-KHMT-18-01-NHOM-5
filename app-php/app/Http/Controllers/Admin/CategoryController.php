@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Services\AdminCounts;
 use App\Services\CloudinaryUploader;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,12 @@ class CategoryController extends Controller
 
         try {
             DB::transaction(fn () => Category::create($data));
+        } catch (UniqueConstraintViolationException $exception) {
+            $request->flashFormContext();
+            $this->throwDuplicateValidation($data);
+            report($exception);
+
+            return $this->saveFailure($request);
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
@@ -89,6 +96,7 @@ class CategoryController extends Controller
 
     public function update(CategoryRequest $request, Category $category, CloudinaryUploader $uploader): RedirectResponse|JsonResponse
     {
+        $oldImageUrl = $category->image_url;
         $data = $request->safe()->only(['code', 'name', 'image_url']);
         if ($request->hasFile('image')) {
             try {
@@ -102,11 +110,21 @@ class CategoryController extends Controller
 
         try {
             DB::transaction(fn () => $category->update($data));
+        } catch (UniqueConstraintViolationException $exception) {
+            $request->flashFormContext();
+            $this->throwDuplicateValidation($data, $category->id);
+            report($exception);
+
+            return $this->saveFailure($request);
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
 
             return $this->saveFailure($request);
+        }
+
+        if ($oldImageUrl !== ($data['image_url'] ?? $oldImageUrl)) {
+            $uploader->destroyByUrl($oldImageUrl);
         }
 
         $redirect = redirect()
@@ -116,9 +134,10 @@ class CategoryController extends Controller
         return $request->expectsJson() ? response()->json(['redirect' => $redirect->getTargetUrl()]) : $redirect;
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function destroy(Category $category, CloudinaryUploader $uploader): RedirectResponse
     {
         $name = $category->name;
+        $oldImageUrl = $category->image_url;
 
         try {
             $category->delete();
@@ -128,9 +147,32 @@ class CategoryController extends Controller
             return back()->with('error', 'Đã xảy ra lỗi. Vui lòng thử lại sau.');
         }
 
+        $uploader->destroyByUrl($oldImageUrl);
+
         return redirect()
             ->route('admin.categories.index')
             ->with('status', 'Đã xóa danh mục "'.$name.'".');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function throwDuplicateValidation(array $data, ?int $ignoreId = null): void
+    {
+        if (isset($data['code']) && Category::query()
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->whereRaw('LOWER(code) = ?', [strtolower((string) $data['code'])])
+            ->exists()) {
+            throw ValidationException::withMessages(['code' => 'Mã danh mục đã được sử dụng.']);
+        }
+
+        $lowerName = isset($data['name']) ? mb_strtolower((string) $data['name'], 'UTF-8') : null;
+        if ($lowerName !== null && Category::query()
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->pluck('name')
+            ->contains(fn (string $existing): bool => mb_strtolower($existing, 'UTF-8') === $lowerName)) {
+            throw ValidationException::withMessages(['name' => 'Tên danh mục đã tồn tại.']);
+        }
     }
 
     private function saveFailure(CategoryRequest $request): RedirectResponse|JsonResponse

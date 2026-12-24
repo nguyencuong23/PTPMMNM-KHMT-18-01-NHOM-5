@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Models\User;
 use App\Services\AdminCounts;
 use App\Services\SalesCsvImportService;
@@ -68,7 +69,13 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
             $this->info(sprintf('Đã đọc xong %d sản phẩm. Đang ghi vào cơ sở dữ liệu...', count($products)));
 
             $inserted = DB::transaction(function () use ($products, $overwrite, $stock, $owner): int {
-                $existing = Product::pluck('id', 'stock_code')->all();
+                $existing = [];
+                $existingCodes = [];
+                foreach (Product::pluck('id', 'stock_code') as $code => $id) {
+                    $upper = strtoupper((string) $code);
+                    $existing[$upper] = (int) $id;
+                    $existingCodes[$upper] = (string) $code;
+                }
                 $newProducts = array_diff_key($products, $existing);
                 $productsToWrite = $overwrite ? $products : $newProducts;
                 if ($productsToWrite === []) {
@@ -96,7 +103,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 }
 
                 $productRows = array_map(static fn (array $record): array => [
-                    'stock_code' => $record['stock_code'],
+                    'stock_code' => $existingCodes[$record['stock_code']] ?? $record['stock_code'],
                     'name' => $record['name'],
                     'category_id' => $record['category'] !== null ? $categoryMap[mb_strtolower($record['category'], 'UTF-8')] : null,
                     'unit_price' => $record['unit_price'],
@@ -179,6 +186,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
 
                 AdminCounts::invalidate(Category::class);
                 AdminCounts::invalidate(Product::class);
+                AdminCounts::invalidate(Sku::class);
 
                 return count($newProducts);
             }, 3);

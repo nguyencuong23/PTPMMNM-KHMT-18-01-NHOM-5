@@ -143,6 +143,9 @@
     color: var(--color-muted);
     background: var(--color-surface-muted);
 }
+.cat-summary {
+    margin: 0;
+}
 .cat-thumb-preview {
     width: 96px;
     height: 96px;

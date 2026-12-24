@@ -19,7 +19,7 @@ class ExploreController extends Controller
 
         return Sku::query()->whereIn('code', $codes)->where('is_active', true)
             ->whereHas('product', fn ($query) => $query->active())
-            ->with(['product.skus' => fn ($query) => $query->where('is_active', true)->orderBy('id')])
+            ->with(['product.category', 'product.skus' => fn ($query) => $query->where('is_active', true)->orderBy('id')])
             ->get()->keyBy('code');
     }
 

@@ -192,16 +192,4 @@
             </div>
         </section>
     </x-admin-shell>
-
-    <script>
-        (() => {
-            const codeInput = document.getElementById('stock_code');
-            if (codeInput) {
-                codeInput.addEventListener('input', () => {
-                    const upper = codeInput.value.toUpperCase();
-                    if (upper !== codeInput.value) codeInput.value = upper;
-                });
-            }
-        })();
-    </script>
 @endsection

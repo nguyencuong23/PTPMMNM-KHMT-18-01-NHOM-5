@@ -37,7 +37,7 @@
                 :empty="$categories->isEmpty()"
             >
                 <x-slot:tabs>
-                    <p class="muted" style="margin:0;">Tổng cộng <strong>{{ number_format($totalCount, 0, ',', '.') }}</strong> danh mục</p>
+                    <p class="muted cat-summary">Tổng cộng <strong>{{ number_format($totalCount, 0, ',', '.') }}</strong> danh mục</p>
                 </x-slot:tabs>
 
                 <x-slot:emptyState>

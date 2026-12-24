@@ -521,9 +521,12 @@ class ProductFormTest extends TestCase
             'services.cloudinary.folder' => 'CCTV_Shopping',
         ]);
 
-        Http::fakeSequence('https://api.cloudinary.com/v1_1/demo-cloud/image/upload')
-            ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/products/first.webp'])
-            ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v2/products/second.webp']);
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/upload' => Http::sequence()
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/products/first.webp'])
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v2/products/second.webp']),
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy' => Http::response(['result' => 'ok']),
+        ]);
 
         $this->actingAs($owner)->post(route('admin.products.store'), [
             'stock_code' => 'SP-CLD',
@@ -544,7 +547,9 @@ class ProductFormTest extends TestCase
         $product->refresh();
         $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v2/products/second.webp', $product->image_url);
 
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy'
+            && ($request['public_id'] ?? '') === 'products/first');
         Http::assertSent(function ($request) {
             if ($request->url() !== 'https://api.cloudinary.com/v1_1/demo-cloud/image/upload') {
                 return false;
