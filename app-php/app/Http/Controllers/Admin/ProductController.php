@@ -15,9 +15,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -131,7 +133,17 @@ class ProductController extends Controller
 
     public function store(ProductRequest $request): RedirectResponse|JsonResponse
     {
-        $product = new Product($request->safe()->only(['stock_code', 'name', 'unit_price']));
+        $data = $request->safe()->only(['stock_code', 'name', 'category', 'image_url', 'unit_price']);
+        if ($request->hasFile('image')) {
+            try {
+                $data['image_url'] = $this->uploadImage($request->file('image'));
+            } catch (ValidationException $exception) {
+                $request->flashFormContext();
+                throw $exception;
+            }
+        }
+
+        $product = new Product($data);
         $product->is_active = true;
 
         try {
@@ -185,8 +197,18 @@ class ProductController extends Controller
 
     public function update(ProductRequest $request, Product $product): RedirectResponse|JsonResponse
     {
+        $data = $request->safe()->only(['name', 'category', 'image_url', 'unit_price']);
+        if ($request->hasFile('image')) {
+            try {
+                $data['image_url'] = $this->uploadImage($request->file('image'));
+            } catch (ValidationException $exception) {
+                $request->flashFormContext();
+                throw $exception;
+            }
+        }
+
         try {
-            DB::transaction(fn () => $product->update($request->safe()->only(['name', 'unit_price'])));
+            DB::transaction(fn () => $product->update($data));
         } catch (QueryException $exception) {
             $request->flashFormContext();
             report($exception);
@@ -259,6 +281,70 @@ class ProductController extends Controller
         return redirect()
             ->route('admin.products.index', $returnParams)
             ->with('status', 'Đã bỏ ẩn sản phẩm "'.$product->name.'".');
+    }
+
+    private function uploadImage(UploadedFile $file): string
+    {
+        $cfg = config('services.cloudinary', []);
+        foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
+            if (! is_string($cfg[$field] ?? null) || trim($cfg[$field]) === '') {
+                throw ValidationException::withMessages([
+                    'image' => 'Chưa cấu hình Cloudinary trong tệp .env.',
+                ]);
+            }
+        }
+
+        $cloudName = trim($cfg['cloud_name']);
+        $apiKey = trim($cfg['api_key']);
+        $apiSecret = trim($cfg['api_secret']);
+        $folder = trim((string) ($cfg['folder'] ?? 'products'));
+        $timestamp = time();
+
+        $signParams = array_filter([
+            'folder' => $folder,
+            'timestamp' => (string) $timestamp,
+        ], fn (string $v): bool => $v !== '');
+        ksort($signParams);
+        $signature = sha1(
+            collect($signParams)->map(fn (string $v, string $k): string => "{$k}={$v}")->implode('&').$apiSecret
+        );
+
+        try {
+            $payload = [
+                'api_key' => $apiKey,
+                'timestamp' => $timestamp,
+                'signature' => $signature,
+            ];
+            if ($folder !== '') {
+                $payload['folder'] = $folder;
+            }
+
+            $stream = fopen($file->getRealPath(), 'r');
+            try {
+                $response = Http::timeout(20)
+                    ->attach('file', $stream, $file->getClientOriginalName())
+                    ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", $payload);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
+            ]);
+        }
+
+        $secureUrl = $response->json('secure_url');
+        if (! $response->successful() || ! is_string($secureUrl) || $secureUrl === '') {
+            throw ValidationException::withMessages([
+                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
+            ]);
+        }
+
+        return $secureUrl;
     }
 
     private function saveFailure(ProductRequest $request): RedirectResponse|JsonResponse
@@ -335,10 +421,10 @@ class ProductController extends Controller
     {
         return $excel->downloadXlsx(
             'mau-import-san-pham.xlsx',
-            ['stock_code', 'name', 'unit_price', 'is_active', 'stock_quantity'],
+            ['stock_code', 'name', 'category', 'image_url', 'unit_price', 'is_active', 'stock_quantity'],
             [
-                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 35000, 1, 50],
-                ['SP-DEMO-02', 'Bàn chải lông mềm', 22000, 1, 20],
+                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 'Phụ kiện & chăm sóc cá nhân', '', 35000, 1, 50],
+                ['SP-DEMO-02', 'Bàn chải lông mềm', 'Phụ kiện & chăm sóc cá nhân', '', 22000, 1, 20],
             ]
         );
     }
@@ -363,6 +449,8 @@ class ProductController extends Controller
                 $rows[] = [
                     $product->stock_code,
                     $product->name,
+                    $product->category,
+                    $product->image_url,
                     (float) $product->unit_price,
                     $product->statusLabel(),
                     $product->skus->firstWhere('is_primary', true)?->stock,
@@ -372,7 +460,7 @@ class ProductController extends Controller
 
         return $excel->downloadXlsx(
             'danh-sach-san-pham.xlsx',
-            ['Mã SP', 'Tên sản phẩm', 'Đơn giá', 'Trạng thái', 'Tồn kho SKU gốc'],
+            ['Mã SP', 'Tên sản phẩm', 'Danh mục', 'URL ảnh', 'Đơn giá', 'Trạng thái', 'Tồn kho SKU gốc'],
             $rows
         );
     }
@@ -415,6 +503,8 @@ class ProductController extends Controller
         }
 
         $stockIdx = array_search('stock_quantity', $header, true);
+        $categoryIdx = array_search('category', $header, true);
+        $imageUrlIdx = array_search('image_url', $header, true);
         $rules = ProductRequest::productRules() + [
             'stock_code' => ['required', 'alpha_dash:ascii', 'max:32'],
             'is_active' => ['boolean'],
@@ -422,7 +512,7 @@ class ProductController extends Controller
         ];
 
         try {
-            [$created, $updated] = DB::transaction(function () use ($rows, $rules, $codeIdx, $nameIdx, $priceIdx, $activeIdx, $stockIdx) {
+            [$created, $updated] = DB::transaction(function () use ($rows, $rules, $codeIdx, $nameIdx, $priceIdx, $activeIdx, $stockIdx, $categoryIdx, $imageUrlIdx) {
                 $created = $updated = 0;
                 foreach (array_slice($rows, 1, null, true) as $i => $row) {
                     $data = [
@@ -430,6 +520,14 @@ class ProductController extends Controller
                         'name' => $row[$nameIdx] ?? '',
                         'unit_price' => str_replace(',', '.', $row[$priceIdx] ?? ''),
                     ];
+                    if ($categoryIdx !== false) {
+                        $category = trim((string) ($row[$categoryIdx] ?? ''));
+                        $data['category'] = $category !== '' ? $category : null;
+                    }
+                    if ($imageUrlIdx !== false) {
+                        $imageUrl = trim((string) ($row[$imageUrlIdx] ?? ''));
+                        $data['image_url'] = $imageUrl !== '' ? $imageUrl : null;
+                    }
                     if ($stockIdx !== false && ($row[$stockIdx] ?? '') !== '') {
                         $data['stock_quantity'] = $row[$stockIdx];
                     }

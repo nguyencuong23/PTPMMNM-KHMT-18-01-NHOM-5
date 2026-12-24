@@ -6,8 +6,10 @@
     $errors = $replayProductForm ? $errors : new \Illuminate\Support\ViewErrorBag;
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
+    $categoryValue = $hasOldInput ? old('category') : ($product?->category ?? null);
+    $imageUrlValue = $hasOldInput ? old('image_url') : ($product?->image_url ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
-    $focusField = collect($isEditing ? ['name', 'unit_price'] : ['stock_code', 'name', 'unit_price'])
+    $focusField = collect($isEditing ? ['name', 'category', 'image', 'image_url', 'unit_price'] : ['stock_code', 'name', 'category', 'image', 'image_url', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
 
     $returnParams = $returnParams ?? [];
@@ -23,6 +25,7 @@
 
                 <form class="auth-form" method="POST"
                     action="{{ $isEditing ? route('admin.products.update', $product) : route('admin.products.store') }}"
+                    enctype="multipart/form-data"
                     novalidate>
                     @csrf
                     @if ($isEditing)
@@ -74,6 +77,48 @@
                         </div>
                         @error('name')
                             <small class="error" id="name-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="category">Danh mục</label>
+                        <div class="field-control">
+                            <input id="category" name="category" type="text" autocomplete="off" maxlength="100"
+                                @if (is_string($categoryValue)) value="{{ $categoryValue }}" @endif
+                                @if ($errors->has('category')) aria-invalid="true" aria-describedby="category-error" @endif
+                                @if ($focusField === 'category') autofocus @endif>
+                        </div>
+                        @error('category')
+                            <small class="error" id="category-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image">Ảnh sản phẩm (tải lên Cloudinary)</label>
+                        <div class="field-control">
+                            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                                @if ($errors->has('image')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image-hint '.($errors->has('image') ? 'image-error' : '')) }}"
+                                @if ($focusField === 'image') autofocus @endif>
+                        </div>
+                        <small id="image-hint">Tùy chọn. JPG, PNG hoặc WebP, tối đa 5 MB. Nếu chọn ảnh mới sẽ tự ghi vào URL ảnh.</small>
+                        @error('image')
+                            <small class="error" id="image-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image_url">URL ảnh</label>
+                        <div class="field-control">
+                            <input id="image_url" name="image_url" type="text" autocomplete="off" maxlength="2048"
+                                @if (is_string($imageUrlValue)) value="{{ $imageUrlValue }}" @endif
+                                @if ($errors->has('image_url')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image_url-hint '.($errors->has('image_url') ? 'image_url-error' : '')) }}"
+                                @if ($focusField === 'image_url') autofocus @endif>
+                        </div>
+                        <small id="image_url-hint">Tùy chọn. Dùng URL http/https hoặc đường dẫn nội bộ (ví dụ: images/products/mug.jpg).</small>
+                        @error('image_url')
+                            <small class="error" id="image_url-error" role="alert">{{ $message }}</small>
                         @enderror
                     </div>
 
