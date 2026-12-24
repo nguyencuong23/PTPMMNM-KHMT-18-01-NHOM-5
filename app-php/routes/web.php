@@ -85,9 +85,7 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::post('/recommendations/evaluate', [RecommendationController::class, 'evaluate'])->name('recommendations.evaluate');
 
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-        Route::get('/products/template', [ProductController::class, 'template'])->name('products.template');
         Route::get('/products/export', [ProductController::class, 'export'])->name('products.export');
-        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
         Route::get('/products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');

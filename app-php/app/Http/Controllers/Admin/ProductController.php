@@ -20,7 +20,6 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -355,18 +354,6 @@ class ProductController extends Controller
         return $params;
     }
 
-    public function template(ExcelSpreadsheetService $excel): BinaryFileResponse
-    {
-        return $excel->downloadXlsx(
-            'mau-import-san-pham.xlsx',
-            ['stock_code', 'name', 'category', 'image_url', 'unit_price', 'is_active', 'stock_quantity'],
-            [
-                ['SP-DEMO-01', 'Kem đánh răng thảo dược 150g', 'Phụ kiện', '', 35000, 1, 50],
-                ['SP-DEMO-02', 'Bàn chải lông mềm', 'Phụ kiện', '', 22000, 1, 20],
-            ]
-        );
-    }
-
     public function export(Request $request, ExcelSpreadsheetService $excel): BinaryFileResponse
     {
         $statusFilter = $this->normalizeStatus($request->query('status'));
@@ -401,122 +388,6 @@ class ProductController extends Controller
             ['Mã SP', 'Tên sản phẩm', 'Danh mục', 'URL ảnh', 'Đơn giá', 'Trạng thái', 'Tồn kho SKU gốc'],
             $rows
         );
-    }
-
-    public function import(Request $request, ExcelSpreadsheetService $excel): RedirectResponse
-    {
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
-        ], [
-            'file.required' => 'Vui lòng chọn tệp Excel hoặc CSV để nhập.',
-            'file.mimes' => 'Chỉ hỗ trợ tệp định dạng .xlsx hoặc .csv.',
-        ]);
-
-        $uploaded = $validated['file'];
-
-        try {
-            $rows = $excel->readRows($uploaded->getRealPath(), (string) $uploaded->getClientOriginalExtension());
-        } catch (Throwable) {
-            return redirect()
-                ->route('admin.products.index')
-                ->with('error', 'Không thể đọc tệp Excel/CSV. Vui lòng dùng đúng tệp mẫu.');
-        }
-
-        if (count($rows) < 2) {
-            return redirect()
-                ->route('admin.products.index')
-                ->with('error', 'Tệp không có dữ liệu sản phẩm để nhập.');
-        }
-
-        $header = array_map(fn (string $h): string => mb_strtolower(trim($h)), $rows[0]);
-        $codeIdx = array_search('stock_code', $header, true);
-        $nameIdx = array_search('name', $header, true);
-        $priceIdx = array_search('unit_price', $header, true);
-        $activeIdx = array_search('is_active', $header, true);
-
-        if ($codeIdx === false || $nameIdx === false || $priceIdx === false) {
-            return redirect()
-                ->route('admin.products.index')
-                ->with('error', 'Thiếu cột bắt buộc (stock_code, name, unit_price). Hãy tải tệp mẫu để đối chiếu.');
-        }
-
-        $stockIdx = array_search('stock_quantity', $header, true);
-        $categoryIdx = array_search('category', $header, true);
-        $imageUrlIdx = array_search('image_url', $header, true);
-        $rules = ProductRequest::productRules() + [
-            'stock_code' => ['required', 'alpha_dash:ascii', 'max:32'],
-            'category' => ['nullable', 'string', 'max:100'],
-            'is_active' => ['boolean'],
-            'stock_quantity' => ['integer', 'min:0', 'max:2147483647'],
-        ];
-
-        try {
-            [$created, $updated] = DB::transaction(function () use ($rows, $rules, $codeIdx, $nameIdx, $priceIdx, $activeIdx, $stockIdx, $categoryIdx, $imageUrlIdx) {
-                $created = $updated = 0;
-                $categoryIds = [];
-                foreach (array_slice($rows, 1, null, true) as $i => $row) {
-                    $data = [
-                        'stock_code' => strtoupper($row[$codeIdx] ?? ''),
-                        'name' => $row[$nameIdx] ?? '',
-                        'unit_price' => str_replace(',', '.', $row[$priceIdx] ?? ''),
-                    ];
-                    if ($categoryIdx !== false) {
-                        $category = trim((string) ($row[$categoryIdx] ?? ''));
-                        $data['category'] = $category !== '' ? $category : null;
-                    }
-                    if ($imageUrlIdx !== false) {
-                        $imageUrl = trim((string) ($row[$imageUrlIdx] ?? ''));
-                        $data['image_url'] = $imageUrl !== '' ? $imageUrl : null;
-                    }
-                    if ($stockIdx !== false && ($row[$stockIdx] ?? '') !== '') {
-                        $data['stock_quantity'] = $row[$stockIdx];
-                    }
-                    if ($activeIdx !== false && ($row[$activeIdx] ?? '') !== '') {
-                        $data['is_active'] = match (mb_strtolower($row[$activeIdx])) {
-                            '0', 'false', 'no', 'ẩn', 'đã ẩn', 'hidden' => false,
-                            '1', 'true', 'yes', 'đang bán', 'active' => true,
-                            default => null,
-                        };
-                    }
-
-                    $validator = Validator::make($data, $rules);
-                    if ($validator->fails()) {
-                        $field = array_key_first($validator->failed());
-                        throw ValidationException::withMessages(['file' => 'Dòng '.($i + 1).": cột {$field} không hợp lệ. Hãy sửa tệp và nhập lại."]);
-                    }
-                    if ($categoryIdx !== false) {
-                        $categoryName = $data['category'];
-                        unset($data['category']);
-                        if ($categoryName !== null) {
-                            $categoryKey = mb_strtolower($categoryName, 'UTF-8');
-                            $categoryIds[$categoryKey] ??= Category::findOrCreateByName($categoryName)->id;
-                            $data['category_id'] = $categoryIds[$categoryKey];
-                        } else {
-                            $data['category_id'] = null;
-                        }
-                    }
-                    $stock = $data['stock_quantity'] ?? null;
-                    unset($data['stock_quantity']);
-                    $product = Product::updateOrCreate(['stock_code' => $data['stock_code']], $data);
-                    if ($stock !== null) {
-                        $product->setPrimaryStock((int) $stock, auth()->id(), 'Nhập Excel sản phẩm');
-                    }
-                    $product->wasRecentlyCreated ? $created++ : $updated++;
-                }
-
-                return [$created, $updated];
-            }, 3);
-        } catch (ValidationException $e) {
-            return back()->with('error', $e->errors()['file'][0]);
-        } catch (Throwable $e) {
-            report($e);
-
-            return back()->with('error', 'Không thể lưu sản phẩm. Chưa nhập dòng nào. Vui lòng thử lại sau.');
-        }
-
-        $msg = "Đã nhập xong: thêm mới {$created}, cập nhật {$updated} sản phẩm.";
-
-        return redirect()->route('admin.products.index')->with('status', $msg);
     }
 
     /**

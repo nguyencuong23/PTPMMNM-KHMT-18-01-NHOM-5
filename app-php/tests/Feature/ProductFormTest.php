@@ -21,28 +21,6 @@ class ProductFormTest extends TestCase
         $this->assertEmpty(config('database.connections.sqlite.url'));
     }
 
-    public function test_product_import_is_atomic_and_preserves_unspecified_fields(): void
-    {
-        $this->actingAs(User::factory()->create(['is_owner' => true]));
-        $product = Product::factory()->hidden()->create(['stock_code' => 'OLD']);
-        $product->skus()->update(['stock' => 7]);
-        $import = fn ($csv) => $this->post('/admin/products/import', [
-            'file' => UploadedFile::fake()->createWithContent('items.csv', $csv),
-        ]);
-        $header = "stock_code,name,unit_price\n";
-        foreach (['0', '1.234', '10000000000'] as $price) {
-            $import($header."NEW,Test,10\nOLD,Updated,$price")->assertSessionHas('error');
-            $this->assertDatabaseCount('products', 1);
-        }
-        $import($header.'OLD,Updated,12.50')->assertSessionHas('status');
-        $this->assertFalse($product->refresh()->is_active);
-        $this->assertSame(7, $product->skus()->first()->stock);
-        $this->assertSame('12.50', $product->unit_price);
-        $import("stock_code,name,unit_price,is_active,stock_quantity\nOLD,New,10,,0")->assertSessionHas('status');
-        $this->assertSame(0, $product->skus()->first()->stock);
-        $this->assertFalse($product->is_active);
-    }
-
     public function test_guests_and_customers_cannot_access_product_management(): void
     {
         $product = Product::create([
