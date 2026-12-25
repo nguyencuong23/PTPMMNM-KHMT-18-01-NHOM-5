@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class Recommender
 {
@@ -237,5 +238,106 @@ class Recommender
         }
 
         return $published->ok() && $published->json('run_id') === $id;
+    }
+
+    public function embeddingStatus(): ?array
+    {
+        try {
+            $response = $this->api()->get('/embeddings/status');
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data)) {
+            return null;
+        }
+        if ($data === []) {
+            return [];
+        }
+
+        return Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'nullable|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->passes() ? $data : null;
+    }
+
+    public function trainEmbeddings(array $items): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->timeout(600)->post('/embeddings/train', ['items' => $items]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if ($response->status() === 409) {
+            return ['conflict' => true];
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'nullable|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->fails()) {
+            return null;
+        }
+
+        Cache::put(TrainRecommendations::key('version'), (string) Str::uuid(), 60);
+
+        return $data;
+    }
+
+    public function updateEmbeddingThreshold(float $minScore): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->post('/embeddings/threshold', ['min_score' => $minScore]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'required|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->fails()) {
+            return null;
+        }
+
+        Cache::put(TrainRecommendations::key('version'), (string) Str::uuid(), 60);
+
+        return $data;
+    }
+
+    public function similarEmbeddings(string $code): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->get('/embeddings/similar', ['code' => $code]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'code' => 'required|string|max:32',
+            'items' => 'present|array|max:20',
+            'items.*.code' => 'required|string|max:32',
+            'items.*.score' => 'required|numeric|min:0|max:1',
+        ])->fails()) {
+            return null;
+        }
+
+        return $data['items'];
     }
 }

@@ -79,6 +79,9 @@ Route::middleware(['auth', 'owner'])->group(function () {
 
         Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
         Route::get('/recommendations/embeddings', [RecommendationController::class, 'embeddings'])->name('recommendations.embeddings');
+        Route::post('/recommendations/embeddings/train', [RecommendationController::class, 'trainEmbeddings'])->name('recommendations.embeddings.train');
+        Route::post('/recommendations/embeddings/threshold', [RecommendationController::class, 'updateEmbeddingThreshold'])->name('recommendations.embeddings.threshold');
+        Route::get('/recommendations/embeddings/similar', [RecommendationController::class, 'similarEmbeddings'])->name('recommendations.embeddings.similar');
         Route::get('/recommendations/pair', [RecommendationController::class, 'show'])->name('recommendations.show');
         Route::get('/recommendations/progress', [RecommendationController::class, 'progress'])->name('recommendations.progress');
         Route::post('/recommendations', [RecommendationController::class, 'train'])->name('recommendations.train');

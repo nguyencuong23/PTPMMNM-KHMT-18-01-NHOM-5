@@ -20,8 +20,12 @@ class RecommendationTest(unittest.TestCase):
             del os.environ["MODEL_DB"]
             main.install_pretrained()
             self.assertEqual(main.status()["invoices"], 19699)
+            self.assertGreater(main.embedding_status()["count"], 0)
             self.assertEqual(main.recommend(main.Cart(codes=["22910"]))["codes"][:3],
                              ["22086", "22952", "22909"])
+            ex_rec = main.recommend(main.Cart(codes=["EX1205"]))
+            self.assertTrue(ex_rec["codes"])
+            self.assertEqual(ex_rec["basis"], {})
             os.environ["RECOMMENDER_TOKEN"] = "test"
             pair = main.pair_detail("DEMO-BC", "DEMO-KDR", "Bearer test")
             self.assertEqual((len(pair["invoices"]), pair["first_total"]), (6, 8))
@@ -89,3 +93,125 @@ class RecommendationTest(unittest.TestCase):
             test = main.Baskets(run_id=history.run_id, invoices={"8": ["A", "D"], "9": ["A"]})
             self.assertEqual(main.evaluate(test, token), dict(tested=1, hits=1, baseline=0, skipped=1))
             self.assertEqual(main.status()["invoices"], 7)
+
+    def test_embeddings_train_similar_and_recommend_fallback(self):
+        import numpy as np
+
+        vectors = {
+            "Chuột không dây": np.array([1.0, 0.0, 0.0], dtype=np.float32),
+            "Lót chuột": np.array([0.9, 0.4359, 0.0], dtype=np.float32),
+            "Bàn phím cơ": np.array([0.8, 0.6, 0.0], dtype=np.float32),
+            "Ấm trà sứ": np.array([0.0, 0.0, 1.0], dtype=np.float32),
+            "Đèn bàn": np.array([0.0, 1.0, 0.0], dtype=np.float32),
+        }
+
+        def fake_encode(texts):
+            return np.stack([vectors[t] for t in texts])
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            main, "database", Path(temp) / "rules.sqlite"
+        ), patch.dict(os.environ, RECOMMENDER_TOKEN="test"), patch.object(
+            main, "encode_texts", side_effect=fake_encode
+        ):
+            token = "Bearer test"
+            catalog = main.EmbeddingCatalog(items=[
+                main.EmbeddingItem(code="MOUSE", text="Chuột không dây"),
+                main.EmbeddingItem(code="PAD", text="Lót chuột"),
+                main.EmbeddingItem(code="KB", text="Bàn phím cơ"),
+                main.EmbeddingItem(code="TEA", text="Ấm trà sứ"),
+                main.EmbeddingItem(code="LAMP", text="Đèn bàn"),
+            ])
+
+            self.assertEqual(main.embedding_status(), {})
+            with self.assertRaises(main.HTTPException):
+                main.train_embeddings(catalog, "Bearer invalid")
+            with self.assertRaises(main.HTTPException):
+                main.embedding_similar("MOUSE", "Bearer invalid")
+
+            stats = main.train_embeddings(catalog, token)
+            self.assertEqual(stats["model"], main.EMBEDDING_MODEL)
+            self.assertEqual(stats["count"], 5)
+            self.assertEqual(main.embedding_status(), stats)
+
+            similar = main.embedding_similar("MOUSE", token)["items"]
+            self.assertEqual([item["code"] for item in similar], ["PAD", "KB"])
+            self.assertGreater(similar[0]["score"], similar[1]["score"])
+
+            # Fallback sang embedding nhưng không gán basis (tránh link hóa đơn giả).
+            rec = main.recommend(main.Cart(codes=["MOUSE"]))
+            self.assertEqual(rec["codes"], ["PAD", "KB"])
+            self.assertEqual(rec["basis"], {})
+
+            # Luật hóa đơn vẫn đứng trước embedding và evaluate() không dùng embedding.
+            history = main.History(
+                run_id=uuid4(),
+                source="all",
+                until="2026-01-01",
+                invoices={"1": ["MOUSE", "TEA"], "2": ["MOUSE", "TEA"]},
+                sold={"MOUSE": 2, "TEA": 2},
+            )
+            main.train(history, token)
+            main.publish(history.run_id, token)
+
+            rec_mixed = main.recommend(main.Cart(codes=["MOUSE"]))
+            self.assertEqual(rec_mixed["codes"], ["TEA", "PAD", "KB"])
+            self.assertEqual(rec_mixed["basis"], {"TEA": "MOUSE"})
+
+            eval_res = main.evaluate(
+                main.Baskets(run_id=history.run_id, invoices={"3": ["MOUSE", "PAD"]}),
+                token,
+            )
+            self.assertEqual(eval_res, dict(tested=1, hits=0, baseline=0, skipped=0))
+
+            # Ngưỡng mặc định 0.55 và đổi ngưỡng áp dụng ngay không cần train lại.
+            self.assertEqual(stats["min_score"], main.DEFAULT_EMBEDDING_MIN_SCORE)
+            with self.assertRaises(main.HTTPException):
+                main.update_embedding_threshold(main.EmbeddingThreshold(min_score=0.85), "Bearer invalid")
+            updated = main.update_embedding_threshold(main.EmbeddingThreshold(min_score=0.85), token)
+            self.assertEqual(updated["min_score"], 0.85)
+            self.assertEqual([item["code"] for item in main.embedding_similar("MOUSE", token)["items"]], ["PAD"])
+            self.assertEqual(main.recommend(main.Cart(codes=["MOUSE"]))["codes"], ["TEA", "PAD"])
+            # Train lại vẫn giữ nguyên ngưỡng đã đặt.
+            retrained = main.train_embeddings(catalog, token)
+            self.assertEqual(retrained["min_score"], 0.85)
+
+    def test_tier2_bridge_respects_threshold(self):
+        import numpy as np
+
+        vectors = {
+            "NEW": np.array([1.0, 0.0], dtype=np.float32),
+            "SIM_HIGH": np.array([0.8, 0.6], dtype=np.float32),   # cos = 0.80 (>= 0.75)
+            "SIM_LOW": np.array([0.72, 0.694], dtype=np.float32), # cos ~ 0.72 (< 0.75, >= 0.70)
+            "BUY_WITH_HIGH": np.array([0.0, 1.0], dtype=np.float32),
+            "BUY_WITH_LOW": np.array([0.0, 1.0], dtype=np.float32),
+        }
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            main, "database", Path(temp) / "rules.sqlite"
+        ), patch.dict(os.environ, RECOMMENDER_TOKEN="test"), patch.object(
+            main, "encode_texts", side_effect=lambda ts: np.stack([vectors[t] for t in ts])
+        ):
+            token = "Bearer test"
+            catalog = main.EmbeddingCatalog(items=[
+                main.EmbeddingItem(code=k, text=k) for k in vectors
+            ])
+            main.train_embeddings(catalog, token)
+            history = main.History(
+                run_id=uuid4(),
+                source="all",
+                invoices={
+                    "1": ["SIM_HIGH", "BUY_WITH_HIGH"],
+                    "2": ["SIM_LOW", "BUY_WITH_LOW"],
+                },
+                sold={"SIM_HIGH": 1, "BUY_WITH_HIGH": 1, "SIM_LOW": 1, "BUY_WITH_LOW": 1},
+            )
+            main.train(history, token)
+            main.publish(history.run_id, token)
+
+            rec = main.recommend(main.Cart(codes=["NEW"]))
+            self.assertEqual(rec["basis"], {})
+            # Tầng 2: SIM_HIGH (0.80) bắc cầu sang BUY_WITH_HIGH đứng trước tầng 3.
+            # SIM_LOW (0.72) không kích hoạt tầng 2 nên không kéo BUY_WITH_LOW lên.
+            self.assertEqual(rec["codes"][0], "BUY_WITH_HIGH")
+            self.assertNotIn("BUY_WITH_LOW", rec["codes"])
+            self.assertEqual(set(rec["codes"][1:]), {"SIM_HIGH", "SIM_LOW"})
