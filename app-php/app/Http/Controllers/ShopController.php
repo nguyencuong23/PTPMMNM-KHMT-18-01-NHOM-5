@@ -73,6 +73,17 @@ class ShopController extends Controller
             ->withQueryString()
             ->fragment('danh-gia');
 
+        if ($reviews->currentPage() > $reviews->lastPage()) {
+            $params = array_filter([
+                'id' => $product->id,
+                'rating' => $ratingFilter,
+                'sku' => is_scalar($request->query('sku')) ? $request->query('sku') : null,
+                'review_page' => $reviews->lastPage() > 1 ? $reviews->lastPage() : null,
+            ], fn ($value): bool => $value !== null);
+
+            return redirect(route('products.show', $params).'#danh-gia');
+        }
+
         $user = $request->user();
         $myReview = $user
             ? ProductReview::query()->where('product_id', $product->id)->where('user_id', $user->id)->first()

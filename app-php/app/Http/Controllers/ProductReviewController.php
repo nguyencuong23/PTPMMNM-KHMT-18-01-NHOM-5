@@ -23,11 +23,6 @@ class ProductReviewController extends Controller
                 ->with('error', 'Chỉ khách hàng đã đặt mua sản phẩm này (đơn chưa bị hủy hoặc giao thất bại) mới có thể gửi đánh giá.');
         }
 
-        if (ProductReview::query()->where('product_id', $product->id)->where('user_id', $user->id)->exists()) {
-            return redirect($targetUrl)
-                ->with('error', 'Bạn đã đánh giá sản phẩm này rồi. Bạn có thể chỉnh sửa đánh giá hiện có bên dưới.');
-        }
-
         $data = $request->safe()->only(['rating', 'comment']);
 
         try {
@@ -54,9 +49,7 @@ class ProductReviewController extends Controller
 
     public function update(ProductReviewRequest $request, ProductReview $review): RedirectResponse
     {
-        abort_if($review->user_id !== $request->user()->id, 403);
-
-        $targetUrl = route('products.show', $review->product_id).'#danh-gia';
+        $targetUrl = $this->redirectAfterChange($review);
         $data = $request->safe()->only(['rating', 'comment']);
 
         try {
@@ -81,8 +74,7 @@ class ProductReviewController extends Controller
     {
         abort_if($review->user_id !== $request->user()->id, 403);
 
-        $productId = $review->product_id;
-        $targetUrl = route('products.show', $productId).'#danh-gia';
+        $targetUrl = $this->redirectAfterChange($review);
 
         try {
             $review->delete();
@@ -95,5 +87,12 @@ class ProductReviewController extends Controller
 
         return redirect($targetUrl)
             ->with('status', 'Đã xóa đánh giá của bạn.');
+    }
+
+    private function redirectAfterChange(ProductReview $review): string
+    {
+        return $review->product?->is_active
+            ? route('products.show', $review->product_id).'#danh-gia'
+            : route('home');
     }
 }
