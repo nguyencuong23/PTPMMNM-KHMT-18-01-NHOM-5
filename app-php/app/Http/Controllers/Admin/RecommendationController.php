@@ -49,6 +49,30 @@ class RecommendationController extends Controller
         ]);
     }
 
+    public function embeddings(Request $request)
+    {
+        $q = trim($request->string('q')->limit(100, '')->toString());
+
+        $totalActive = Product::active()->count();
+        $inInvoiceCount = Product::active()
+            ->whereExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('invoice_items')
+                ->whereColumn('invoice_items.stock_code', 'products.stock_code'))
+            ->count();
+        $outsideCount = max(0, $totalActive - $inInvoiceCount);
+
+        $products = Product::active()
+            ->whereNotExists(fn ($sub) => $sub->selectRaw('1')
+                ->from('invoice_items')
+                ->whereColumn('invoice_items.stock_code', 'products.stock_code'))
+            ->when($q !== '', fn ($query) => $query->matchingSearch($q))
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.recommendations-embeddings', compact('products', 'q', 'totalActive', 'inInvoiceCount', 'outsideCount'));
+    }
+
     public function show(Request $request, Recommender $api)
     {
         $input = $request->validate([
@@ -57,8 +81,10 @@ class RecommendationController extends Controller
         ]);
         $first = $input['first'];
         $second = $input['second'];
-        $detail = $api->detail($first, $second);
+        $pendingDetail = $api->startDetail($first, $second);
         $names = Product::whereIn('stock_code', [$first, $second])->pluck('name', 'stock_code');
+
+        $detail = $pendingDetail();
 
         return view('admin.pair', compact('first', 'second', 'names', 'detail'));
     }

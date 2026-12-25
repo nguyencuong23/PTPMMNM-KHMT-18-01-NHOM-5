@@ -193,7 +193,7 @@
         @yield('content')
     </main>
 
-    @if (request()->routeIs('admin', 'admin.products.index', 'admin.invoices.index'))
+    @if (request()->routeIs('admin', 'admin.products.index', 'admin.categories.index', 'admin.skus.index', 'admin.invoices.index'))
         <x-editor-dialog />
     @endif
 

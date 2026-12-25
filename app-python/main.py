@@ -1,21 +1,45 @@
+import gzip
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, timezone
 from random import Random
 from itertools import islice
 from pathlib import Path
 from threading import Lock
+from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 
-app = FastAPI()
+def install_pretrained():
+    if "MODEL_DB" in os.environ or database.exists():
+        return
+    archive = Path(__file__).with_name("pretrained") / "online-retail-demo.gz"
+    with TemporaryDirectory(dir=database.parent) as folder:
+        staged = Path(folder) / "model.sqlite"
+        with gzip.open(archive, "rb") as source, staged.open("wb") as output:
+            shutil.copyfileobj(source, output)
+        # Publish only a complete file, without replacing a concurrent install.
+        try:
+            os.link(staged, database)
+        except FileExistsError:
+            pass
+
+
+@asynccontextmanager
+async def lifespan(app):
+    install_pretrained()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 database = Path(os.getenv("MODEL_DB", Path(__file__).with_name("model.sqlite")))
 training = Lock()
 progress = {}

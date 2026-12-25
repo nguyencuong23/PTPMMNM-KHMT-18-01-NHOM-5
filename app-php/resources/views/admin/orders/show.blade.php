@@ -30,30 +30,43 @@
             </section>
         @endif
 
-        @if ($actions)
+        @if ($order->status !== null && ($cancellation?->status !== 'pending' || $actions))
             <section class="order-panel" aria-labelledby="update-order-title">
                 <h2 id="update-order-title">Cập nhật đơn hàng</h2>
                 <form class="order-form" method="post" action="{{ route('admin.sales.update', $order->order_code) }}">
                     @csrf
                     @method('PATCH')
-                    <div class="field">
-                        <label for="sales-action">Thao tác</label>
-                        <select class="choice" name="action" id="sales-action" required @if($errors->has('action')) aria-invalid="true" aria-describedby="sales-action-error" @endif>
-                            <option value="">Chọn thao tác</option>
-                            @foreach ($actions as $value => $label)
-                                <option value="{{ $value }}" @selected(old('action') === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        @error('action') <p id="sales-action-error" class="order-error">{{ $message }}</p> @enderror
-                    </div>
-                    @if (array_intersect(array_keys($actions), App\Services\OrderLifecycle::TRACKING_ACTIONS))
+                    @if ($cancellation?->status !== 'pending')
+                        <div class="field">
+                            <label for="sales-status">Trạng thái đơn hàng</label>
+                            <select class="choice" name="status" id="sales-status" @if($errors->has('status')) aria-invalid="true" aria-describedby="sales-status-error" @endif>
+                                @foreach (App\Models\Order::STATUS_LABELS as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('status', $order->status) === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('status') <p id="sales-status-error" class="order-error">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+                    @if ($actions)
+                        <div class="field">
+                            <label for="sales-action">Thao tác</label>
+                            <select class="choice" name="action" id="sales-action" @if($errors->has('action')) aria-invalid="true" aria-describedby="sales-action-error" @endif>
+                                <option value="">Chọn thao tác</option>
+                                @foreach ($actions as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('action') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('action') <p id="sales-action-error" class="order-error">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+                    @if ($cancellation?->status !== 'pending' || array_intersect(array_keys($actions), App\Services\OrderLifecycle::TRACKING_ACTIONS))
                         <div class="field">
                             <label for="sales-tracking-code">Mã vận đơn</label>
                             <input name="tracking_code" id="sales-tracking-code" maxlength="100"
                                 value="{{ old('tracking_code', $order->tracking_code) }}"
                                 aria-describedby="sales-tracking-hint{{ $errors->has('tracking_code') ? ' sales-tracking-error' : '' }}"
                                 @if($errors->has('tracking_code')) aria-invalid="true" @endif>
-                            <small id="sales-tracking-hint">Áp dụng khi bàn giao vận chuyển hoặc cập nhật mã vận đơn.</small>
+                            <small id="sales-tracking-hint">Áp dụng khi bàn giao vận chuyển, đổi trạng thái hoặc cập nhật mã vận đơn.</small>
                             @error('tracking_code') <p id="sales-tracking-error" class="order-error">{{ $message }}</p> @enderror
                         </div>
                     @endif
@@ -68,8 +81,8 @@
                     <div class="order-actions"><button class="button">Lưu cập nhật</button></div>
                 </form>
             </section>
-        @elseif ($errors->has('action'))
-            <p class="order-error">{{ $errors->first('action') }}</p>
+        @elseif ($errors->has('action') || $errors->has('status'))
+            <p class="order-error">{{ $errors->first('action') ?: $errors->first('status') }}</p>
         @endif
 
         @include('order-details')

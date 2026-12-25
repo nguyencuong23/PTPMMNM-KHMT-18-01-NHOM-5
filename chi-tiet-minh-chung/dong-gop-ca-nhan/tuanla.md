@@ -1,22 +1,18 @@
-Nhóm 5
-Họ tên: La Anh Tuấn
-Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
+# Lã Anh Tuấn
 
-Quy tắc nhánh:
-tuanla/*
-tuanla/feat/*
-tuanla/fix/*
-tuanla/chore/*
-tuanla/docs/*
+Nhóm 5 · Đề tài 1 – Web bán hàng gợi ý sản phẩm mua kèm
 
-Mô tả đóng góp:
-- Phát triển **Phần 1 — Mục 3: Biểu mẫu thêm và sửa sản phẩm** trong khu vực quản trị:
-  - Thiết kế và triển khai một biểu mẫu dùng chung cho cả hai thao tác thêm mới và chỉnh sửa sản phẩm.
-  - Ở chế độ thêm mới: cho phép nhập mã hàng (`stock_code`), tên sản phẩm (`name`) và đơn giá (`unit_price`).
-  - Ở chế độ sửa: chỉ hiển thị mã hàng để xem, khóa không cho chỉnh sửa trên giao diện và đảm bảo phía Laravel chỉ cập nhật `name` và `unit_price` (kể cả khi request gửi lên có kèm `stock_code`).
-  - Hiển thị thông báo lỗi kiểm tra hợp lệ (thiếu dữ liệu, trùng mã hàng, đơn giá không hợp lệ) ngay dưới từng ô nhập; lưu thành công điều hướng về trang danh sách sản phẩm và chuẩn hóa `returnParams` giữ trạng thái quay về.
+Nhánh `tuanla/*` · [Sơ đồ kiến trúc](../../docs/kien-truc-he-thong.drawio) · Trang `Tuan-tuanla`
 
-Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Xanh lá (`#D5E8D4` / viền `#82B366`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Tuan-tuanla`** và tab **`Tong-quan-nhom-5`**):
-  - **Người dùng (Web)**: Biểu mẫu dùng chung Thêm / Sửa sản phẩm (khu vực quản trị).
-  - **Ứng dụng PHP (Laravel)**: Xử lý lưu/cập nhật biểu mẫu sản phẩm, kiểm tra hợp lệ dữ liệu (`ProductRequest`) và bảo vệ trường `stock_code` khi chỉnh sửa.
+## Phần việc và minh chứng
+
+| Công việc | Mã nguồn hiện tại | Commit |
+|---|---|---|
+| Dùng chung biểu mẫu thêm và sửa sản phẩm, khóa mã hàng khi sửa | [form.blade.php](../../app-php/resources/views/admin/products/form.blade.php) | [`cd43420`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/cd434200abec316b864f1562bed3d80168a6cd47) |
+| Kiểm tra mã hàng trùng kể cả khi khác chữ hoa, chữ thường | [ProductRequest.php](../../app-php/app/Http/Requests/ProductRequest.php) | [`12b0195`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/12b0195153af938c51dbd15f4ecacc5d83ac2818) |
+| Giữ điều kiện lọc khi quay lại danh sách sản phẩm | [ProductController.php](../../app-php/app/Http/Controllers/Admin/ProductController.php) | [`00e9465`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/00e946528d1c7ec7de0ed304cb2ba60084fb0c96) |
+
+## Cách kiểm tra
+
+1. Trong `/admin/products`, thêm mã `TEST-01` trên dữ liệu thử, sau đó thử thêm `test-01`. Kiểm tra lỗi trùng mã dưới ô nhập.
+2. Lọc danh sách, mở sửa sản phẩm và kiểm tra mã hàng bị khóa. Đổi tên, lưu và kiểm tra bộ lọc vẫn được giữ.

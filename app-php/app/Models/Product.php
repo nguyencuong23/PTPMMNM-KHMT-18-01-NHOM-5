@@ -6,6 +6,7 @@ use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,8 @@ class Product extends Model
     protected $fillable = [
         'stock_code',
         'name',
+        'category_id',
+        'image_url',
         'unit_price',
         'is_active',
     ];
@@ -57,39 +60,24 @@ class Product extends Model
 
     }
 
-    private static function catalog(): array
+    public function scopeMatchingSearch(Builder $query, string $term): Builder
     {
-        static $catalog;
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
 
-        return $catalog ??= json_decode(file_get_contents(resource_path('catalog.vi.json')), true, flags: JSON_THROW_ON_ERROR);
+        return $query->where(fn ($q) => $q->matchingName($term)
+            ->orWhereHas('skus', fn ($sku) => $sku->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
     }
 
     public function scopeMatchingName(Builder $query, string $term): Builder
     {
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
-        $translated = array_keys(array_filter(self::catalog(), fn ($entry) => mb_stripos($entry[0], $term) !== false));
 
-        return $query->where(function ($q) use ($pattern, $translated) {
-            $q->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
-            if ($translated) {
-                $q->orWhereIn('name', $translated);
-            }
-        });
-    }
-
-    public function catalogTile(): int
-    {
-        return self::catalog()[$this->name][1] ?? 40;
+        return $query->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
     }
 
     public function statusLabel(): string
     {
         return $this->is_active ? 'Đang bán' : 'Đã ẩn';
-    }
-
-    public function displayName(): string
-    {
-        return self::catalog()[$this->name][0] ?? $this->name;
     }
 
     public function categoryKey(): string
@@ -117,9 +105,14 @@ class Product extends Model
         return 'home';
     }
 
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
     public function categoryLabel(): string
     {
-        return match ($this->categoryKey()) {
+        return $this->category?->name ?: match ($this->categoryKey()) {
             'personal' => 'Chăm sóc cá nhân',
             'bag' => 'Túi & giỏ đựng',
             'mug' => 'Cốc & đồ bàn ăn',
@@ -133,6 +126,15 @@ class Product extends Model
 
     public function photoPath(): string
     {
+        if (is_string($this->image_url) && $this->image_url !== '') {
+            return $this->image_url;
+        }
+
+        $categoryImage = $this->category?->image_url;
+        if (is_string($categoryImage) && $categoryImage !== '') {
+            return $categoryImage;
+        }
+
         $map = [
             'personal' => 'images/essentials.jpg',
             'bag' => 'images/products/bag.jpg',

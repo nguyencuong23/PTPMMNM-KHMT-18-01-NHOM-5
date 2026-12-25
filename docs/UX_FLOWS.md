@@ -18,18 +18,20 @@ Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần 
 
 | Điểm vào và view | Thao tác và kết quả | Ca biên và đường phục hồi |
 |---|---|---|
-| `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | So sánh chọn gợi ý với Enter. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
+| `/` · `welcome` | Chọn danh mục từ thanh carousel vòng tròn (lọc theo `category=<slug>` từ bảng `categories`, 2 nút tròn `<` `>` trôi tiếp vô hạn), gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | Gợi ý và Enter cùng tìm theo tên gốc, tên tiếng Việt hoặc một phần mã SKU. Giữ `category` khi lọc giá, sắp xếp và phân trang; slug không hợp lệ được bỏ qua. Khi rỗng, thấy từ khóa hoặc danh mục và cách bỏ lọc. Thử gõ nhanh rồi xóa |
 | `/products/{id}` · `product` | Xem tên, mã, giá và số lượng. Thêm vào giỏ cần đăng nhập | Thử 0 và vượt giới hạn hiện trên ô. Kiểm tra thông báo, số lượng và huy hiệu giỏ. Đối chiếu quy cách với dòng giỏ và bản chụp đơn |
 | `/login`, `/register` · `auth/login`, `auth/register` | Khách nhập thông tin, gửi form và theo chuyển hướng | Sai thông tin, email đã dùng. Lỗi trong form, không toast lỗi trùng. Thử lại với tài khoản thử |
 | `/forgot-password` → `/reset-password/{token}` · `auth/forgot-password`, `auth/reset-password` | Xin liên kết qua email, mở liên kết và đặt lại mật khẩu | Email sai định dạng, token hết hạn, xác nhận không khớp. Kiểm tra cách xin lại liên kết |
-| `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |
+| `/cart` · `cart` | Đổi SKU, kiểm tra giá và tạm tính → “Tiếp tục đặt hàng” → `GET /checkout` | Đối chiếu tên tiếng Việt trong gợi ý, giỏ và đơn hàng. Thử giữ lại, bỏ món cuối, lỗi gợi ý. Mở hai tab, sửa giỏ ở tab B rồi xác nhận bản cũ ở A. Phải xem lại giỏ trước khi gửi lại |
 | `/wishlist` · `wishlist` | Bấm tim lưu/bỏ lưu ở Trang chủ hoặc Chi tiết SP, mở `/wishlist`, thêm nhanh vào giỏ hoặc chọn quy cách | Khách chưa đăng nhập chuyển về đăng nhập. Món bị chủ shop ẩn hoặc hết tồn báo rõ bằng chữ và khóa nút mua nhưng vẫn cho bỏ lưu. Xóa món cuối ở trang 2 quay gọn về trang 1 |
 | `/my-orders` → `/orders/{code}` · `order-history`, `order` | Lọc trạng thái, mở mã đơn, gửi lý do hủy nếu được phép | Đơn trống, lý do trống, 500 và 501 ký tự. Phân biệt chờ duyệt, được duyệt, bị từ chối sau khi tải lại |
-| `/admin` · `admin/index` → `/admin/orders` | Chủ shop tra mã để mở chi tiết đơn | Mã sai quay về quản trị với lỗi. Mã đúng phải khớp đơn đang xem |
+| `/admin` · `admin/index` → `/admin/orders` | Chủ shop tra mã để mở chi tiết đơn | Thử xem biểu đồ khi mất Internet. Mã sai quay về quản trị với lỗi. Mã đúng phải khớp đơn đang xem |
 | `/admin/cancellations` · `admin/cancellations` | Đọc lý do, duyệt hủy hoặc từ chối | Dùng hai đơn thử riêng, đối chiếu trạng thái phía khách. Không áp quyết định sang dòng khác |
-| `/admin/products` · `admin/products/index`, `admin/products/form` | Tìm, tạo, sửa, ẩn hoặc hiện lại, nhập và xuất danh sách | Thử trường sai, tên dài, tệp sai. Xác minh đúng mã hàng và kết quả phía cửa hàng |
-| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận |
-| `/admin/recommendations` · `admin/recommendations`, `admin/pair` | Xem gợi ý, mở cặp, chạy huấn luyện, theo dõi tiến độ hoặc đánh giá | Phân biệt chưa có dữ liệu, đang chạy, thất bại và hoàn tất. Kiểm tra phục hồi khi tải lại |
+| `/admin/products` · `admin/products/index`, `admin/products/form` | Tìm, lọc trạng thái bằng tab trong trang, tạo, sửa (có tìm nhanh danh mục theo mã hoặc tên), ẩn hoặc hiện lại và xuất danh sách. Trong mục `Sản phẩm` ở sidebar gồm `Tất cả sản phẩm`, `Danh mục` (kèm số lượng) và `SKU và tồn kho` | Thử trường sai, tên dài. Xác minh đúng mã hàng, danh mục và kết quả phía cửa hàng |
+| `/admin/categories` · `admin/categories/index`, `admin/categories/form` | Tìm theo mã hoặc tên, tạo, sửa (kèm mã danh mục), xóa danh mục và tải ảnh đại diện danh mục lên Cloudinary (hoặc nhập URL ảnh) | Thử trùng mã hoặc trùng tên không phân biệt hoa thường, tệp sai định dạng. Xóa danh mục thì sản phẩm chuyển về chưa phân loại và vẫn hiển thị ảnh fallback |
+| `/admin/shipping` · `admin/shipping` | Chọn tỉnh/thành phố theo danh mục đặt hàng. Chọn phường/xã hoặc để trống để giao toàn tỉnh | Thử Đà Nẵng với Phường Hải Châu. Đổi tỉnh và kiểm tra hệ thống báo lỗi nếu phường cũ không thuộc tỉnh mới. Phương thức cũ ghi “Thành phố Đà Nẵng” vẫn áp dụng tại Đà Nẵng |
+| `/admin/invoices` · `admin/invoices/index`, `admin/invoices/show`, `admin/invoices/import` | Mở chi tiết hoặc vào `/admin/invoices/import` → xem trước → xác nhận hoặc đặt lại | Tệp lỗi phải có cách sửa. Xem trước và đặt lại không được ghi hóa đơn. Kiểm tra số bản ghi sau xác nhận. File Excel phải đủ mọi hóa đơn khớp bộ lọc, kể cả khi vượt 2.000 dòng |
+| `/admin/recommendations`, `/admin/recommendations/embeddings` · `admin/recommendations`, `admin/pair`, `admin/recommendations-embeddings` | Trong mục `Gợi ý mua cùng` ở sidebar, chuyển giữa `Trong hóa đơn` (xem gợi ý, mở cặp, chạy huấn luyện, theo dõi tiến độ hoặc đánh giá) và `Ngoài hóa đơn` (xem thống kê và lọc sản phẩm chưa có trong hóa đơn để chuẩn bị Embedding) | Phân biệt chưa có dữ liệu, đang chạy, thất bại và hoàn tất. Kiểm tra phục hồi khi tải lại và trạng thái mục đang mở giữa hai trang |
 
 ## Phác thảo để thử trước khi sửa
 
@@ -75,6 +77,12 @@ Thử tìm tỉnh không dấu, chọn phường bằng mũi tên và Enter, r�
 - Khi xóa, kiểm tra tên, quy cách và số lượng. Escape đóng hộp thoại. Sau lỗi cập nhật giỏ, chỉ bỏ cảnh báo khi máy chủ xác nhận thành công. Giữ focus nếu khách chưa chuyển sang nơi khác.
 - Chọn tỉnh rồi lọc phường, xã. Enter xác nhận mục đang chọn hoặc kết quả duy nhất. Khi có nhiều lựa chọn, dùng phím mũi tên. Mở lại cùng tỉnh phải giữ phường và phí. Đổi tỉnh phải chọn lại phường. Máy chủ quyết định phí cuối cùng.
 - Từ tổng quan quản trị, mở danh sách đơn chờ xác nhận hoặc SKU sắp hết và đã hết. Kiểm tra trạng thái giao và thanh toán riêng khi xem đơn.
+
+## Thường mua cùng trên trang HTML riêng
+
+Khách mở `/demo`, chọn một sản phẩm đang bán và bấm **Xem gợi ý**. Khi đổi lựa chọn, kết quả cũ biến mất. Kiểm tra bằng bàn phím và ở 360px. Với bộ demo, chọn bàn chải phải thấy kem đánh răng, giá và 6/8 hóa đơn (75%). Không thay đổi giỏ hàng.
+
+Trong khi tải, trang thông báo bằng chữ. Khi không có gợi ý, chọn món khác. Nếu dịch vụ lỗi, bấm **Thử lại** với lựa chọn cũ. Nếu món vừa ngừng bán hoặc danh sách trống, bấm **Tải lại** để lấy danh sách mới.
 
 ## Khám phá căn hộ
 

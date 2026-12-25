@@ -56,7 +56,7 @@ class ShoppingTest extends TestCase
         return $this->post('/checkout', [
             'version' => $version ?? $this->get('/cart')->viewData('version'),
             'checkout_key' => (string) Str::uuid(), 'recipient_name' => 'Người nhận',
-            'phone' => '0901234567', 'province' => 'Hà Nội', 'ward' => 'Ba Đình', 'address' => 'Số 1',
+            'phone' => '0901234567', 'province' => 'Hà Nội', 'ward' => 'Phường Ba Đình', 'address' => 'Số 1',
             'shipping_method_id' => 1, 'quoted_fee' => 0, 'payment_method' => 'cod',
         ]);
     }

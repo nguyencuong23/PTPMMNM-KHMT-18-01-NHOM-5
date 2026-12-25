@@ -6,9 +6,12 @@
     $errors = $replayProductForm ? $errors : new \Illuminate\Support\ViewErrorBag;
     $stockCodeValue = $hasOldInput ? old('stock_code') : null;
     $nameValue = $hasOldInput ? old('name') : ($product?->name ?? null);
+    $categoryIdValue = $hasOldInput ? old('category_id') : ($product?->category_id ?? null);
+    $imageUrlValue = $hasOldInput ? old('image_url') : ($product?->image_url ?? null);
     $unitPriceValue = $hasOldInput ? old('unit_price') : ($product?->unit_price ?? null);
-    $focusField = collect($isEditing ? ['name', 'unit_price'] : ['stock_code', 'name', 'unit_price'])
+    $focusField = collect($isEditing ? ['name', 'category_id', 'image', 'image_url', 'unit_price'] : ['stock_code', 'name', 'category_id', 'image', 'image_url', 'unit_price'])
         ->first(fn (string $field): bool => $errors->has($field));
+    $categories = $categories ?? collect();
 
     $returnParams = $returnParams ?? [];
 @endphp
@@ -23,6 +26,7 @@
 
                 <form class="auth-form" method="POST"
                     action="{{ $isEditing ? route('admin.products.update', $product) : route('admin.products.store') }}"
+                    enctype="multipart/form-data"
                     novalidate>
                     @csrf
                     @if ($isEditing)
@@ -77,6 +81,67 @@
                         @enderror
                     </div>
 
+                    @php
+                        $categoryOptions = collect([
+                            ['value' => '', 'label' => '-- Chưa phân loại --', 'search' => ''],
+                        ])->concat(
+                            $categories->map(fn ($category): array => [
+                                'value' => (string) $category->id,
+                                'label' => $category->code.' — '.$category->name,
+                                'search' => mb_strtolower($category->code.' '.$category->name, 'UTF-8'),
+                            ])
+                        )->all();
+                    @endphp
+                    <div class="field">
+                        <label for="category_id_trigger">Danh mục</label>
+                        <x-select-dropdown
+                            id="category_id"
+                            name="category_id"
+                            :value="$categoryIdValue ?? ''"
+                            :options="$categoryOptions"
+                            :searchable="true"
+                            search-placeholder="Tìm mã hoặc tên danh mục..."
+                            search-label="Tìm mã hoặc tên danh mục"
+                            list-label="Danh sách danh mục"
+                            empty-text="Không tìm thấy danh mục phù hợp."
+                            :invalid="$errors->has('category_id')"
+                            :described-by="$errors->has('category_id') ? 'category_id-error' : null"
+                            :autofocus="$focusField === 'category_id'"
+                        />
+                        @error('category_id')
+                            <small class="error" id="category_id-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image">Ảnh sản phẩm (tải lên Cloudinary)</label>
+                        <div class="field-control">
+                            <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp"
+                                @if ($errors->has('image')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image-hint '.($errors->has('image') ? 'image-error' : '')) }}"
+                                @if ($focusField === 'image') autofocus @endif>
+                        </div>
+                        <small id="image-hint">Tùy chọn. JPG, PNG hoặc WebP, tối đa 5 MB. Nếu chọn ảnh mới sẽ tự ghi vào URL ảnh.</small>
+                        @error('image')
+                            <small class="error" id="image-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
+                    <div class="field">
+                        <label for="image_url">URL ảnh</label>
+                        <div class="field-control">
+                            <input id="image_url" name="image_url" type="text" autocomplete="off" maxlength="2048"
+                                @if (is_string($imageUrlValue)) value="{{ $imageUrlValue }}" @endif
+                                @if ($errors->has('image_url')) aria-invalid="true" @endif
+                                aria-describedby="{{ trim('image_url-hint '.($errors->has('image_url') ? 'image_url-error' : '')) }}"
+                                @if ($focusField === 'image_url') autofocus @endif>
+                        </div>
+                        <small id="image_url-hint">Tùy chọn. Dùng URL http/https hoặc đường dẫn nội bộ (ví dụ: images/products/mug.jpg).</small>
+                        @error('image_url')
+                            <small class="error" id="image_url-error" role="alert">{{ $message }}</small>
+                        @enderror
+                    </div>
+
                     <div class="field">
                         <label for="unit_price">Đơn giá</label>
                         <div class="field-control">
@@ -100,16 +165,4 @@
             </div>
         </section>
     </x-admin-shell>
-
-    <script>
-        (() => {
-            const codeInput = document.getElementById('stock_code');
-            if (codeInput) {
-                codeInput.addEventListener('input', () => {
-                    const upper = codeInput.value.toUpperCase();
-                    if (upper !== codeInput.value) codeInput.value = upper;
-                });
-            }
-        })();
-    </script>
 @endsection

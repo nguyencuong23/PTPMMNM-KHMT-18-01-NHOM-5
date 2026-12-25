@@ -27,7 +27,7 @@ class WishlistController extends Controller
 
         $items = $request->user()
             ->wishlists()
-            ->with(['product.skus'])
+            ->with(['product.skus', 'product.category'])
             ->latest('id')
             ->paginate(12);
 

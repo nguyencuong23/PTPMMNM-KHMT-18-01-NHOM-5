@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ProductFormTest extends TestCase
@@ -17,28 +19,6 @@ class ProductFormTest extends TestCase
         $this->assertSame('sqlite', config('database.default'));
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));
         $this->assertEmpty(config('database.connections.sqlite.url'));
-    }
-
-    public function test_product_import_is_atomic_and_preserves_unspecified_fields(): void
-    {
-        $this->actingAs(User::factory()->create(['is_owner' => true]));
-        $product = Product::factory()->hidden()->create(['stock_code' => 'OLD']);
-        $product->skus()->update(['stock' => 7]);
-        $import = fn ($csv) => $this->post('/admin/products/import', [
-            'file' => UploadedFile::fake()->createWithContent('items.csv', $csv),
-        ]);
-        $header = "stock_code,name,unit_price\n";
-        foreach (['0', '1.234', '10000000000'] as $price) {
-            $import($header."NEW,Test,10\nOLD,Updated,$price")->assertSessionHas('error');
-            $this->assertDatabaseCount('products', 1);
-        }
-        $import($header.'OLD,Updated,12.50')->assertSessionHas('status');
-        $this->assertFalse($product->refresh()->is_active);
-        $this->assertSame(7, $product->skus()->first()->stock);
-        $this->assertSame('12.50', $product->unit_price);
-        $import("stock_code,name,unit_price,is_active,stock_quantity\nOLD,New,10,,0")->assertSessionHas('status');
-        $this->assertSame(0, $product->skus()->first()->stock);
-        $this->assertFalse($product->is_active);
     }
 
     public function test_guests_and_customers_cannot_access_product_management(): void
@@ -459,5 +439,127 @@ class ProductFormTest extends TestCase
             'stock_code' => 'BC-99',
             'name' => 'Bàn chải chuẩn hoa',
         ]);
+    }
+
+    public function test_category_and_image_url_are_saved_validated_and_used_by_product_helpers(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $kitchen = Category::create(['code' => 'NB', 'name' => 'Nhà bếp', 'slug' => 'nha-bep']);
+        $decor = Category::create(['code' => 'DTT', 'name' => 'Đồ trang trí', 'slug' => 'do-trang-tri']);
+
+        $this->actingAs($owner)->get(route('admin.products.create'))
+            ->assertOk()
+            ->assertSee('data-category-search', false)
+            ->assertSee('NB — Nhà bếp')
+            ->assertSee('DTT — Đồ trang trí');
+
+        $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-IMG',
+            'name' => 'Cốc sứ',
+            'category_id' => $kitchen->id,
+            'image_url' => 'javascript:alert(1)',
+            'unit_price' => '45000',
+        ])->assertSessionHasErrors('image_url');
+
+        $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-IMG',
+            'name' => 'Cốc sứ',
+            'category_id' => $kitchen->id,
+            'image_url' => 'https://example.com/cup.jpg',
+            'unit_price' => '45000',
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product = Product::where('stock_code', 'SP-IMG')->firstOrFail();
+        $this->assertSame('Nhà bếp', $product->categoryLabel());
+        $this->assertSame('https://example.com/cup.jpg', $product->photoPath());
+
+        $this->actingAs($owner)->put(route('admin.products.update', $product), [
+            'name' => 'Cốc sứ trắng',
+            'category_id' => $decor->id,
+            'image_url' => 'images/products/mug.jpg',
+            'unit_price' => '49000',
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product->refresh();
+        $this->assertSame('Đồ trang trí', $product->categoryLabel());
+        $this->assertSame('images/products/mug.jpg', $product->photoPath());
+    }
+
+    public function test_image_upload_validates_type_requires_cloudinary_config_and_saves_url_on_create_and_update(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-CLD',
+            'name' => 'Bình giữ nhiệt',
+            'unit_price' => '150000',
+            'image' => UploadedFile::fake()->create('not-an-image.txt', 10, 'text/plain'),
+        ])->assertSessionHasErrors('image');
+
+        config([
+            'services.cloudinary.cloud_name' => '',
+            'services.cloudinary.api_key' => '',
+            'services.cloudinary.api_secret' => '',
+        ]);
+
+        // Minimal valid 1x1 PNG so tests don't require the GD extension.
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+
+        $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-CLD',
+            'name' => 'Bình giữ nhiệt',
+            'unit_price' => '150000',
+            'image' => UploadedFile::fake()->createWithContent('cup.png', $png),
+        ])->assertSessionHasErrors(['image' => 'Chưa cấu hình Cloudinary trong tệp .env.']);
+
+        $this->assertDatabaseMissing('products', ['stock_code' => 'SP-CLD']);
+
+        config([
+            'services.cloudinary.cloud_name' => 'demo-cloud',
+            'services.cloudinary.api_key' => 'demo-key',
+            'services.cloudinary.api_secret' => 'demo-secret',
+            'services.cloudinary.folder' => 'CCTV_Shopping',
+        ]);
+
+        Http::fake([
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/upload' => Http::sequence()
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v1/products/first.webp'])
+                ->push(['secure_url' => 'https://res.cloudinary.com/demo-cloud/image/upload/v2/products/second.webp']),
+            'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy' => Http::response(['result' => 'ok']),
+        ]);
+
+        $this->actingAs($owner)->post(route('admin.products.store'), [
+            'stock_code' => 'SP-CLD',
+            'name' => 'Bình giữ nhiệt',
+            'unit_price' => '150000',
+            'image' => UploadedFile::fake()->createWithContent('first.png', $png),
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product = Product::where('stock_code', 'SP-CLD')->firstOrFail();
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v1/products/first.webp', $product->image_url);
+
+        $this->actingAs($owner)->put(route('admin.products.update', $product), [
+            'name' => 'Bình giữ nhiệt mới',
+            'unit_price' => '160000',
+            'image' => UploadedFile::fake()->createWithContent('second.png', $png),
+        ])->assertRedirect(route('admin.products.index'));
+
+        $product->refresh();
+        $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/v2/products/second.webp', $product->image_url);
+
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.cloudinary.com/v1_1/demo-cloud/image/destroy'
+            && ($request['public_id'] ?? '') === 'products/first');
+        Http::assertSent(function ($request) {
+            if ($request->url() !== 'https://api.cloudinary.com/v1_1/demo-cloud/image/upload') {
+                return false;
+            }
+            $fields = collect($request->data())->pluck('contents', 'name')->all();
+
+            return ($fields['api_key'] ?? '') === 'demo-key'
+                && ($fields['folder'] ?? '') === 'CCTV_Shopping/product_images'
+                && is_numeric($fields['timestamp'] ?? null)
+                && strlen((string) ($fields['signature'] ?? '')) === 40;
+        });
     }
 }

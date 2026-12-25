@@ -1,29 +1,22 @@
-Nhóm 5
-Họ tên: Nguyễn M. Cường *(cập nhật đủ tên đệm nếu cần)*
-Đề tài: Xây dựng web bán hàng gợi ý sản phẩm mua kèm (Đề 1)
+# Nguyễn Mạnh Cường
 
-Quy tắc nhánh:
-cuongnm/*
-cuongnm/feat/*
-cuongnm/fix/*
-cuongnm/chore/*
-cuongnm/docs/*
+Nhóm 5 · Đề tài 1 – Web bán hàng gợi ý sản phẩm mua kèm
 
-Mô tả đóng góp:
-- Khởi tạo nền tảng dự án, xây dựng hệ thống xác thực/phân quyền (`auth`, `owner`), thông báo giao diện (`x-toast`) và thiết kế bảng `products` (Phần 1 — Mục 1).
-- Phát triển **Phần 2 — Nhập và xem lịch sử bán**:
-  - Tạo bảng `invoices` và `invoice_items` lưu mã hóa đơn, ngày hóa đơn, mã hàng, số lượng và đơn giá tại thời điểm bán.
-  - Xây dựng màn hình tải CSV và xem trước: thống kê số hóa đơn sẽ nhập, số dòng hợp lệ và chi tiết dòng lỗi; lọc bỏ dòng thuộc hóa đơn hủy, dòng trả hàng và các mã phí/kế toán (`POST`, `C2`, `DOT`, `M`, `AMAZONFEE`, `S`, `B`, `BANK CHARGES`).
-  - Triển khai nút Xác nhận nhập gom các dòng hợp lệ theo `InvoiceNo` vào CSDL, trang Lịch sử bán và trang chi tiết hóa đơn (giữ hiển thị dòng hàng cũ kể cả khi sản phẩm đã bị ẩn).
-- Phát triển **Phần 4 — Gợi ý ngay trong giỏ hàng**:
-  - Xây dựng dịch vụ Python khai phá luật kết hợp từ hóa đơn lịch sử (dữ liệu từ Phần 2), nhận danh sách mã hàng trong giỏ và trả về mã hàng gợi ý.
-  - Kết nối giỏ hàng Laravel với dịch vụ Python qua HTTP/JSON; đối chiếu bảng `products` để giữ tối đa 3 món đang bán và chưa có trong giỏ.
-  - Hiển thị khối **Thường mua cùng** trên trang giỏ hàng (tên, đơn giá, nút *Thêm vào giỏ* cập nhật lại giỏ, tổng tiền và danh sách gợi ý), xử lý rõ trạng thái *Chưa có gợi ý* và fallback/thử lại khi dịch vụ Python lỗi hoặc quá thời gian chờ.
+Nhánh `cuongnm/*` · [Sơ đồ kiến trúc](../../docs/kien-truc-he-thong.drawio) · Trang `Cuong-cuongnm`
 
-Vai trò trong kiến trúc hệ thống:
-- Phụ trách các khối được tô **màu Xanh dương (`#DAE8FC` / viền `#6C8EBF`)** trong sơ đồ `kien-truc-he-thong.drawio` (tab **`Cuong-cuongnm`** và tab **`Tong-quan-nhom-5`**):
-  - **Người dùng (Web)**: Giao diện nhập CSV & Lịch sử bán; khối *Thường mua cùng* trên trang giỏ hàng.
-  - **Ứng dụng PHP (Laravel)**: Xác thực & phân quyền (`auth`/`owner`), thông báo `x-toast`; Controller/Service nhập CSV & lịch sử hóa đơn; tích hợp gọi API Python & lọc tối đa 3 sản phẩm đang bán.
-  - **Dịch vụ Python**: API khai phá luật kết hợp và trả gợi ý sản phẩm mua kèm.
-  - **Nhập dữ liệu & CSDL**: Nạp bộ dữ liệu UCI Online Retail; bảng `products`, `invoices`, `invoice_items`.
-  - **Đầu ra dùng lại**: Cung cấp khối *Thường mua cùng* qua Web / API.
+## Phần việc và minh chứng
+
+| Công việc | Mã nguồn hiện tại | Commit |
+|---|---|---|
+| Đăng ký và đăng nhập cho khách hàng, chủ cửa hàng | [RegisterController.php](../../app-php/app/Http/Controllers/RegisterController.php) | [`e1516d1`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/e1516d16c620cdf7920481fc3690b0756b43988b), [`4a7adf3`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/4a7adf3bc474ae1fc4dd931d2c1eead211d83339) |
+| Nhập hóa đơn Excel, xem chi tiết và kiểm tra dữ liệu lỗi | [InvoiceController.php](../../app-php/app/Http/Controllers/Admin/InvoiceController.php) | [`50a09ac`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/50a09acb8267783f44e686fc50fa523cb4f3f377), [`4ff0adc`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/4ff0adc37dd0b1756ca5540639029b979e68dcf4) |
+| Lưu giỏ hàng vào cơ sở dữ liệu và chống đặt đơn trùng | [Cart.php](../../app-php/app/Cart.php) | [`cb3aad2`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/cb3aad2ec112c198635deebef6bc37e00c4a9333) |
+| Tính gợi ý mua cùng và đánh giá mô hình | [main.py](../../app-python/main.py) | [`587c29e`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/587c29e6c4bd1fff57c580efb9f56fca53cda6c8) |
+| Kết nối Laravel với Python để huấn luyện và xem kết quả | [RecommendationController.php](../../app-php/app/Http/Controllers/Admin/RecommendationController.php) | [`587c29e`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/587c29e6c4bd1fff57c580efb9f56fca53cda6c8) |
+| Tạo trang demo và đóng gói mô hình có sẵn | [demo.html](../../app-php/public/demo.html) | [`fa42179`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/fa4217928aacd385cc10c00bf4ee0a776b70c085), [`8262e52`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/8262e52402073b7fbabf20dad746acffd3afd6fd) |
+| Đồng bộ vùng giao hàng giữa quản trị và đặt hàng | [DeliveryAreas.php](../../app-php/app/DeliveryAreas.php) | [`44f50f4`](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/commit/44f50f4022393e723678b3afc13fa492a2a4d077) |
+
+## Cách kiểm tra
+
+1. Với mô hình và dữ liệu mẫu, mở `/demo`, chọn Bàn chải và kiểm tra Kem đánh răng xuất hiện với tỷ lệ 6/8 hóa đơn.
+2. Để thử [bản sửa #85](https://github.com/nguyencuong23/PTPMMNM-KHMT-18-01-NHOM-5/pull/85), đặt phí giao toàn Đà Nẵng là 28.000 đ. Chọn Phường Hải Châu khi đặt hàng và kiểm tra phí.

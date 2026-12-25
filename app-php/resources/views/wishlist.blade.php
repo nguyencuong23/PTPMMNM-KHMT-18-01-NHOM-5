@@ -40,7 +40,7 @@
                         : $product->stockSummary();
                     $canQuickAdd = ! $isHidden && $single && $single->sellable();
                     $isUnavailable = $isHidden || ! $hasSellable;
-                    $displayName = $product ? $product->displayName() : 'Sản phẩm không còn tồn tại';
+                    $displayName = $product ? $product->name : 'Sản phẩm không còn tồn tại';
                     $photo = $product ? asset($single?->photo_path ?: $product->photoPath()) : asset('images/banners/hero-homecare.jpg');
                 @endphp
 
