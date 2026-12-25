@@ -67,7 +67,7 @@
         @else
             <span class="mp-card-preview" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M6 18 18 6M7 6h11v11"/>
+                    <path d="M2 4h3l3 12h11l3-9h-4M9 7h6m-3-3v6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>
                 </svg>
             </span>
         @endif
