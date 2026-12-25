@@ -1,0 +1,381 @@
+{
+  "categories": [
+    {
+      "code": "DM12",
+      "name": "Công nghệ",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Laptop_on_a_desk_in_shadow.jpg/960px-Laptop_on_a_desk_in_shadow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "code": "DM13",
+      "name": "Điện gia dụng",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Electric_kettle_%28LRM_20200521_132456-hdr%29.jpg/960px-Electric_kettle_%28LRM_20200521_132456-hdr%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "code": "DM14",
+      "name": "Chăm sóc cá nhân",
+      "image_url": "https://cdn.dummyjson.com/product-images/skin-care/attitude-super-leaves-hand-soap/1.webp"
+    },
+    {
+      "code": "DM15",
+      "name": "Thể thao & dã ngoại",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Ergaki%2C_Campsite%2C_camping_equipment%2C_outdoor_gear_in_the_wild%2C_Sayan_Mountains%2C_Siberia%2C_Russia.jpg/960px-Ergaki%2C_Campsite%2C_camping_equipment%2C_outdoor_gear_in_the_wild%2C_Sayan_Mountains%2C_Siberia%2C_Russia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "code": "DM16",
+      "name": "Trà & cà phê",
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Tazzina_di_caff%C3%A8_a_Ventimiglia.jpg/960px-Tazzina_di_caff%C3%A8_a_Ventimiglia.jpg"
+    }
+  ],
+  "products": [
+    {
+      "stock_code": "EX1201",
+      "name": "Chuột không dây công thái học",
+      "category_code": "DM12",
+      "unit_price": 290000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/WirelessMouse.JPG/960px-WirelessMouse.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1202",
+      "name": "Bàn phím cơ không dây 75%",
+      "category_code": "DM12",
+      "unit_price": 890000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Mechanical_Keyboard.jpg/960px-Mechanical_Keyboard.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1203",
+      "name": "Lót chuột cỡ lớn chống trượt",
+      "category_code": "DM12",
+      "unit_price": 120000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/HP_mouse_and_mousepad_20060803.jpg/960px-HP_mouse_and_mousepad_20060803.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1204",
+      "name": "Tai nghe Bluetooth chụp tai chống ồn",
+      "category_code": "DM12",
+      "unit_price": 650000,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1205",
+      "name": "Củ sạc nhanh USB-C 65W",
+      "category_code": "DM12",
+      "unit_price": 320000,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-iphone-charger/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1206",
+      "name": "Cáp sạc nhanh USB-C bọc dù 2m",
+      "category_code": "DM12",
+      "unit_price": 95000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/USB-C-connector-and-cable.png/960px-USB-C-connector-and-cable.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1207",
+      "name": "Giá đỡ laptop hợp kim nhôm",
+      "category_code": "DM12",
+      "unit_price": 240000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Laptop_stand.jpg/960px-Laptop_stand.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1208",
+      "name": "Hub chuyển đổi USB-C 6 trong 1",
+      "category_code": "DM12",
+      "unit_price": 390000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/2023_Hub_USB_2.0.jpg/960px-2023_Hub_USB_2.0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1209",
+      "name": "Pin sạc dự phòng 10000mAh sạc nhanh",
+      "category_code": "DM12",
+      "unit_price": 350000,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-magsafe-battery-pack/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1210",
+      "name": "Loa Bluetooth mini chống nước",
+      "category_code": "DM12",
+      "unit_price": 420000,
+      "image_url": "https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1301",
+      "name": "Ấm siêu tốc inox 1.7 lít",
+      "category_code": "DM13",
+      "unit_price": 350000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Electric_kettle_%28LRM_20200521_132512-hdr%29.jpg/960px-Electric_kettle_%28LRM_20200521_132512-hdr%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1302",
+      "name": "Máy xay sinh tố mini cầm tay",
+      "category_code": "DM13",
+      "unit_price": 280000,
+      "image_url": "https://cdn.dummyjson.com/product-images/kitchen-accessories/boxed-blender/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1303",
+      "name": "Quạt để bàn tích điện USB",
+      "category_code": "DM13",
+      "unit_price": 195000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Hatari_18_inch_fan.jpg/960px-Hatari_18_inch_fan.jpg"
+    },
+    {
+      "stock_code": "EX1304",
+      "name": "Máy phun sương tạo ẩm phòng ngủ",
+      "category_code": "DM13",
+      "unit_price": 260000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Ultrasonic_humidifier.jpg/960px-Ultrasonic_humidifier.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1305",
+      "name": "Bàn ủi hơi nước cầm tay",
+      "category_code": "DM13",
+      "unit_price": 420000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Electric_steam_iron.jpg/960px-Electric_steam_iron.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1306",
+      "name": "Đèn bàn học LED chống cận",
+      "category_code": "DM13",
+      "unit_price": 310000,
+      "image_url": "https://cdn.dummyjson.com/product-images/home-decoration/table-lamp/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1307",
+      "name": "Nồi chiên không dầu mini 3.5 lít",
+      "category_code": "DM13",
+      "unit_price": 1150000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Tabletop_convection_oven.jpg/960px-Tabletop_convection_oven.jpg"
+    },
+    {
+      "stock_code": "EX1308",
+      "name": "Máy hút bụi cầm tay không dây",
+      "category_code": "DM13",
+      "unit_price": 690000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Cordless_vacuum_cleaner_in_the_kitchen_closeup.jpg/960px-Cordless_vacuum_cleaner_in_the_kitchen_closeup.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1309",
+      "name": "Máy sấy tóc ion âm gấp gọn",
+      "category_code": "DM13",
+      "unit_price": 380000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Hair_dryers.jpg/960px-Hair_dryers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1310",
+      "name": "Nồi cơm điện mini 1.2 lít",
+      "category_code": "DM13",
+      "unit_price": 540000,
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Rice_Cooker_1.png"
+    },
+    {
+      "stock_code": "EX1401",
+      "name": "Sữa rửa mặt dịu nhẹ tạo bọt",
+      "category_code": "DM14",
+      "unit_price": 145000,
+      "image_url": "https://cdn.dummyjson.com/product-images/skin-care/attitude-super-leaves-hand-soap/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1402",
+      "name": "Kem chống nắng nâng tông SPF50+",
+      "category_code": "DM14",
+      "unit_price": 230000,
+      "image_url": "https://cdn.dummyjson.com/product-images/skin-care/vaseline-men-body-and-face-lotion/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1403",
+      "name": "Son dưỡng môi mật ong tự nhiên",
+      "category_code": "DM14",
+      "unit_price": 85000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/EOS_lip_balm_2.jpg/960px-EOS_lip_balm_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1404",
+      "name": "Bàn chải đánh răng điện sóng âm",
+      "category_code": "DM14",
+      "unit_price": 490000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Electric_toothbrush_on_a_white_background.jpg/960px-Electric_toothbrush_on_a_white_background.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1405",
+      "name": "Khăn mặt sợi bông hữu cơ",
+      "category_code": "DM14",
+      "unit_price": 65000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Zusammengelegte_Handt%C3%BCcher.jpg/960px-Zusammengelegte_Handt%C3%BCcher.jpg"
+    },
+    {
+      "stock_code": "EX1406",
+      "name": "Gương trang điểm để bàn có đèn LED",
+      "category_code": "DM14",
+      "unit_price": 210000,
+      "image_url": "https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1407",
+      "name": "Kem dưỡng ẩm phục hồi ban đêm",
+      "category_code": "DM14",
+      "unit_price": 265000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Cream_in_round_container.jpg/960px-Cream_in_round_container.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1408",
+      "name": "Dầu gội thảo dược giảm gãy rụng",
+      "category_code": "DM14",
+      "unit_price": 185000,
+      "image_url": "https://cdn.dummyjson.com/product-images/skin-care/olay-ultra-moisture-shea-butter-body-wash/thumbnail.webp"
+    },
+    {
+      "stock_code": "EX1409",
+      "name": "Nước tẩy trang dịu nhẹ không cồn",
+      "category_code": "DM14",
+      "unit_price": 160000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/4609251_av_cleanance_micellar_routine_5pdts_400ml_fr_3282770207811.png/960px-4609251_av_cleanance_micellar_routine_5pdts_400ml_fr_3282770207811.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1410",
+      "name": "Lược gỗ massage da đầu chống tĩnh điện",
+      "category_code": "DM14",
+      "unit_price": 95000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/CARVED_WOODEN_COMBS.jpg/960px-CARVED_WOODEN_COMBS.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1501",
+      "name": "Thảm tập yoga TPE chống trượt 6mm",
+      "category_code": "DM15",
+      "unit_price": 270000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Yoga_mats.png/960px-Yoga_mats.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1502",
+      "name": "Bình nước thể thao dung tích 1 lít",
+      "category_code": "DM15",
+      "unit_price": 135000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Owala_Water_Bottle.jpg/960px-Owala_Water_Bottle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1503",
+      "name": "Dây nhảy thể lực có bộ đếm",
+      "category_code": "DM15",
+      "unit_price": 95000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Ghanaian_kid_%28skipping_rope%29_06_%28cropped%29.jpg/960px-Ghanaian_kid_%28skipping_rope%29_06_%28cropped%29.jpg"
+    },
+    {
+      "stock_code": "EX1504",
+      "name": "Đèn pin cắm trại sạc USB chống nước",
+      "category_code": "DM15",
+      "unit_price": 180000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Enbrighten_LED_Camping_Lantern.jpg/960px-Enbrighten_LED_Camping_Lantern.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1505",
+      "name": "Ghế xếp dã ngoại gấp gọn",
+      "category_code": "DM15",
+      "unit_price": 340000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Camping-Chair_001.jpg/960px-Camping-Chair_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1506",
+      "name": "Túi trống tập gym chống thấm",
+      "category_code": "DM15",
+      "unit_price": 295000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Duffel_bags%2C_Interboot_2020%2C_Friedrichshafen_%28IB200172%29.jpg/960px-Duffel_bags%2C_Interboot_2020%2C_Friedrichshafen_%28IB200172%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1507",
+      "name": "Bộ dây kháng lực tập gym 5 mức",
+      "category_code": "DM15",
+      "unit_price": 145000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Strength_band.png/960px-Strength_band.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1508",
+      "name": "Tạ tay bọc cao su 2kg cặp đôi",
+      "category_code": "DM15",
+      "unit_price": 220000,
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/TwoDumbbells.JPG"
+    },
+    {
+      "stock_code": "EX1509",
+      "name": "Ba lô leo núi chống nước 30 lít",
+      "category_code": "DM15",
+      "unit_price": 480000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Rucksack1.jpg/960px-Rucksack1.jpg"
+    },
+    {
+      "stock_code": "EX1510",
+      "name": "Bạt trải picnic chống thấm gấp gọn",
+      "category_code": "DM15",
+      "unit_price": 165000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/DSC_6311_A_peaceful_lakeside_picnic_setup_with_a_wicker_basket_blanket_and_sun_hat_beside_the_water_on_a_sandy_shore.jpg/960px-DSC_6311_A_peaceful_lakeside_picnic_setup_with_a_wicker_basket_blanket_and_sun_hat_beside_the_water_on_a_sandy_shore.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1601",
+      "name": "Bình giữ nhiệt inox 500ml",
+      "category_code": "DM16",
+      "unit_price": 220000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Thermosfles_van_het_merk_Thermos_-_INDUS_V09699.JPG/960px-Thermosfles_van_het_merk_Thermos_-_INDUS_V09699.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1602",
+      "name": "Phin pha cà phê inox truyền thống",
+      "category_code": "DM16",
+      "unit_price": 75000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Scooping_coffee_into_metal_filter%2C_for_Vietnamese_coffee.jpg/960px-Scooping_coffee_into_metal_filter%2C_for_Vietnamese_coffee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1603",
+      "name": "Ấm pha trà gốm sứ kèm lọc",
+      "category_code": "DM16",
+      "unit_price": 360000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/La_Maison_du_Th%C3%A9_Ceramic_Teapot%2C_2024.jpg/960px-La_Maison_du_Th%C3%A9_Ceramic_Teapot%2C_2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1604",
+      "name": "Bộ 4 chén trà gốm men mộc",
+      "category_code": "DM16",
+      "unit_price": 190000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Chai_cups_%28Hot_Milk_Tea%29_02.jpg/960px-Chai_cups_%28Hot_Milk_Tea%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1605",
+      "name": "Cà phê hạt rang mộc Arabica 250g",
+      "category_code": "DM16",
+      "unit_price": 165000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1606",
+      "name": "Trà hoa cúc sấy khô nguyên bông",
+      "category_code": "DM16",
+      "unit_price": 110000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Loose_chamomile_tea.jpg/960px-Loose_chamomile_tea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1607",
+      "name": "Ly sứ uống cà phê kèm đĩa lót",
+      "category_code": "DM16",
+      "unit_price": 135000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/003Ab._Coffee_cup.jpg/960px-003Ab._Coffee_cup.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1608",
+      "name": "Máy xay hạt cà phê cầm tay",
+      "category_code": "DM16",
+      "unit_price": 290000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Coffee_grinder_2.jpg/960px-Coffee_grinder_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1609",
+      "name": "Bình pha trà thủy tinh có lõi lọc",
+      "category_code": "DM16",
+      "unit_price": 245000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Teapot_with_glass_%27piala%27.jpg/960px-Teapot_with_glass_%27piala%27.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    {
+      "stock_code": "EX1610",
+      "name": "Trà xanh thái nguyên hảo hạng 200g",
+      "category_code": "DM16",
+      "unit_price": 140000,
+      "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Pu%27er_tea%2C_Green_tea%2C_Chinese_tea%2C_Rostov-on-Don%2C_Russia.jpg/960px-Pu%27er_tea%2C_Green_tea%2C_Chinese_tea%2C_Rostov-on-Don%2C_Russia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    }
+  ]
+}

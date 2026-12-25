@@ -111,4 +111,36 @@ class AdminCategoryTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
         $this->assertNull($product->fresh()->category_id);
     }
+
+    public function test_categories_index_supports_server_column_filters_and_sorting(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $emptyCat = Category::create(['code' => 'CAT-A', 'name' => 'Rỗng']);
+        $fullCat = Category::create(['code' => 'CAT-B', 'name' => 'Đầy đủ']);
+        Product::factory()->count(3)->create(['category_id' => $fullCat->id]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.categories.index'))
+            ->assertOk()
+            ->assertSee('data-server-range="count"', false)
+            ->assertSee('data-range-max="3"', false)
+            ->assertSee('data-server-sort="products_count"', false);
+
+        $this->actingAs($owner)
+            ->get(route('admin.categories.index', ['code' => 'cat-b']))
+            ->assertOk()
+            ->assertSee('Đầy đủ')
+            ->assertDontSee('CAT-A');
+
+        $this->actingAs($owner)
+            ->get(route('admin.categories.index', ['count_min' => 2, 'count_max' => 3]))
+            ->assertOk()
+            ->assertSee('Đầy đủ')
+            ->assertDontSee($emptyCat->name);
+
+        $this->actingAs($owner)
+            ->get(route('admin.categories.index', ['sort' => 'products_count', 'dir' => 'desc']))
+            ->assertOk()
+            ->assertSee('data-server-sort="products_count" aria-sort="descending"', false);
+    }
 }

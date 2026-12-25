@@ -6,12 +6,61 @@ use App\DeliveryAreas;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ShippingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.shipping', ['methods' => DB::table('shipping_methods')->orderBy('province')->orderBy('name')->paginate(20)]);
+        $rawProvince = $request->query('province');
+        if (is_string($rawProvince) && trim($rawProvince) !== '') {
+            $request->merge(['province' => DeliveryAreas::province($rawProvince)]);
+        }
+
+        $filters = $request->validate([
+            'name' => ['nullable', 'string', 'max:120'],
+            'province' => ['nullable', Rule::in(array_keys(DeliveryAreas::all()))],
+            'ward' => ['nullable', 'string', 'max:120'],
+            'fee_min' => ['nullable', 'numeric', 'min:0'],
+            'fee_max' => array_values(array_filter([
+                'nullable',
+                'numeric',
+                'min:0',
+                filled($request->query('fee_min')) ? 'gte:fee_min' : null,
+            ])),
+            'is_active' => ['nullable', Rule::in(['0', '1'])],
+        ], [
+            'fee_min.numeric' => 'Phí giao tối thiểu phải là số.',
+            'fee_min.min' => 'Phí giao tối thiểu không được âm.',
+            'fee_max.numeric' => 'Phí giao tối đa phải là số.',
+            'fee_max.min' => 'Phí giao tối đa không được âm.',
+            'fee_max.gte' => 'Phí giao tối đa phải lớn hơn hoặc bằng tối thiểu.',
+        ]);
+
+        $maxFee = (int) ceil((float) (DB::table('shipping_methods')->max('fee') ?? 0));
+
+        $methods = DB::table('shipping_methods')
+            ->when(filled($filters['name'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['name']));
+                $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['province'] ?? null), fn ($query) => $query->where('province', $filters['province']))
+            ->when(filled($filters['ward'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['ward']));
+                $query->whereRaw("ward LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['fee_min'] ?? null), fn ($query) => $query->where('fee', '>=', (float) $filters['fee_min']))
+            ->when(filled($filters['fee_max'] ?? null), fn ($query) => $query->where('fee', '<=', (float) $filters['fee_max']))
+            ->when(
+                isset($filters['is_active']) && $filters['is_active'] !== null && $filters['is_active'] !== '',
+                fn ($query) => $query->where('is_active', (int) $filters['is_active'])
+            )
+            ->orderBy('province')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.shipping', compact('methods', 'filters', 'maxFee'));
     }
 
     public function store(Request $request)

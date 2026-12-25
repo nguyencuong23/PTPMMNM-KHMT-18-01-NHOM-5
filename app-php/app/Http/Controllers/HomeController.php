@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,13 @@ class HomeController extends Controller
         $priceRange = $request->query('price');
         $priceRange = is_string($priceRange) && in_array($priceRange, ['under_50', '50_200', 'over_200'], true) ? $priceRange : '';
 
+        $rawCategory = $request->query('category');
+        $categorySlug = is_string($rawCategory) ? mb_substr(trim($rawCategory), 0, 120) : '';
+        $categories = Category::orderBy('code')->get(['id', 'code', 'name', 'slug']);
+        $activeCategory = $categorySlug !== '' ? $categories->firstWhere('slug', $categorySlug) : null;
+
         $params = array_filter([
+            'category' => $activeCategory?->slug,
             'q' => $search !== '' ? $search : null,
             'sort' => $sort !== 'newest' ? $sort : null,
             'price' => $priceRange !== '' ? $priceRange : null,
@@ -37,6 +44,9 @@ class HomeController extends Controller
         $requestedPage = (int) $parsedPage;
 
         $query = Product::active()->with(['skus', 'category']);
+        if ($activeCategory !== null) {
+            $query->where('category_id', $activeCategory->id);
+        }
         if ($search !== '') {
             $query->matchingSearch($search);
         }
@@ -74,6 +84,8 @@ class HomeController extends Controller
 
         return view('welcome', [
             'products' => $products,
+            'categories' => $categories,
+            'activeCategory' => $activeCategory,
             'search' => $search,
             'sort' => $sort,
             'priceRange' => $priceRange,
@@ -82,17 +94,26 @@ class HomeController extends Controller
 
     public function suggest(Request $request): JsonResponse
     {
+        $rawCodes = $request->query('codes');
+        $codes = is_string($rawCodes)
+            ? array_slice(array_values(array_unique(array_filter(array_map('trim', explode(',', $rawCodes))))), 0, 6)
+            : [];
+
         $raw = $request->query('q');
         $term = is_string($raw) ? mb_substr(trim($raw), 0, 80) : '';
 
-        if ($term === '') {
+        if ($codes === [] && $term === '') {
             return response()->json(['query' => '', 'items' => []]);
         }
 
-        $products = Product::active()->with(['skus', 'category'])->matchingSearch($term)
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get();
+        $query = Product::active()->with(['skus', 'category']);
+        if ($codes !== []) {
+            $query->whereIn('stock_code', $codes);
+        } else {
+            $query->matchingSearch($term)->orderByDesc('id');
+        }
+
+        $products = $query->limit(6)->get();
 
         $items = $products->map(function (Product $product): array {
             return [

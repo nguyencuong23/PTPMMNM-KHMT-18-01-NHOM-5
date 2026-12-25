@@ -88,5 +88,21 @@ class SkuManagementTest extends TestCase
         $this->post('/admin/skus', ['code' => 'BAD', 'stock' => -1] + $payload)->assertSessionHasErrors('stock');
         $this->get('/admin/skus?q=SMALL&status=low')->assertOk()->assertSee('Nhỏ');
         $this->assertDatabaseCount('skus', 2);
+
+        $this->get(route('admin.skus.index'))
+            ->assertOk()
+            ->assertSee('data-category-picker', false)
+            ->assertSee('data-server-col="status"', false)
+            ->assertSee('data-server-range="price"', false);
+
+        $this->get(route('admin.skus.index', ['code' => 'small']))
+            ->assertOk()
+            ->assertSee('SMALL')
+            ->assertDontSee('Sửa SKU '.$product->stock_code);
+
+        $this->get(route('admin.skus.index', ['price_max' => 500, 'sort' => 'price', 'dir' => 'desc']))
+            ->assertOk()
+            ->assertSee('SMALL')
+            ->assertSee('data-server-sort="price" aria-sort="descending"', false);
     }
 }

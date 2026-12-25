@@ -119,6 +119,15 @@
     min-width: 0;
 }
 
+.order-filters > .field.order-total-range {
+    flex: 1 1 15rem;
+}
+
+.order-range-label {
+    font-weight: 600;
+    font-size: .9rem;
+}
+
 .order-filters .button,
 .order-form .button,
 .order-actions .button,

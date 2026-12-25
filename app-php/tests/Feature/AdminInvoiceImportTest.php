@@ -153,7 +153,7 @@ class AdminInvoiceImportTest extends TestCase
         ]);
 
         $confirmResponse->assertRedirect(route('admin.invoices.index'));
-        $confirmResponse->assertSessionHas('status', 'Đã nhập 1 hóa đơn (2 dòng hàng) vào lịch sử bán.');
+        $confirmResponse->assertSessionHas('status', 'Đã nhập 1 hóa đơn (2 dòng hàng) vào danh sách hóa đơn.');
 
         $this->assertDatabaseCount('invoices', 1);
         $this->assertDatabaseCount('invoice_items', 2);
@@ -409,5 +409,73 @@ class AdminInvoiceImportTest extends TestCase
             ->get(route('admin.invoices.import', ['upload_error' => 'too_large']))
             ->assertRedirect(route('admin.invoices.import'))
             ->assertSessionHas('error');
+    }
+
+    public function test_admin_invoices_filters_and_sorts_across_all_columns(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        $invA = Invoice::create(['invoice_no' => 'HD-A001', 'invoice_date' => '2026-12-01 10:00:00']);
+        $invA->items()->create(['stock_code' => 'SP1', 'description' => 'Item 1', 'quantity' => 2, 'unit_price' => 5]);
+
+        $invB = Invoice::create(['invoice_no' => 'HD-B002', 'invoice_date' => '2026-12-05 12:00:00']);
+        $invB->items()->create(['stock_code' => 'SP1', 'description' => 'Item 1', 'quantity' => 3, 'unit_price' => 10]);
+        $invB->items()->create(['stock_code' => 'SP2', 'description' => 'Item 2', 'quantity' => 2, 'unit_price' => 15]);
+
+        $invC = Invoice::create(['invoice_no' => 'HD-C003', 'invoice_date' => '2026-12-10 15:00:00']);
+        $invC->items()->create(['stock_code' => 'SP1', 'description' => 'Item 1', 'quantity' => 10, 'unit_price' => 20]);
+        $invC->items()->create(['stock_code' => 'SP2', 'description' => 'Item 2', 'quantity' => 1, 'unit_price' => 10]);
+        $invC->items()->create(['stock_code' => 'SP3', 'description' => 'Item 3', 'quantity' => 1, 'unit_price' => 10]);
+
+        $this->actingAs($owner);
+
+        $this->get(route('admin.invoices.index'))
+            ->assertOk()
+            ->assertSee('data-products-panel', false)
+            ->assertSee('data-server-date-range="date"', false)
+            ->assertSee('data-server-range="lines"', false)
+            ->assertSee('data-server-range="qty"', false)
+            ->assertSee('data-server-range="total"', false)
+            ->assertSee('data-range-unit=" GBP"', false)
+            ->assertSee('data-range-unit=""', false);
+
+        $this->get(route('admin.invoices.index', ['code' => 'B002']))
+            ->assertOk()
+            ->assertSee('HD-B002')
+            ->assertDontSee('HD-A001')
+            ->assertDontSee('HD-C003');
+
+        $this->get(route('admin.invoices.index', ['date_from' => '2026-12-04', 'date_to' => '2026-12-06']))
+            ->assertOk()
+            ->assertSee('HD-B002')
+            ->assertDontSee('HD-A001')
+            ->assertDontSee('HD-C003');
+
+        $this->get(route('admin.invoices.index', ['lines_min' => 2, 'lines_max' => 2]))
+            ->assertOk()
+            ->assertSee('HD-B002')
+            ->assertDontSee('HD-A001')
+            ->assertDontSee('HD-C003');
+
+        $this->get(route('admin.invoices.index', ['qty_min' => 4, 'qty_max' => 10]))
+            ->assertOk()
+            ->assertSee('HD-B002')
+            ->assertDontSee('HD-A001')
+            ->assertDontSee('HD-C003');
+
+        $this->get(route('admin.invoices.index', ['total_min' => 50, 'total_max' => 100]))
+            ->assertOk()
+            ->assertSee('HD-B002')
+            ->assertDontSee('HD-A001')
+            ->assertDontSee('HD-C003');
+
+        foreach (['code', 'date', 'lines', 'qty', 'total'] as $sort) {
+            $this->get(route('admin.invoices.index', ['sort' => $sort, 'dir' => 'asc']))
+                ->assertOk()
+                ->assertSeeInOrder(['HD-A001', 'HD-B002', 'HD-C003']);
+            $this->get(route('admin.invoices.index', ['sort' => $sort, 'dir' => 'desc']))
+                ->assertOk()
+                ->assertSeeInOrder(['HD-C003', 'HD-B002', 'HD-A001']);
+        }
     }
 }

@@ -35,6 +35,36 @@ class AdminCounts
         return self::remember(Invoice::class, $search, fn () => ($query ?? Invoice::query())->count());
     }
 
+    /**
+     * @return array{max_lines: int, max_qty: int, max_total: int}
+     */
+    public static function invoiceBounds(): array
+    {
+        $prefix = 'admin.counts.Invoice';
+        $version = Cache::rememberForever("$prefix.version", fn () => (string) Str::uuid());
+        $key = "$prefix.bounds";
+        $cached = Cache::get($key);
+        if (($cached['version'] ?? null) === $version) {
+            return $cached['value'];
+        }
+
+        $sub = DB::table('invoice_items')
+            ->groupBy('invoice_id')
+            ->selectRaw('COUNT(*) as c, COALESCE(SUM(quantity), 0) as q, COALESCE(SUM(quantity * unit_price), 0) as t');
+        $row = DB::query()->fromSub($sub, 's')
+            ->selectRaw('COALESCE(MAX(c), 0) as max_lines, COALESCE(MAX(q), 0) as max_qty, COALESCE(MAX(t), 0) as max_total')
+            ->first();
+
+        $value = [
+            'max_lines' => (int) ($row->max_lines ?? 0),
+            'max_qty' => (int) ($row->max_qty ?? 0),
+            'max_total' => (int) ceil((float) ($row->max_total ?? 0)),
+        ];
+        Cache::put($key, ['version' => $version, 'value' => $value], 300);
+
+        return $value;
+    }
+
     public static function skus(): int
     {
         return self::remember(Sku::class, '', fn () => Sku::count());

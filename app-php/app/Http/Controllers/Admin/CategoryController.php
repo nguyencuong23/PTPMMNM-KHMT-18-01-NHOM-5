@@ -22,6 +22,47 @@ class CategoryController extends Controller
     public function index(Request $request): View
     {
         $search = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $codeFilter = is_string($request->query('code')) ? trim($request->query('code')) : '';
+        $nameFilter = is_string($request->query('name')) ? trim($request->query('name')) : '';
+        $maxProductsCount = (int) (DB::table('products')
+            ->whereNotNull('category_id')
+            ->selectRaw('COUNT(*) as c')
+            ->groupBy('category_id')
+            ->orderByDesc('c')
+            ->value('c') ?? 0);
+
+        $parseBound = static function (mixed $raw) use ($maxProductsCount): ?int {
+            if ($raw === null || $raw === '' || ! is_scalar($raw) || $maxProductsCount <= 0) {
+                return null;
+            }
+            $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+
+            return $parsed === false ? null : max(0, min($maxProductsCount, $parsed));
+        };
+
+        $countMin = $parseBound($request->query('count_min'));
+        $countMax = $parseBound($request->query('count_max'));
+        if ($countMin !== null && $countMin <= 0) {
+            $countMin = null;
+        }
+        if ($countMax !== null && $countMax >= $maxProductsCount) {
+            $countMax = null;
+        }
+        if ($countMin !== null && $countMax !== null && $countMin > $countMax) {
+            [$countMin, $countMax] = [$countMax, $countMin];
+        }
+
+        $sortMap = [
+            'code' => 'code',
+            'name' => 'name',
+            'products_count' => 'products_count',
+        ];
+        $rawSort = $request->query('sort');
+        $sortCol = (is_string($rawSort) && isset($sortMap[$rawSort])) ? $rawSort : null;
+        $sortDir = $sortCol !== null
+            ? (strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc')
+            : null;
+
         $query = Category::query()->withCount('products');
 
         if ($search !== '') {
@@ -33,13 +74,40 @@ class CategoryController extends Controller
                     ->orWhereRaw("name LIKE ? ESCAPE '!'", [$like]);
             });
         }
+        if ($codeFilter !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $codeFilter);
+            $query->whereRaw("LOWER(code) LIKE ? ESCAPE '!'", ['%'.mb_strtolower($escaped, 'UTF-8').'%']);
+        }
+        if ($nameFilter !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $nameFilter);
+            $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+        }
+        if ($countMin !== null) {
+            $query->has('products', '>=', $countMin);
+        }
+        if ($countMax !== null) {
+            $query->has('products', '<=', $countMax);
+        }
 
-        $categories = $query->orderBy('name')->paginate(25)->withQueryString();
+        if ($sortCol !== null && $sortDir !== null) {
+            $query->orderBy($sortMap[$sortCol], $sortDir)->orderBy('id');
+        } else {
+            $query->orderBy('name');
+        }
+
+        $categories = $query->paginate(25)->withQueryString();
         $totalCount = AdminCounts::categories();
 
         return view('admin.categories.index', [
             'categories' => $categories,
             'search' => $search,
+            'codeFilter' => $codeFilter,
+            'nameFilter' => $nameFilter,
+            'countMin' => $countMin,
+            'countMax' => $countMax,
+            'maxProductsCount' => $maxProductsCount,
+            'sortCol' => $sortCol,
+            'sortDir' => $sortDir,
             'totalCount' => $totalCount,
         ]);
     }

@@ -1,15 +1,15 @@
 @extends('layouts.owner')
 
-@section('title', 'Nhập lịch sử bán')
+@section('title', 'Nhập danh sách hóa đơn')
 
 @section('content')
     <x-admin-shell :product-count="$productCount ?? null" :invoice-count="$invoiceCount ?? null">
         <div class="admin-header">
             <div>
-                <h1>Nhập lịch sử bán</h1>
+                <h1>Nhập danh sách hóa đơn</h1>
                 <p class="muted">Tải tệp CSV hoặc Excel, xem trước dữ liệu hợp lệ và kiểm tra lỗi theo dòng trước khi lưu.</p>
             </div>
-            <a class="button button-outline" href="{{ route('admin.invoices.index') }}">Quay lại lịch sử bán</a>
+            <a class="button button-outline" href="{{ route('admin.invoices.index') }}">Quay lại danh sách hóa đơn</a>
         </div>
 
         <section class="admin-panel" aria-label="Chọn tệp để xem trước">

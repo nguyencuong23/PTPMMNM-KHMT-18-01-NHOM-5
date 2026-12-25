@@ -26,12 +26,12 @@ class ShopController extends Controller
 
         $categoryKeyword = match ($product->categoryKey()) {
             'personal' => 'Kem đánh răng',
-            'bag' => 'BAG',
-            'mug' => 'MUG',
-            'lamp' => 'LIGHT',
-            'box' => 'BOX',
-            'clock' => 'CLOCK',
-            'gift' => 'CARD',
+            'bag' => 'Túi',
+            'mug' => 'Cốc',
+            'lamp' => 'Đèn',
+            'box' => 'Hộp',
+            'clock' => 'Đồng hồ',
+            'gift' => 'Thiệp',
             default => '',
         };
 

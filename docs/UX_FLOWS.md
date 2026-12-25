@@ -18,7 +18,7 @@ Hai cột đầu tóm tắt luồng từ mã. Cột cuối là tiêu chí cần 
 
 | Điểm vào và view | Thao tác và kết quả | Ca biên và đường phục hồi |
 |---|---|---|
-| `/` · `welcome` | Gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | Gợi ý và Enter cùng tìm theo tên gốc, tên tiếng Việt hoặc một phần mã SKU. Danh mục Kem đánh răng dùng đủ cụm từ. Khi rỗng, thấy từ khóa và cách bỏ lọc. Thử gõ nhanh rồi xóa |
+| `/` · `welcome` | Chọn danh mục từ thanh carousel vòng tròn (lọc theo `category=<slug>` từ bảng `categories`, 2 nút tròn `<` `>` trôi tiếp vô hạn), gõ từ khóa, chọn gợi ý hoặc gửi tìm kiếm, lọc giá và sắp xếp, mở sản phẩm | Gợi ý và Enter cùng tìm theo tên gốc, tên tiếng Việt hoặc một phần mã SKU. Giữ `category` khi lọc giá, sắp xếp và phân trang; slug không hợp lệ được bỏ qua. Khi rỗng, thấy từ khóa hoặc danh mục và cách bỏ lọc. Thử gõ nhanh rồi xóa |
 | `/products/{id}` · `product` | Xem tên, mã, giá và số lượng. Thêm vào giỏ cần đăng nhập | Thử 0 và vượt giới hạn hiện trên ô. Kiểm tra thông báo, số lượng và huy hiệu giỏ. Đối chiếu quy cách với dòng giỏ và bản chụp đơn |
 | `/login`, `/register` · `auth/login`, `auth/register` | Khách nhập thông tin, gửi form và theo chuyển hướng | Sai thông tin, email đã dùng. Lỗi trong form, không toast lỗi trùng. Thử lại với tài khoản thử |
 | `/forgot-password` → `/reset-password/{token}` · `auth/forgot-password`, `auth/reset-password` | Xin liên kết qua email, mở liên kết và đặt lại mật khẩu | Email sai định dạng, token hết hạn, xác nhận không khớp. Kiểm tra cách xin lại liên kết |

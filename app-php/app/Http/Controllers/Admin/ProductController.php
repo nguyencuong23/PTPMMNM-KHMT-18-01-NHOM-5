@@ -31,6 +31,34 @@ class ProductController extends Controller
     {
         $statusFilter = $this->normalizeStatus($request->query('status'));
         $search = $this->normalizeSearch($request->query('q'));
+        $codeFilter = $this->normalizeSearch($request->query('code'));
+        $nameFilter = $this->normalizeSearch($request->query('name'));
+        $maxUnitPrice = (int) ceil((float) (Product::max('unit_price') ?? 0));
+        $priceMin = $this->normalizePriceBound($request->query('price_min'), $maxUnitPrice);
+        $priceMax = $this->normalizePriceBound($request->query('price_max'), $maxUnitPrice);
+
+        if ($priceMin !== null && $priceMin <= 0) {
+            $priceMin = null;
+        }
+        if ($priceMax !== null && $priceMax >= $maxUnitPrice) {
+            $priceMax = null;
+        }
+        if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) {
+            [$priceMin, $priceMax] = [$priceMax, $priceMin];
+        }
+
+        $hasColumnFilters = $codeFilter !== '' || $nameFilter !== '' || $priceMin !== null || $priceMax !== null;
+        $sortMap = [
+            'code' => 'stock_code',
+            'name' => 'name',
+            'price' => 'unit_price',
+            'status' => 'is_active',
+        ];
+        $rawSort = $request->query('sort');
+        $sortCol = (is_string($rawSort) && isset($sortMap[$rawSort])) ? $rawSort : null;
+        $sortDir = $sortCol !== null
+            ? (strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc')
+            : null;
 
         $rawPage = $request->query('page');
         $parsedPage = $rawPage === null
@@ -40,15 +68,24 @@ class ProductController extends Controller
         if ($rawPage !== null && ($parsedPage === false || $parsedPage < 1)) {
             $request->session()->reflash();
 
-            return redirect()->route('admin.products.index', $this->buildListParams($statusFilter, $search, 1));
+            return redirect()->route(
+                'admin.products.index',
+                $this->buildListParams($statusFilter, $search, 1, $codeFilter, $nameFilter, $priceMin, $priceMax, $sortCol, $sortDir)
+            );
         }
 
         $requestedPage = (int) $parsedPage;
 
         $summaryQuery = Product::query();
         $this->applySearch($summaryQuery, $search);
+        $this->applyColumnFilters($summaryQuery, $codeFilter, $nameFilter, $priceMin, $priceMax);
 
-        $summary = AdminCounts::products($summaryQuery, $search);
+        $summary = $hasColumnFilters
+            ? [
+                'total' => (clone $summaryQuery)->count(),
+                'active' => (clone $summaryQuery)->where('is_active', true)->count(),
+            ]
+            : AdminCounts::products($summaryQuery, $search);
         $totalCount = $summary['total'];
         $activeCount = $summary['active'];
         $hiddenCount = $totalCount - $activeCount;
@@ -66,12 +103,13 @@ class ProductController extends Controller
 
             return redirect()->route(
                 'admin.products.index',
-                $this->buildListParams($statusFilter, $search, $lastPage)
+                $this->buildListParams($statusFilter, $search, $lastPage, $codeFilter, $nameFilter, $priceMin, $priceMax, $sortCol, $sortDir)
             );
         }
 
         $query = Product::query();
         $this->applySearch($query, $search);
+        $this->applyColumnFilters($query, $codeFilter, $nameFilter, $priceMin, $priceMax);
 
         if ($statusFilter === 'active') {
             $query->where('is_active', true);
@@ -79,16 +117,7 @@ class ProductController extends Controller
             $query->where('is_active', false);
         }
 
-        $sortCol = $request->query('sort');
-        $sortDir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
-        $sortMap = [
-            'code' => 'stock_code',
-            'name' => 'name',
-            'price' => 'unit_price',
-            'status' => 'is_active',
-        ];
-
-        if (is_string($sortCol) && isset($sortMap[$sortCol])) {
+        if ($sortCol !== null && $sortDir !== null) {
             $query->orderBy($sortMap[$sortCol], $sortDir)->orderByDesc('id');
         } else {
             $query->orderByDesc('is_active')->orderByDesc('id');
@@ -109,13 +138,20 @@ class ProductController extends Controller
             ['path' => Paginator::resolveCurrentPath()]
         ))->withQueryString();
 
-        $storeTotal = $search === '' ? $totalCount : AdminCounts::products()['total'];
+        $storeTotal = ($search === '' && ! $hasColumnFilters) ? $totalCount : AdminCounts::products()['total'];
 
         return view('admin.products.index', [
             'products' => $products,
             'statusFilter' => $statusFilter,
             'search' => $search,
+            'codeFilter' => $codeFilter,
+            'nameFilter' => $nameFilter,
+            'priceMin' => $priceMin,
+            'priceMax' => $priceMax,
+            'sortCol' => $sortCol,
+            'sortDir' => $sortDir,
             'storeTotal' => $storeTotal,
+            'maxUnitPrice' => $maxUnitPrice,
             'counts' => [
                 'all' => $totalCount,
                 'active' => $activeCount,
@@ -330,6 +366,32 @@ class ProductController extends Controller
         });
     }
 
+    /**
+     * @param  Builder<Product>  $query
+     */
+    private function applyColumnFilters(
+        Builder $query,
+        string $codeFilter,
+        string $nameFilter,
+        ?int $priceMin,
+        ?int $priceMax
+    ): void {
+        if ($codeFilter !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $codeFilter);
+            $query->whereRaw("LOWER(stock_code) LIKE ? ESCAPE '!'", ['%'.mb_strtolower($escaped, 'UTF-8').'%']);
+        }
+        if ($nameFilter !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $nameFilter);
+            $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+        }
+        if ($priceMin !== null) {
+            $query->where('unit_price', '>=', $priceMin);
+        }
+        if ($priceMax !== null) {
+            $query->where('unit_price', '<=', $priceMax);
+        }
+    }
+
     private function normalizeStatus(mixed $status): string
     {
         return in_array($status, ['active', 'hidden'], true) ? (string) $status : 'all';
@@ -340,11 +402,34 @@ class ProductController extends Controller
         return is_string($search) ? trim($search) : '';
     }
 
+    private function normalizePriceBound(mixed $raw, int $maxUnitPrice): ?int
+    {
+        if ($raw === null || $raw === '' || ! is_scalar($raw) || $maxUnitPrice <= 0) {
+            return null;
+        }
+
+        $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+        if ($parsed === false) {
+            return null;
+        }
+
+        return max(0, min($maxUnitPrice, $parsed));
+    }
+
     /**
      * @return array<string, int|string>
      */
-    private function buildListParams(string $status, string $search, int $page): array
-    {
+    private function buildListParams(
+        string $status,
+        string $search,
+        int $page,
+        string $code = '',
+        string $name = '',
+        ?int $priceMin = null,
+        ?int $priceMax = null,
+        ?string $sort = null,
+        ?string $dir = null
+    ): array {
         $params = [];
 
         if ($status !== 'all') {
@@ -352,6 +437,24 @@ class ProductController extends Controller
         }
         if ($search !== '') {
             $params['q'] = $search;
+        }
+        if ($code !== '') {
+            $params['code'] = $code;
+        }
+        if ($name !== '') {
+            $params['name'] = $name;
+        }
+        if ($priceMin !== null) {
+            $params['price_min'] = $priceMin;
+        }
+        if ($priceMax !== null) {
+            $params['price_max'] = $priceMax;
+        }
+        if ($sort !== null) {
+            $params['sort'] = $sort;
+            if ($dir !== null) {
+                $params['dir'] = $dir;
+            }
         }
         if ($page > 1) {
             $params['page'] = $page;
@@ -364,9 +467,36 @@ class ProductController extends Controller
     {
         $statusFilter = $this->normalizeStatus($request->query('status'));
         $search = $this->normalizeSearch($request->query('q'));
+        $codeFilter = $this->normalizeSearch($request->query('code'));
+        $nameFilter = $this->normalizeSearch($request->query('name'));
+        $maxUnitPrice = (int) ceil((float) (Product::max('unit_price') ?? 0));
+        $priceMin = $this->normalizePriceBound($request->query('price_min'), $maxUnitPrice);
+        $priceMax = $this->normalizePriceBound($request->query('price_max'), $maxUnitPrice);
+        if ($priceMin !== null && $priceMin <= 0) {
+            $priceMin = null;
+        }
+        if ($priceMax !== null && $priceMax >= $maxUnitPrice) {
+            $priceMax = null;
+        }
+        if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) {
+            [$priceMin, $priceMax] = [$priceMax, $priceMin];
+        }
+
+        $sortMap = [
+            'code' => 'stock_code',
+            'name' => 'name',
+            'price' => 'unit_price',
+            'status' => 'is_active',
+        ];
+        $rawSort = $request->query('sort');
+        $sortCol = (is_string($rawSort) && isset($sortMap[$rawSort])) ? $rawSort : null;
+        $sortDir = $sortCol !== null
+            ? (strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc')
+            : null;
 
         $query = Product::query();
         $this->applySearch($query, $search);
+        $this->applyColumnFilters($query, $codeFilter, $nameFilter, $priceMin, $priceMax);
 
         if ($statusFilter === 'active') {
             $query->where('is_active', true);
@@ -374,8 +504,14 @@ class ProductController extends Controller
             $query->where('is_active', false);
         }
 
+        if ($sortCol !== null && $sortDir !== null) {
+            $query->orderBy($sortMap[$sortCol], $sortDir)->orderByDesc('id');
+        } else {
+            $query->orderByDesc('is_active')->orderByDesc('id');
+        }
+
         $rows = [];
-        $query->with(['skus', 'category'])->orderByDesc('is_active')->orderByDesc('id')->chunk(500, function ($chunk) use (&$rows): void {
+        $query->with(['skus', 'category'])->chunk(500, function ($chunk) use (&$rows): void {
             foreach ($chunk as $product) {
                 $rows[] = [
                     $product->stock_code,
