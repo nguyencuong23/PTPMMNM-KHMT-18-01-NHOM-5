@@ -106,6 +106,37 @@ class ShopController extends Controller
 
     public function add(CartAddItemRequest $request, int $id, Recommender $recommender)
     {
+        if (! $request->expectsJson() && $request->boolean('buy_now')) {
+            $product = Product::find($id);
+            if (! $product) {
+                return back()->with('error', 'Không tìm thấy sản phẩm.');
+            }
+            $skus = $product->skus()->orderBy('id')->get();
+            $sku = $request->has('sku_id') ? $skus->find($request->integer('sku_id'))
+                : ($skus->count() === 1 ? $skus->first() : null);
+            if (! $sku) {
+                return back()->with('error', 'Vui lòng chọn đúng quy cách sản phẩm.');
+            }
+            if (! $product->is_active || ! $sku->sellable()) {
+                return back()->with('error', 'Quy cách này chưa thể mua. Vui lòng chọn lại.');
+            }
+            if ($request->has('quoted_price') && (float) $request->input('quoted_price') !== (float) $sku->unit_price) {
+                return back()->with('error', 'Giá đã thay đổi. Vui lòng kiểm tra lại.');
+            }
+            $quantity = $request->integer('quantity', 1);
+            if ($quantity < 1 || $quantity > min(999, $sku->stock)) {
+                return back()->with('error', 'Chỉ có thể mua tối đa '.min(999, $sku->stock).' sản phẩm này.');
+            }
+            $request->session()->put('buy_now', [
+                'product_id' => $product->id,
+                'sku_id' => $sku->id,
+                'quantity' => $quantity,
+                'quoted_price' => $sku->unit_price,
+            ]);
+
+            return redirect()->route('checkout.create', ['mode' => 'buy_now']);
+        }
+
         $response = $this->change($request, $id, 'add');
         if ($request->expectsJson()) {
             if (!$response->isSuccessful()) {

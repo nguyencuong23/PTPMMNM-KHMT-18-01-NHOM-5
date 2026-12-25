@@ -12,18 +12,24 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutService
 {
-    public function place(User $user, array $data): string
+    public function place(User $user, array $data, ?array $buyNow = null): string
     {
-        return Cart::change($user, function ($cart) use ($user, $data) {
+        return Cart::change($user, function ($cart) use ($user, $data, $buyNow) {
             $key = hash('sha256', $user->id.'|'.$data['checkout_key']);
             $existing = DB::table('orders')->where('user_id', $user->id)->where('checkout_key', $key)->value('order_code');
             if ($existing) {
                 return $existing;
             }
 
-            $priced = Cart::price($user, true);
+            $priced = $buyNow !== null
+                ? Cart::priceSingle((int) $buyNow['product_id'], (int) $buyNow['sku_id'], (int) $buyNow['quantity'], $buyNow['quoted_price'] ?? null, true)
+                : Cart::price($user, true);
             if (! $priced['available'] || ! $priced['items'] || $data['version'] !== $priced['version']) {
-                throw ValidationException::withMessages(['version' => 'Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng xem lại giỏ hàng.']);
+                throw ValidationException::withMessages([
+                    'version' => $buyNow !== null
+                        ? 'Sản phẩm, giá hoặc tồn kho đã thay đổi. Vui lòng kiểm tra lại.'
+                        : 'Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng xem lại giỏ hàng.',
+                ]);
             }
 
             $method = DB::table('shipping_methods')->where('id', $data['shipping_method_id'])->where('is_active', true)->lockForUpdate()->first();
@@ -72,7 +78,9 @@ class CheckoutService
             DB::table('order_events')->insert($timestamps + $states + [
                 'order_id' => $id, 'user_id' => $user->id, 'note' => 'Khách hàng đặt đơn.',
             ]);
-            $cart->delete();
+            if ($buyNow === null) {
+                $cart->delete();
+            }
 
             return $code;
         });

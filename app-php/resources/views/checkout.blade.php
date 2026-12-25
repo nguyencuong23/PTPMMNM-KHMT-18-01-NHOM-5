@@ -12,10 +12,17 @@
     };
 @endphp
 <section class="wrap checkout-page">
-    <a href="{{ route('cart') }}">← Quay lại giỏ hàng</a>
+    @if (!empty($buyNowProductId))
+        <a href="{{ route('products.show', $buyNowProductId) }}">← Quay lại sản phẩm</a>
+    @else
+        <a href="{{ route('cart') }}">← Quay lại giỏ hàng</a>
+    @endif
     <h1>Xác nhận đơn hàng</h1>
     <form method="post" action="{{ route('checkout') }}" class="checkout-layout" id="checkout-form" data-methods="{{ $methods->toJson() }}" data-subtotal="{{ $priced['total'] }}">
         @csrf
+        @if (!empty($buyNowProductId))
+            <input type="hidden" name="checkout_mode" value="buy_now">
+        @endif
         <input type="hidden" name="version" value="{{ $priced['version'] }}">
         <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">
         <input type="hidden" name="quoted_fee">

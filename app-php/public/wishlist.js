@@ -39,7 +39,7 @@
 
             const labelEl = btn.querySelector('[data-wishlist-text]');
             if (labelEl) {
-                labelEl.textContent = saved ? 'Đã lưu yêu thích' : 'Lưu yêu thích';
+                labelEl.textContent = saved ? 'Đã thích' : 'Yêu thích';
             }
         });
     };

@@ -255,4 +255,119 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('cart_items', 1);
         $this->assertDatabaseHas('cart_items', ['sku_id' => $b->id, 'quantity' => 3]);
     }
+
+    public function test_buy_now_checks_out_only_selected_item_without_touching_cart(): void
+    {
+        $user = User::factory()->create();
+        $inCart = Product::factory()->create(['name' => 'Sản phẩm trong giỏ', 'unit_price' => 15000]);
+        $buyNow = Product::factory()->create(['name' => 'Sản phẩm mua ngay', 'unit_price' => 25000]);
+        $buyNowSku = $buyNow->skus()->sole();
+
+        $this->actingAs($user)
+            ->post(route('cart.add', $inCart), ['quantity' => 1]);
+
+        $this->post(route('cart.add', $buyNow), [
+            'sku_id' => $buyNowSku->id,
+            'quoted_price' => $buyNowSku->unit_price,
+            'quantity' => 2,
+            'buy_now' => '1',
+        ])->assertRedirect(route('checkout.create', ['mode' => 'buy_now']));
+
+        $this->assertDatabaseCount('cart_items', 1);
+        $this->assertDatabaseHas('cart_items', ['user_id' => $user->id, 'product_id' => $inCart->id, 'quantity' => 1]);
+
+        $checkout = $this->get(route('checkout.create', ['mode' => 'buy_now']))
+            ->assertOk()
+            ->assertSee('Sản phẩm mua ngay')
+            ->assertSee('Quay lại sản phẩm')
+            ->assertDontSee('Quay lại giỏ hàng');
+
+        $priced = $checkout->viewData('priced');
+        $this->assertSame([$buyNow->id], array_column($priced['items'], 'id'));
+        $version = $priced['version'];
+
+        $response = $this->post('/checkout', [
+            'checkout_mode' => 'buy_now',
+            'version' => $version,
+            'checkout_key' => (string) Str::uuid(),
+            'recipient_name' => 'Người nhận',
+            'phone' => '0901234567',
+            'province' => 'Hà Nội',
+            'ward' => 'Phường Ba Đình',
+            'address' => 'Số 1',
+            'shipping_method_id' => 1,
+            'quoted_fee' => 0,
+            'payment_method' => 'cod',
+        ]);
+
+        $order = DB::table('orders')->sole();
+        $response->assertRedirect(route('orders.show', $order->order_code));
+        $this->assertDatabaseCount('order_items', 1);
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $order->id,
+            'product_id' => $buyNow->id,
+            'sku_id' => $buyNowSku->id,
+            'quantity' => 2,
+        ]);
+        $this->assertDatabaseHas('skus', ['id' => $buyNowSku->id, 'stock' => 997]);
+        $this->assertDatabaseCount('cart_items', 1);
+        $this->assertDatabaseHas('cart_items', ['user_id' => $user->id, 'product_id' => $inCart->id, 'quantity' => 1]);
+    }
+
+    public function test_buy_now_rejects_price_change_and_handles_missing_session_idempotently(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create(['unit_price' => 25000]);
+        $sku = $product->skus()->sole();
+
+        $this->actingAs($user)
+            ->get(route('checkout.create', ['mode' => 'buy_now']))
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('error');
+
+        $this->post(route('cart.add', $product), [
+            'sku_id' => $sku->id,
+            'quoted_price' => $sku->unit_price,
+            'quantity' => 1,
+            'buy_now' => '1',
+        ])->assertRedirect(route('checkout.create', ['mode' => 'buy_now']));
+
+        $version = $this->get(route('checkout.create', ['mode' => 'buy_now']))
+            ->assertOk()
+            ->viewData('priced')['version'];
+
+        $sku->update(['unit_price' => 30000]);
+        $payload = [
+            'checkout_mode' => 'buy_now',
+            'version' => $version,
+            'checkout_key' => (string) Str::uuid(),
+            'recipient_name' => 'Người nhận',
+            'phone' => '0901234567',
+            'province' => 'Hà Nội',
+            'ward' => 'Phường Ba Đình',
+            'address' => 'Số 1',
+            'shipping_method_id' => 1,
+            'quoted_fee' => 0,
+            'payment_method' => 'cod',
+        ];
+
+        $this->post('/checkout', $payload)->assertSessionHasErrors('version');
+        $this->assertDatabaseCount('orders', 0);
+
+        $this->post(route('cart.add', $product), [
+            'sku_id' => $sku->id,
+            'quoted_price' => '30000.00',
+            'quantity' => 1,
+            'buy_now' => '1',
+        ]);
+        $payload['version'] = $this->get(route('checkout.create', ['mode' => 'buy_now']))->viewData('priced')['version'];
+
+        $this->post('/checkout', $payload)->assertRedirect();
+        $order = DB::table('orders')->sole();
+        $this->assertNull(session('buy_now'));
+
+        // Retry with the same checkout_key after buy_now session was cleared.
+        $this->post('/checkout', $payload)->assertRedirect(route('orders.show', $order->order_code));
+        $this->assertDatabaseCount('orders', 1);
+    }
 }

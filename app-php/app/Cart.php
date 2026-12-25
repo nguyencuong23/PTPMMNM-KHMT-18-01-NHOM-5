@@ -23,6 +23,25 @@ class Cart
     {
         $query = $user->cartItems()->orderBy('sku_id');
         $rows = ($lock ? $query->lockForUpdate() : $query)->get();
+
+        return self::buildPricing($rows, $lock);
+    }
+
+    public static function priceSingle(int $productId, int $skuId, int $quantity, ?string $quotedPrice = null, bool $lock = false): array
+    {
+        $rows = collect([(object) [
+            'id' => 0,
+            'product_id' => $productId,
+            'sku_id' => $skuId,
+            'quantity' => $quantity,
+            'quoted_price' => $quotedPrice,
+        ]]);
+
+        return self::buildPricing($rows, $lock);
+    }
+
+    private static function buildPricing($rows, bool $lock): array
+    {
         $query = Product::whereKey($rows->pluck('product_id'))->orderBy('id')
             ->with(['skus' => fn ($q) => $q->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())]);
         $products = ($lock ? $query->lockForUpdate() : $query)->get()->keyBy('id');

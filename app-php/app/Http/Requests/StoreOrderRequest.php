@@ -25,6 +25,7 @@ class StoreOrderRequest extends FormRequest
             'checkout_key' => ['required', 'uuid'],
             'version' => ['required', 'string', 'size:64'],
             'quoted_fee' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'checkout_mode' => ['sometimes', 'in:cart,buy_now'],
         ];
     }
 
