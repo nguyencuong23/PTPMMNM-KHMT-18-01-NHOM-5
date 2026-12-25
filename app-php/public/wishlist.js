@@ -86,6 +86,11 @@
                     return;
                 }
 
+                if (res.status === 419) {
+                    showToast('Phiên làm việc đã hết hạn. Vui lòng tải lại trang.', true);
+                    return;
+                }
+
                 const data = await res.json().catch(() => null);
                 if (!res.ok || !data || !data.ok) {
                     showToast(data?.message || 'Không thể cập nhật danh sách yêu thích. Vui lòng thử lại.', true);

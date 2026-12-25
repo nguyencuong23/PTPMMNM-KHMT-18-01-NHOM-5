@@ -34,7 +34,9 @@
             : (int) $miniCartItems->sum('quantity');
         $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
         $wishlistCount = (! $isAdmin && auth()->check())
-            ? count(auth()->user()->wishlistIdMap())
+            ? (request()->routeIs('home', 'products.show')
+                ? count(auth()->user()->wishlistIdMap())
+                : auth()->user()->wishlists()->count())
             : 0;
         $headerQuery = request()->query('q', '');
     @endphp
