@@ -34,6 +34,17 @@ class OrderLifecycle
         'delivery_failed' => ['shipping', 'delivery_failed', 'failed'],
     ];
 
+    private const SHIPPING_FOR_STATUS = [
+        'pending' => 'pending',
+        'confirmed' => 'pending',
+        'preparing' => 'pending',
+        'shipping' => 'shipping',
+        'delivery_failed' => 'failed',
+        'delivered' => 'delivered',
+        'completed' => 'delivered',
+        'cancelled' => 'cancelled',
+    ];
+
     public function actions(Order $order, ?string $cancellationStatus): array
     {
         if ($order->status === null) {
@@ -135,6 +146,40 @@ class OrderLifecycle
         if ($order->isDirty()) {
             $order->save();
             $this->record($order, $actor, self::ACTIONS[$action], $data['event_note'] ?? null);
+        }
+    }
+
+    public function setStatus(Order $order, string $targetStatus, array $data, int $actor, ?string $cancellationStatus): void
+    {
+        if ($order->status === null || $cancellationStatus === 'pending') {
+            throw ValidationException::withMessages(['status' => 'Không thể đổi trạng thái trực tiếp khi đơn đang chờ duyệt hủy hoặc là đơn lưu trữ.']);
+        }
+
+        if (! isset(self::SHIPPING_FOR_STATUS[$targetStatus])) {
+            throw ValidationException::withMessages(['status' => 'Trạng thái đơn hàng không hợp lệ.']);
+        }
+
+        if ($targetStatus === 'cancelled') {
+            $alreadyRestored = DB::table('stock_movements')
+                ->where('order_id', $order->id)
+                ->where('delta', '>', 0)
+                ->exists();
+            if ($order->status !== 'cancelled' && $order->checkout_key !== null && ! $alreadyRestored) {
+                $this->restoreStock($order, $actor);
+            }
+            $order->status = 'cancelled';
+            $order->shipping_status = 'cancelled';
+        } else {
+            $order->status = $targetStatus;
+            $order->shipping_status = self::SHIPPING_FOR_STATUS[$targetStatus];
+            if (filled($data['tracking_code'] ?? null)) {
+                $order->tracking_code = $data['tracking_code'];
+            }
+        }
+
+        if ($order->isDirty()) {
+            $order->save();
+            $this->record($order, $actor, 'Đổi trạng thái đơn: '.Order::STATUS_LABELS[$targetStatus], $data['event_note'] ?? null);
         }
     }
 
