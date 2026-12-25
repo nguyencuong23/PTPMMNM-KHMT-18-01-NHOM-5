@@ -141,69 +141,71 @@
                 </ul>
             </div>
 
-            <aside class="cart-receipt" aria-label="Tóm tắt và xác nhận đơn hàng">
-                <div class="receipt-head">
-                    <h2>Đơn hàng của bạn</h2>
-                    <svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
-                        <path fill="var(--color-accent-hover)" d="m12 14 20-9 21 9v23l-21 10-20-10Z"/>
-                        <path d="m12 14 20 10 21-10M32 24v23M22 10l20 10v9l5-2v-9L27 7M17 31l8 4M4 21h4M1 28h6"/>
-                    </svg>
-                </div>
-                <div class="receipt-line">Số lượng <strong data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</strong></div>
-                <div class="receipt-line">Phí giao <strong>Tính theo địa chỉ</strong></div>
-                <div class="cart-checkout-right">
-                    @if (!$available)
-                        <p class="cart-warn">Kiểm tra giá mới, quy cách và số lượng các món trong giỏ.</p>
-                    @endif
-
-                    <div class="cart-checkout-total" aria-live="polite" aria-atomic="true">
-                        <h2 data-cart-total-heading>Tạm tính {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+            <div class="cart-sidebar">
+                <aside class="cart-receipt" aria-label="Tóm tắt và xác nhận đơn hàng">
+                    <div class="receipt-head">
+                        <h2>Đơn hàng của bạn</h2>
+                        <svg width="64" height="52" viewBox="0 0 64 52" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                            <path fill="var(--color-accent-hover)" d="m12 14 20-9 21 9v23l-21 10-20-10Z"/>
+                            <path d="m12 14 20 10 21-10M32 24v23M22 10l20 10v9l5-2v-9L27 7M17 31l8 4M4 21h4M1 28h6"/>
+                        </svg>
                     </div>
+                    <div class="receipt-line">Số lượng <strong data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</strong></div>
+                    <div class="receipt-line">Phí giao <strong>Tính theo địa chỉ</strong></div>
+                    <div class="cart-checkout-right">
+                        @if (!$available)
+                            <p class="cart-warn">Kiểm tra giá mới, quy cách và số lượng các món trong giỏ.</p>
+                        @endif
 
-                    @if ($available)
-                        <a class="button cart-checkout-btn" href="{{ route('checkout.create') }}">Tiếp tục đặt hàng <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
-                    @endif
-                </div>
-            </aside>
+                        <div class="cart-checkout-total" aria-live="polite" aria-atomic="true">
+                            <h2 data-cart-total-heading>Tạm tính {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+                        </div>
+
+                        @if ($available)
+                            <a class="button cart-checkout-btn" href="{{ route('checkout.create') }}">Tiếp tục đặt hàng <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+                        @endif
+                    </div>
+                </aside>
+
+                @if ($suggestions === null || $suggestions)
+                    <section class="suggestions" aria-labelledby="suggestions-title">
+                        <div class="suggestions-head">
+                            <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
+                        </div>
+                        @if ($suggestions === null)
+                            <div class="suggestion-fallback">
+                                <p>Tạm thời chưa lấy được gợi ý. Bạn vẫn có thể mua hàng.</p>
+                                <a class="button button-outline" href="{{ route('cart') }}">Thử lại</a>
+                            </div>
+                        @else
+                            <div class="suggestions-grid">
+                                @foreach ($suggestions as $suggestion)
+                                    <form class="suggestion-card" action="{{ route('cart.add', $suggestion) }}" method="post">
+                                        @csrf
+                                        <x-catalog-photo :product="$suggestion" />
+                                        <div class="suggestion-body">
+                                            <strong>{{ $suggestion->name }}</strong>
+                                            <p class="suggestion-price">{{ $suggestion->catalogPrice() }}</p>
+                                            @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
+                                                <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
+                                            @endif
+                                            @if ($suggestion->skus->count() === 1 && $suggestion->skus->first()->sellable())
+                                                <input type="hidden" name="sku_id" value="{{ $suggestion->skus->first()->id }}">
+                                                <input type="hidden" name="quoted_price" value="{{ $suggestion->skus->first()->unit_price }}">
+                                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
+                                            @else
+                                                <a class="button button-outline" href="{{ route('products.show', $suggestion) }}">Xem quy cách</a>
+                                            @endif
+                                        </div>
+                                    </form>
+                                @endforeach
+                            </div>
+                        @endif
+                    </section>
+                @endif
+            </div>
         </div>
     @endif
-
-    <section class="suggestions" aria-labelledby="suggestions-title">
-        <div class="suggestions-head">
-            <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
-        </div>
-        @if ($suggestions === null)
-            <div class="suggestion-fallback">
-                <p>Tạm thời chưa lấy được gợi ý. Bạn vẫn có thể mua hàng.</p>
-                <a class="button button-outline" href="{{ route('cart') }}">Thử lại</a>
-            </div>
-        @elseif (! $suggestions)
-            <p class="muted">Chưa có gợi ý.</p>
-        @else
-            <div class="suggestions-grid">
-                @foreach ($suggestions as $suggestion)
-                    <form class="suggestion-card" action="{{ route('cart.add', $suggestion) }}" method="post">
-                        @csrf
-                        <x-catalog-photo :product="$suggestion" />
-                        <div class="suggestion-body">
-                            <strong>{{ $suggestion->name }}</strong>
-                            <p class="suggestion-price">{{ $suggestion->catalogPrice() }}</p>
-                            @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
-                                <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
-                            @endif
-                            @if ($suggestion->skus->count() === 1 && $suggestion->skus->first()->sellable())
-                                <input type="hidden" name="sku_id" value="{{ $suggestion->skus->first()->id }}">
-                                <input type="hidden" name="quoted_price" value="{{ $suggestion->skus->first()->unit_price }}">
-                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
-                            @else
-                                <a class="button button-outline" href="{{ route('products.show', $suggestion) }}">Xem quy cách</a>
-                            @endif
-                        </div>
-                    </form>
-                @endforeach
-            </div>
-        @endif
-    </section>
 </section>
 
 <dialog id="remove-item" aria-labelledby="remove-question" aria-describedby="remove-name">

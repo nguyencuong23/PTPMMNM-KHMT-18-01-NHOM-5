@@ -93,7 +93,7 @@
                                 <path d="M4.5 21a7.5 6.5 0 0 1 15 0"/>
                             </svg>
                             @endauth
-                            <span>Tài khoản</span>
+                            <span>{{ auth()->check() ? auth()->user()->name : 'Tài khoản' }}</span>
                             <svg class="mp-account-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 5 4 4 4-4"/></svg>
                         </button>
                         <nav id="header-account" class="mp-account-menu" popover aria-label="Tài khoản và tiện ích">
