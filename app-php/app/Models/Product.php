@@ -171,6 +171,14 @@ class Product extends Model
     }
 
     /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /**
      * @return HasMany<Wishlist, $this>
      */
     public function wishlists(): HasMany

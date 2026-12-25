@@ -4,6 +4,8 @@
     $single = $product->skus->count() === 1 ? $product->skus->first() : null;
     $canAdd = $quickAdd && auth()->check() && $product->is_active && $single?->sellable();
     $name = $product->name;
+    $reviewCount = (int) ($product->reviews_count ?? 0);
+    $reviewAvg = $reviewCount > 0 ? round((float) ($product->reviews_avg_rating ?? 0), 1) : null;
     $isWished = auth()->check() && auth()->user()->hasWishlisted($product->id);
 @endphp
 <li class="mp-card" data-product="{{ $product->id }}">
@@ -75,6 +77,15 @@
         <h3 class="mp-card-title">
             <a href="{{ route('products.show', $product) }}" title="Xem chi tiết {{ $name }}">{{ $name }}</a>
         </h3>
+        @if ($reviewCount > 0 && $reviewAvg !== null)
+            <p class="mp-card-rating" aria-label="Đánh giá {{ number_format($reviewAvg, 1, ',', '.') }} trên 5 sao từ {{ $reviewCount }} lượt">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="m12 2.4 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/>
+                </svg>
+                <strong>{{ number_format($reviewAvg, 1, ',', '.') }}</strong>
+                <span>({{ $reviewCount }})</span>
+            </p>
+        @endif
         <div class="mp-card-foot">
             <p class="mp-card-price">{{ $product->catalogPrice() }}</p>
             <span class="mp-card-sku">@if ($single)<span>Mã</span>{{ $single->code }}@else Chọn quy cách @endif</span>

@@ -43,7 +43,7 @@ class HomeController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::active()->with(['skus', 'category']);
+        $query = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating');
         if ($activeCategory !== null) {
             $query->where('category_id', $activeCategory->id);
         }
