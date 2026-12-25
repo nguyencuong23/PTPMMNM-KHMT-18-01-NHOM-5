@@ -11,7 +11,6 @@
                 <h1 id="wishlist-heading">Sản phẩm yêu thích</h1>
                 <span class="mp-count-pill">{{ $items->total() }} sản phẩm</span>
             </div>
-            <p>Trạng thái bán và tồn kho được cập nhật trực tiếp theo kho hiện tại.</p>
         </div>
         <a class="wishlist-back-link" href="{{ route('home') }}#san-pham">← Tiếp tục mua sắm</a>
     </div>
