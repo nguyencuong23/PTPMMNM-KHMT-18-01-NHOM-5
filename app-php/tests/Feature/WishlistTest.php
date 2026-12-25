@@ -244,7 +244,7 @@ class WishlistTest extends TestCase
         $this->actingAs($user)
             ->get(route('products.show', $product))
             ->assertOk()
-            ->assertSee('Đã lưu yêu thích')
+            ->assertSee('Đã thích')
             ->assertSee('data-wishlist-form="'.$product->id.'"', false);
     }
 }

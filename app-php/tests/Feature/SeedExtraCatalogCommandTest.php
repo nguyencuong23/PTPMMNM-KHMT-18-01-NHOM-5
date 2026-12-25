@@ -34,7 +34,8 @@ class SeedExtraCatalogCommandTest extends TestCase
         $this->assertSame(5, Category::count());
         $this->assertSame(50, Product::count());
         $this->assertSame(50, Sku::where('is_primary', true)->count());
-        $this->assertSame(50, DB::table('stock_movements')->where('reason', 'Danh mục mở rộng')->count());
+        $this->assertSame(66, Sku::count());
+        $this->assertSame(66, DB::table('stock_movements')->where('reason', 'Danh mục mở rộng')->count());
 
         $this->assertSame(0, Product::whereDoesntHave('skus', fn ($q) => $q->where('is_primary', true))->count());
         $this->assertSame(0, Sku::where('stock', '!=', 25)->count());
@@ -45,6 +46,24 @@ class SeedExtraCatalogCommandTest extends TestCase
         $this->assertSame((string) $product->unit_price, (string) $sku->unit_price);
         $this->assertNotEmpty($product->image_url);
         $this->assertNotEmpty($product->category->image_url);
+
+        $coffee = Product::where('stock_code', 'EX1605')->firstOrFail();
+        $this->assertSame(3, $coffee->skus()->count());
+        $this->assertSame(
+            ['Nguyên hạt', 'Xay pha phin', 'Xay pha máy'],
+            $coffee->skus()->orderBy('id')->pluck('label')->all()
+        );
+        $this->assertSame(
+            ['Độ xay' => 'Xay pha phin', 'Khối lượng' => '250g'],
+            $coffee->skus()->where('code', 'EX1605-PHIN')->firstOrFail()->attributes_json
+        );
+
+        $keyboard = Product::where('stock_code', 'EX1202')->firstOrFail();
+        $this->assertSame(2, $keyboard->skus()->count());
+        $this->assertSame('890000.00', (string) $keyboard->skus()->where('code', 'EX1202')->value('unit_price'));
+        $this->assertSame('910000.00', (string) $keyboard->skus()->where('code', 'EX1202-BROWN')->value('unit_price'));
+
+        $this->assertSame(1, Product::where('stock_code', 'EX1205')->firstOrFail()->skus()->count());
     }
 
     public function test_upsert_is_idempotent_and_preserves_existing_sku_stock(): void
@@ -57,21 +76,25 @@ class SeedExtraCatalogCommandTest extends TestCase
         $product = Product::where('stock_code', 'EX1201')->firstOrFail();
         $product->update(['name' => 'Tên cũ', 'unit_price' => 111000]);
         $product->skus()->where('is_primary', true)->update(['stock' => 7, 'unit_price' => 111000]);
+        $product->skus()->where('code', 'EX1201-TRANG')->update(['stock' => 9, 'unit_price' => 111000]);
 
         $this->artisan('catalog:seed-extra', ['username' => $owner->username, '--mode' => 'upsert', '--stock' => '50'])
             ->assertExitCode(0);
 
         $this->assertSame(5, Category::count());
         $this->assertSame(50, Product::count());
-        $this->assertSame(50, Sku::count());
-        $this->assertSame(50, DB::table('stock_movements')->where('reason', 'Danh mục mở rộng')->count());
+        $this->assertSame(66, Sku::count());
+        $this->assertSame(66, DB::table('stock_movements')->where('reason', 'Danh mục mở rộng')->count());
 
         $product->refresh();
         $sku = $product->skus()->where('is_primary', true)->firstOrFail();
+        $whiteSku = $product->skus()->where('code', 'EX1201-TRANG')->firstOrFail();
         $this->assertSame('Chuột không dây công thái học', $product->name);
         $this->assertSame('290000.00', (string) $product->unit_price);
         $this->assertSame('290000.00', (string) $sku->unit_price);
         $this->assertSame(7, $sku->stock);
+        $this->assertSame('290000.00', (string) $whiteSku->unit_price);
+        $this->assertSame(9, $whiteSku->stock);
     }
 
     public function test_append_mode_skips_existing_records(): void

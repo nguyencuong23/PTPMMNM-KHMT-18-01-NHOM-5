@@ -1,14 +1,17 @@
 /* Wishlist header control, product card heart button, PDP toggle & /wishlist page */
 
 .mp-wishlist-link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    width: 44px;
+    height: 44px;
     min-width: 44px;
     min-height: 44px;
-    padding: 6px 12px;
-    border-radius: var(--radius-md);
+    padding: 0;
+    border-radius: 50%;
+    background: var(--color-primary-hover);
     color: var(--color-on-primary);
     font-size: .9375rem;
     font-weight: 600;
@@ -16,29 +19,32 @@
     transition: background-color var(--motion-fast), color var(--motion-fast);
 }
 
-.mp-wishlist-link:is(:hover, .is-active) {
-    background: var(--color-tint);
-    color: var(--color-primary-deep);
+.mp-wishlist-link:hover {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.mp-wishlist-label {
+    display: none;
 }
 
 .mp-wishlist-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
     display: inline-grid;
     place-items: center;
-    min-width: 24px;
-    height: 24px;
-    padding-inline: 6px;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
     border-radius: var(--radius-pill);
-    background: var(--color-tint-strong);
-    color: var(--color-primary-deep);
-    font-size: .8rem;
+    border: 2px solid var(--color-primary-deep);
+    background: var(--color-accent-hover);
+    color: var(--color-accent-ink);
+    font-size: .72rem;
     font-weight: 800;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
-}
-
-.mp-wishlist-link.is-active .mp-wishlist-badge,
-.mp-wishlist-link:hover .mp-wishlist-badge {
-    background: var(--color-primary-deep);
-    color: var(--color-on-primary);
 }
 
 /* Keep top-left status pill clear of top-right heart button on cards */
@@ -104,15 +110,17 @@
 /* PDP Wishlist toggle */
 .pdp-wish-form {
     margin: 0;
+    width: 100%;
 }
 
 .pdp-wish-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 50px;
-    padding: 0 18px;
+    gap: 6px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
     border-radius: var(--radius-pill);
     white-space: nowrap;
 }
@@ -142,7 +150,7 @@
 
 .wishlist-head {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px 20px;
@@ -162,6 +170,16 @@
     gap: 10px;
 }
 
+.wishlist-title-row .mp-count-pill {
+    background: var(--color-tint-strong);
+    color: var(--color-primary-deep);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    font-weight: 700;
+    font-size: .85rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .wishlist-head h1 {
     margin: 0;
     font-size: clamp(1.5rem, 2.5vw, 1.95rem);
@@ -169,28 +187,18 @@
     color: var(--color-primary-deep);
 }
 
-.wishlist-head p {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: .95rem;
-}
-
 .wishlist-back-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
-    background: var(--color-tint);
     color: var(--color-primary-deep);
-    font-weight: 600;
+    font-weight: 700;
     font-size: .92rem;
     text-decoration: none;
-    transition: background-color var(--motion-fast);
 }
 
 .wishlist-back-link:hover {
-    background: var(--color-tint-strong);
+    text-decoration: underline;
 }
 
 .wishlist-empty {
@@ -422,17 +430,6 @@
     }
 }
 
-@media (max-width: 900px) {
-    .mp-wishlist-label {
-        display: none;
-    }
-
-    .mp-wishlist-link {
-        padding: 6px 8px;
-        gap: 4px;
-    }
-}
-
 @media (max-width: 600px) {
     .wishlist-grid {
         grid-template-columns: minmax(0, 1fr);
@@ -467,24 +464,6 @@
 
     .mp-header .mp-actions {
         gap: 2px;
-    }
-
-    .mp-wishlist-link {
-        position: relative;
-        width: 44px;
-        min-width: 44px;
-        padding: 0;
-        gap: 0;
-    }
-
-    .mp-wishlist-badge {
-        position: absolute;
-        top: 3px;
-        right: 2px;
-        min-width: 18px;
-        height: 18px;
-        padding-inline: 4px;
-        font-size: .68rem;
     }
 }
 

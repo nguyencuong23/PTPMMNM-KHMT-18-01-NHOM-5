@@ -203,32 +203,9 @@ class SeedExtraCatalog extends Command implements PromptsForMissingInput
                             'updated_at' => $now,
                         ]);
 
-                        $qty = $stock === 'random' ? random_int(15, 80) : (int) $stock;
-                        $skuId = (int) DB::table('skus')->insertGetId([
-                            'product_id' => $productId,
-                            'code' => $codeKey,
-                            'unit_price' => $price,
-                            'stock' => $qty,
-                            'stock_is_demo' => false,
-                            'is_active' => true,
-                            'is_primary' => true,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ]);
-                        DB::table('stock_movements')->insert([
-                            'sku_id' => $skuId,
-                            'user_id' => $owner->id,
-                            'reason' => 'Danh mục mở rộng',
-                            'stock_before' => null,
-                            'stock_after' => $qty,
-                            'delta' => $qty,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ]);
-
                         $existingProducts[$codeKey] = ['id' => $productId, 'stock_code' => $codeKey];
                         $prodsAdded++;
-                        $skusCreated++;
+                        $this->syncProductSkus($productId, $codeKey, $price, $entry, $owner, $stock, $now, $skusCreated);
                     } elseif (! $upsert) {
                         $prodsSkipped++;
                     } else {
@@ -243,61 +220,7 @@ class SeedExtraCatalog extends Command implements PromptsForMissingInput
                         ]);
                         $prodsUpdated++;
 
-                        $sku = DB::table('skus')
-                            ->where('product_id', $productId)
-                            ->where('is_primary', true)
-                            ->first(['id', 'stock']);
-
-                        if ($sku === null) {
-                            $qty = $stock === 'random' ? random_int(15, 80) : (int) $stock;
-                            $skuId = (int) DB::table('skus')->insertGetId([
-                                'product_id' => $productId,
-                                'code' => $existing['stock_code'],
-                                'unit_price' => $price,
-                                'stock' => $qty,
-                                'stock_is_demo' => false,
-                                'is_active' => true,
-                                'is_primary' => true,
-                                'created_at' => $now,
-                                'updated_at' => $now,
-                            ]);
-                            DB::table('stock_movements')->insert([
-                                'sku_id' => $skuId,
-                                'user_id' => $owner->id,
-                                'reason' => 'Danh mục mở rộng',
-                                'stock_before' => null,
-                                'stock_after' => $qty,
-                                'delta' => $qty,
-                                'created_at' => $now,
-                                'updated_at' => $now,
-                            ]);
-                            $skusCreated++;
-                        } elseif ($sku->stock === null) {
-                            $qty = $stock === 'random' ? random_int(15, 80) : (int) $stock;
-                            DB::table('skus')->where('id', $sku->id)->update([
-                                'unit_price' => $price,
-                                'stock' => $qty,
-                                'stock_is_demo' => false,
-                                'is_active' => true,
-                                'updated_at' => $now,
-                            ]);
-                            DB::table('stock_movements')->insert([
-                                'sku_id' => $sku->id,
-                                'user_id' => $owner->id,
-                                'reason' => 'Danh mục mở rộng',
-                                'stock_before' => null,
-                                'stock_after' => $qty,
-                                'delta' => $qty,
-                                'created_at' => $now,
-                                'updated_at' => $now,
-                            ]);
-                        } else {
-                            DB::table('skus')->where('id', $sku->id)->update([
-                                'unit_price' => $price,
-                                'is_active' => true,
-                                'updated_at' => $now,
-                            ]);
-                        }
+                        $this->syncProductSkus($productId, $existing['stock_code'], $price, $entry, $owner, $stock, $now, $skusCreated);
                     }
                 }
 
@@ -327,6 +250,105 @@ class SeedExtraCatalog extends Command implements PromptsForMissingInput
         ));
 
         return self::SUCCESS;
+    }
+
+    private function syncProductSkus(
+        int $productId,
+        string $codeKey,
+        string $defaultPrice,
+        array $entry,
+        User $owner,
+        string $stock,
+        $now,
+        int &$skusCreated
+    ): void {
+        if (! empty($entry['skus'])) {
+            $skuSpecs = array_map(static fn (array $sku): array => [
+                'code' => strtoupper(trim($sku['code'])),
+                'label' => isset($sku['label']) ? trim($sku['label']) : null,
+                'unit' => isset($sku['unit']) ? trim($sku['unit']) : null,
+                'attributes_json' => ! empty($sku['attributes'])
+                    ? json_encode($sku['attributes'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+                    : null,
+                'unit_price' => number_format((float) $sku['unit_price'], 2, '.', ''),
+                'is_primary' => (bool) ($sku['is_primary'] ?? false),
+            ], $entry['skus']);
+        } else {
+            $skuSpecs = [[
+                'code' => $codeKey,
+                'label' => null,
+                'unit' => null,
+                'attributes_json' => null,
+                'unit_price' => $defaultPrice,
+                'is_primary' => true,
+            ]];
+        }
+
+        foreach ($skuSpecs as $spec) {
+            $existingSku = null;
+            if ($spec['is_primary']) {
+                $existingSku = DB::table('skus')
+                    ->where('product_id', $productId)
+                    ->where('is_primary', true)
+                    ->first(['id', 'stock']);
+            }
+            if ($existingSku === null) {
+                $existingSku = DB::table('skus')
+                    ->where('product_id', $productId)
+                    ->where('code', $spec['code'])
+                    ->first(['id', 'stock']);
+            }
+
+            $meta = [
+                'label' => $spec['label'],
+                'unit' => $spec['unit'],
+                'attributes_json' => $spec['attributes_json'],
+                'unit_price' => $spec['unit_price'],
+                'is_active' => true,
+                'updated_at' => $now,
+            ];
+
+            if ($existingSku === null) {
+                $qty = $stock === 'random' ? random_int(15, 80) : (int) $stock;
+                $skuId = (int) DB::table('skus')->insertGetId($meta + [
+                    'product_id' => $productId,
+                    'code' => $spec['code'],
+                    'stock' => $qty,
+                    'stock_is_demo' => false,
+                    'is_primary' => $spec['is_primary'],
+                    'created_at' => $now,
+                ]);
+                DB::table('stock_movements')->insert([
+                    'sku_id' => $skuId,
+                    'user_id' => $owner->id,
+                    'reason' => 'Danh mục mở rộng',
+                    'stock_before' => null,
+                    'stock_after' => $qty,
+                    'delta' => $qty,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                $skusCreated++;
+            } elseif ($existingSku->stock === null) {
+                $qty = $stock === 'random' ? random_int(15, 80) : (int) $stock;
+                DB::table('skus')->where('id', $existingSku->id)->update($meta + [
+                    'stock' => $qty,
+                    'stock_is_demo' => false,
+                ]);
+                DB::table('stock_movements')->insert([
+                    'sku_id' => $existingSku->id,
+                    'user_id' => $owner->id,
+                    'reason' => 'Danh mục mở rộng',
+                    'stock_before' => null,
+                    'stock_after' => $qty,
+                    'delta' => $qty,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            } else {
+                DB::table('skus')->where('id', $existingSku->id)->update($meta);
+            }
+        }
     }
 
     private function resolveImageUrl(
@@ -392,6 +414,30 @@ class SeedExtraCatalog extends Command implements PromptsForMissingInput
                 || ! is_numeric($entry['unit_price'] ?? null) || (float) $entry['unit_price'] <= 0
                 || ! is_string($entry['image_url'] ?? null) || trim($entry['image_url']) === '') {
                 throw new RuntimeException('Mục sản phẩm trong extra_catalog.json thiếu trường bắt buộc hoặc giá không hợp lệ.');
+            }
+
+            if (array_key_exists('skus', $entry)) {
+                if (! is_array($entry['skus']) || empty($entry['skus'])) {
+                    throw new RuntimeException("Danh sách skus của sản phẩm {$entry['stock_code']} phải là mảng không rỗng.");
+                }
+                $primaryCount = 0;
+                foreach ($entry['skus'] as $sku) {
+                    if (! is_array($sku)
+                        || ! is_string($sku['code'] ?? null) || trim($sku['code']) === ''
+                        || ! is_numeric($sku['unit_price'] ?? null) || (float) $sku['unit_price'] <= 0
+                        || (array_key_exists('label', $sku) && ! is_string($sku['label']))
+                        || (array_key_exists('unit', $sku) && ! is_string($sku['unit']))
+                        || (array_key_exists('attributes', $sku) && ! is_array($sku['attributes']))
+                        || (array_key_exists('is_primary', $sku) && ! is_bool($sku['is_primary']))) {
+                        throw new RuntimeException("Mục SKU của sản phẩm {$entry['stock_code']} trong extra_catalog.json không hợp lệ.");
+                    }
+                    if (($sku['is_primary'] ?? false) === true) {
+                        $primaryCount++;
+                    }
+                }
+                if ($primaryCount !== 1) {
+                    throw new RuntimeException("Sản phẩm {$entry['stock_code']} trong extra_catalog.json phải có đúng 1 SKU chính (is_primary: true).");
+                }
             }
         }
 

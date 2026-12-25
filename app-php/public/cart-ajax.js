@@ -55,6 +55,10 @@
                 }
                 const selectedQty = document.querySelector('[data-cart-selected-qty]');
                 if (selectedQty) selectedQty.textContent = `${data.selected_qty} sản phẩm`;
+                if (typeof data.selected_available === 'boolean' && data.selected_available !== Boolean(document.querySelector('.cart-checkout-btn'))) {
+                    window.location.reload();
+                    return;
+                }
                 qtyLabels.forEach((el) => {
                     const fmt = el.getAttribute('data-cart-total-qty');
                     el.textContent = fmt === 'parens' ? `(${data.total_qty} sản phẩm)` : `${data.total_qty} sản phẩm`;

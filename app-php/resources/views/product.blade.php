@@ -63,10 +63,10 @@
                 <strong class="mp-price-value" data-price>{{ $price }}</strong>
                 <span class="mp-pdp-stock-pill is-{{ $stock['level'] }}" data-stock>{{ $stock['label'] }}</span>
             </div>
-            @if ($variants->isNotEmpty())
+            @if ($variants->count() > 1 || ($selected && $describe($selected) !== ''))
                 <div class="mp-variant-block" id="quy-cach">
                     <div class="mp-variant-head">
-                        <span class="mp-variant-title">{{ $variants->count() > 1 ? 'Chọn quy cách' : 'Thông tin SKU' }}</span>
+                        <span class="mp-variant-title">{{ $variants->count() > 1 ? 'Chọn quy cách' : 'Quy cách' }}</span>
                         <strong data-variant-selected>{{ $selected ? ($selected->label ?: $selected->code) : '' }}</strong>
                     </div>
                     @if ($variants->count() > 1)
@@ -89,11 +89,11 @@
                             @endforeach
                         </div>
                     @endif
-                    @error('sku_id')<p class="mp-quantity-error" role="alert">{{ $message }}</p>@enderror
-                    @error('quoted_price')<p class="mp-quantity-error" role="alert">{{ $message }}</p>@enderror
                     <p data-attributes-text>{{ $describe($selected) }}</p>
                 </div>
             @endif
+            @error('sku_id')<p class="mp-quantity-error" role="alert">{{ $message }}</p>@enderror
+            @error('quoted_price')<p class="mp-quantity-error" role="alert">{{ $message }}</p>@enderror
 
             {{-- Quantity + Add to Cart Form --}}
             <div class="mp-pdp-buy-row">
@@ -119,33 +119,37 @@
                             </div>
                         </div>
                         <p id="quantity-error" class="mp-quantity-error" role="alert">{{ $errors->first('quantity') }}</p>
-                        <div class="mp-pdp-actions">
-                            <button class="button mp-pdp-cta" type="submit" data-add-sku @disabled(!$canAdd)>
-                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M2 3h3l3 13h11l3-10H6m8 2v5m-2.5-2.5h5"/>
-                                    <circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
-                                </svg>
-                                Thêm vào giỏ hàng
+                        <div class="mp-pdp-actions mp-pdp-actions-primary">
+                            <button class="button mp-pdp-cta" type="submit" name="buy_now" value="1" data-add-sku @disabled(!$canAdd)>
+                                Mua ngay
                             </button>
-                            <a class="button button-outline" href="{{ route('cart') }}">Xem giỏ hàng</a>
                         </div>
                     </form>
-                    <form class="pdp-wish-form" method="post" action="{{ route('wishlist.toggle', $product) }}" data-wishlist-form="{{ $product->id }}">
-                        @csrf
-                        <button
-                            type="submit"
-                            class="button button-outline pdp-wish-btn @if($isWished) is-saved @endif"
-                            data-wishlist-btn
-                            data-product-name="{{ $product->name }}"
-                            aria-pressed="{{ $isWished ? 'true' : 'false' }}"
-                            aria-label="{{ $isWished ? 'Bỏ yêu thích ' : 'Lưu yêu thích ' }}{{ $product->name }}"
-                        >
-                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                    <div class="mp-pdp-secondary-actions">
+                        <button class="button button-outline mp-pdp-add-btn" type="submit" form="pdp-add-form" data-add-sku @disabled(!$canAdd)>
+                            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 3h3l3 13h11l3-10H6m8 2v5m-2.5-2.5h5"/>
+                                <circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/>
                             </svg>
-                            <span data-wishlist-text>{{ $isWished ? 'Đã lưu yêu thích' : 'Lưu yêu thích' }}</span>
+                            Thêm vào giỏ hàng
                         </button>
-                    </form>
+                        <form class="pdp-wish-form" method="post" action="{{ route('wishlist.toggle', $product) }}" data-wishlist-form="{{ $product->id }}">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="button button-outline pdp-wish-btn @if($isWished) is-saved @endif"
+                                data-wishlist-btn
+                                data-product-name="{{ $product->name }}"
+                                aria-pressed="{{ $isWished ? 'true' : 'false' }}"
+                                aria-label="{{ $isWished ? 'Bỏ yêu thích ' : 'Lưu yêu thích ' }}{{ $product->name }}"
+                            >
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                                </svg>
+                                <span data-wishlist-text>{{ $isWished ? 'Đã thích' : 'Yêu thích' }}</span>
+                            </button>
+                        </form>
+                    </div>
                 @endguest
             </div>
 
@@ -212,7 +216,7 @@
         @guest
             <a class="button mp-pdp-mobile-btn" href="{{ route('login') }}">Đăng nhập để mua</a>
         @else
-            <button class="button mp-pdp-mobile-btn" type="submit" form="pdp-add-form" data-add-sku @disabled(!$canAdd)>Thêm vào giỏ</button>
+            <button class="button mp-pdp-mobile-btn" type="submit" form="pdp-add-form" name="buy_now" value="1" data-add-sku @disabled(!$canAdd)>Mua ngay</button>
         @endguest
     </div>
 </section>

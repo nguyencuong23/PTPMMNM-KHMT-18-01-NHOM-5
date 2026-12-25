@@ -29,6 +29,25 @@ class Cart
             $query->with(['product:id,name,is_active,stock_code', 'sku:id,product_id,code,label,unit,attributes_json,unit_price,stock,is_active']);
         }
         $rows = ($lock ? $query->lockForUpdate() : $query)->get();
+
+        return self::buildPricing($rows, $lock, $lineIds);
+    }
+
+    public static function priceSingle(int $productId, int $skuId, int $quantity, ?string $quotedPrice = null, bool $lock = false): array
+    {
+        $rows = collect([(object) [
+            'id' => 0,
+            'product_id' => $productId,
+            'sku_id' => $skuId,
+            'quantity' => $quantity,
+            'quoted_price' => $quotedPrice,
+        ]]);
+
+        return self::buildPricing($rows, $lock);
+    }
+
+    private static function buildPricing($rows, bool $lock, ?array $lineIds = null): array
+    {
         $visible = $lineIds === null ? $rows : $rows->whereIn('id', $lineIds);
         $query = Product::whereKey($visible->pluck('product_id'))->orderBy('id')
             ->with(['skus' => fn ($q) => $q->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())]);
@@ -66,7 +85,7 @@ class Cart
         $version = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
 
         $totalQty = $rows->sum('quantity');
-        $codes = $lineIds === null ? [] : $rows->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
+        $codes = $lineIds === null ? [] : $rows->filter(fn ($row) => $row->product?->is_active)->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
 
         return compact('items', 'total', 'available', 'version', 'totalQty', 'codes', 'lines');
     }
