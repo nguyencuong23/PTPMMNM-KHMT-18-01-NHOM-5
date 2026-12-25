@@ -317,6 +317,7 @@ class ShopController extends Controller
                     'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
                     'selected_qty' => $selection['quantity'],
                     'selected_total' => Cart::display(Cart::decimal($selection['total'])),
+                    'selected_available' => $selection['available'],
                     'total_qty' => array_sum(array_column($cart['items'], 'quantity')),
                 ]);
             }

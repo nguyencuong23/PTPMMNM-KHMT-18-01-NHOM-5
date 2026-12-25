@@ -85,7 +85,7 @@ class Cart
         $version = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
 
         $totalQty = $rows->sum('quantity');
-        $codes = $lineIds === null ? [] : $rows->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
+        $codes = $lineIds === null ? [] : $rows->filter(fn ($row) => $row->product?->is_active)->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
 
         return compact('items', 'total', 'available', 'version', 'totalQty', 'codes', 'lines');
     }

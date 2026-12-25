@@ -75,6 +75,14 @@ class CheckoutController extends Controller
 
         if ($isBuyNow) {
             $request->session()->forget('buy_now');
+        } elseif (isset($validated['lines'])) {
+            $remaining = array_values(array_diff(
+                $request->session()->get('cart_selection', []),
+                array_map('intval', $validated['lines'])
+            ));
+            $request->session()->put('cart_selection', $remaining);
+        } else {
+            $request->session()->forget('cart_selection');
         }
 
         return redirect()->route('orders.show', $code)->with('status', 'Đã đặt hàng thành công.');
