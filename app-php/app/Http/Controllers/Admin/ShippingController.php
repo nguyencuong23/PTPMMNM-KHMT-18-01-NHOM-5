@@ -6,36 +6,47 @@ use App\DeliveryAreas;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class ShippingController extends Controller
 {
     public function index(Request $request)
     {
         $rawProvince = $request->query('province');
-        if (is_string($rawProvince) && trim($rawProvince) !== '') {
-            $request->merge(['province' => DeliveryAreas::province($rawProvince)]);
+        $province = is_string($rawProvince) && trim($rawProvince) !== ''
+            ? DeliveryAreas::province($rawProvince)
+            : null;
+        if ($province !== null && ! array_key_exists($province, DeliveryAreas::all())) {
+            $province = null;
         }
 
-        $filters = $request->validate([
-            'name' => ['nullable', 'string', 'max:120'],
-            'province' => ['nullable', Rule::in(array_keys(DeliveryAreas::all()))],
-            'ward' => ['nullable', 'string', 'max:120'],
-            'fee_min' => ['nullable', 'numeric', 'min:0'],
-            'fee_max' => array_values(array_filter([
-                'nullable',
-                'numeric',
-                'min:0',
-                filled($request->query('fee_min')) ? 'gte:fee_min' : null,
-            ])),
-            'is_active' => ['nullable', Rule::in(['0', '1'])],
-        ], [
-            'fee_min.numeric' => 'Phí giao tối thiểu phải là số.',
-            'fee_min.min' => 'Phí giao tối thiểu không được âm.',
-            'fee_max.numeric' => 'Phí giao tối đa phải là số.',
-            'fee_max.min' => 'Phí giao tối đa không được âm.',
-            'fee_max.gte' => 'Phí giao tối đa phải lớn hơn hoặc bằng tối thiểu.',
-        ]);
+        $parseFee = static function (mixed $raw): ?float {
+            if ($raw === null || $raw === '' || ! is_scalar($raw) || ! is_numeric($raw)) {
+                return null;
+            }
+            $value = (float) $raw;
+
+            return $value >= 0 ? $value : null;
+        };
+
+        $feeMin = $parseFee($request->query('fee_min'));
+        $feeMax = $parseFee($request->query('fee_max'));
+        if ($feeMin !== null && $feeMax !== null && $feeMin > $feeMax) {
+            [$feeMin, $feeMax] = [$feeMax, $feeMin];
+        }
+
+        $rawActive = $request->query('is_active');
+        $isActive = is_scalar($rawActive) && in_array((string) $rawActive, ['0', '1'], true)
+            ? (string) $rawActive
+            : null;
+
+        $filters = [
+            'name' => is_string($request->query('name')) ? mb_substr(trim($request->query('name')), 0, 120) : null,
+            'province' => $province,
+            'ward' => is_string($request->query('ward')) ? mb_substr(trim($request->query('ward')), 0, 120) : null,
+            'fee_min' => $feeMin,
+            'fee_max' => $feeMax,
+            'is_active' => $isActive,
+        ];
 
         $maxFee = (int) ceil((float) (DB::table('shipping_methods')->max('fee') ?? 0));
 

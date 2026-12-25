@@ -195,7 +195,11 @@ class OrderLifecycleTest extends TestCase
             ->assertDontSee($paidHigh->order_code);
 
         $this->get(route('admin.sales.index', ['date_from' => '2026-12-22', 'date_to' => '2026-12-20']))
-            ->assertSessionHasErrors('date_to');
+            ->assertOk()
+            ->assertSee($order->order_code)
+            ->assertSee($unpaidMid->order_code)
+            ->assertDontSee($unpaidLow->order_code)
+            ->assertDontSee($paidHigh->order_code);
 
         $this->get(route('admin.sales.index', ['recipient' => 'Bình']))
             ->assertOk()
@@ -246,7 +250,11 @@ class OrderLifecycleTest extends TestCase
             ->assertDontSee($paidHigh->order_code);
 
         $this->get(route('admin.sales.index', ['total_min' => 100000, 'total_max' => 50000]))
-            ->assertSessionHasErrors('total_max');
+            ->assertOk()
+            ->assertSee($order->order_code)
+            ->assertSee($unpaidMid->order_code)
+            ->assertDontSee($unpaidLow->order_code)
+            ->assertDontSee($paidHigh->order_code);
     }
 
     public function test_admin_cancellations_filters_by_code_recipient_status_date_and_total(): void
@@ -345,10 +353,16 @@ class OrderLifecycleTest extends TestCase
             ->assertDontSee($orderRejected->order_code);
 
         $this->get(route('admin.cancellations', ['date_from' => '2026-12-22', 'date_to' => '2026-12-20']))
-            ->assertSessionHasErrors('date_to');
+            ->assertOk()
+            ->assertSee($orderPending->order_code)
+            ->assertSee($orderRejected->order_code)
+            ->assertDontSee($orderApproved->order_code);
 
         $this->get(route('admin.cancellations', ['total_min' => 200000, 'total_max' => 100000]))
-            ->assertSessionHasErrors('total_max');
+            ->assertOk()
+            ->assertSee($orderApproved->order_code)
+            ->assertDontSee($orderPending->order_code)
+            ->assertDontSee($orderRejected->order_code);
     }
 
     public function test_owner_can_directly_change_order_status_with_shipping_sync_and_stock_restore(): void
@@ -373,12 +387,12 @@ class OrderLifecycleTest extends TestCase
         ]);
         $this->assertSame(1, DB::table('order_events')->where('order_id', $order->id)->count());
 
-        $this->patch($url, ['status' => 'completed'])
+        $this->patch($url, ['status' => 'delivered'])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('admin.sales.show', $order));
         $this->assertDatabaseHas('orders', [
             'id' => $order->id,
-            'status' => 'completed',
+            'status' => 'delivered',
             'shipping_status' => 'delivered',
         ]);
 
@@ -401,9 +415,54 @@ class OrderLifecycleTest extends TestCase
         $this->assertSame(1, DB::table('stock_movements')->where('order_id', $order->id)->where('delta', '>', 0)->count());
 
         $this->patch($url, ['status' => 'pending'])
-            ->assertSessionHasNoErrors();
-        $this->actingAs($buyer)->post(route('orders.cancel', $order), ['reason' => 'Đặt nhầm']);
-        $this->actingAs($owner)->patch($url, ['status' => 'shipping'])
+            ->assertSessionHasErrors('status');
+        $this->patch($url, ['status' => 'shipping'])
+            ->assertSessionHasErrors('status');
+
+        $completedOrder = Order::create([
+            'order_code' => 'DH-'.Str::upper(Str::random(16)),
+            'user_id' => $buyer->id,
+            'ordered_at' => now(),
+            'checkout_key' => (string) Str::uuid(),
+            'total_amount' => 29000,
+            'shipping_fee' => 5000,
+            'status' => 'completed',
+            'shipping_status' => 'delivered',
+            'payment_status' => 'unpaid',
+            'payment_method' => 'cod',
+        ]);
+        $this->patch(route('admin.sales.update', $completedOrder), ['status' => 'cancelled', 'event_note' => 'Thử hủy đơn hoàn tất'])
+            ->assertSessionHasErrors('status');
+
+        $paidOrder = Order::create([
+            'order_code' => 'DH-'.Str::upper(Str::random(16)),
+            'user_id' => $buyer->id,
+            'ordered_at' => now(),
+            'checkout_key' => (string) Str::uuid(),
+            'total_amount' => 29000,
+            'shipping_fee' => 5000,
+            'status' => 'pending',
+            'shipping_status' => 'pending',
+            'payment_status' => 'paid',
+            'payment_method' => 'cod',
+        ]);
+        $this->patch(route('admin.sales.update', $paidOrder), ['status' => 'cancelled', 'event_note' => 'Thử hủy đơn đã thanh toán'])
+            ->assertSessionHasErrors('status');
+
+        $pendingOrder = Order::create([
+            'order_code' => 'DH-'.Str::upper(Str::random(16)),
+            'user_id' => $buyer->id,
+            'ordered_at' => now(),
+            'checkout_key' => (string) Str::uuid(),
+            'total_amount' => 29000,
+            'shipping_fee' => 5000,
+            'status' => 'pending',
+            'shipping_status' => 'pending',
+            'payment_status' => 'unpaid',
+            'payment_method' => 'cod',
+        ]);
+        $this->actingAs($buyer)->post(route('orders.cancel', $pendingOrder), ['reason' => 'Đặt nhầm']);
+        $this->actingAs($owner)->patch(route('admin.sales.update', $pendingOrder), ['status' => 'shipping'])
             ->assertSessionHasErrors('status');
     }
 

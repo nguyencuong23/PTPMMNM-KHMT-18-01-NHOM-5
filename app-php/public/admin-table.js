@@ -227,31 +227,50 @@
                 });
             });
 
+            const globalListeners = new AbortController();
+            const { signal } = globalListeners;
+
             document.addEventListener('click', (event) => {
-                if (root.isConnected && openPopover && !openPopover.contains(event.target) && !openTrigger?.contains(event.target)) {
+                if (!root.isConnected) {
+                    globalListeners.abort();
+                    return;
+                }
+                if (openPopover && !openPopover.contains(event.target) && !openTrigger?.contains(event.target)) {
                     closeAllPopovers();
                 }
-            });
+            }, { signal });
 
             document.addEventListener('keydown', (event) => {
-                if (root.isConnected && event.key === 'Escape' && openPopover) {
+                if (!root.isConnected) {
+                    globalListeners.abort();
+                    return;
+                }
+                if (event.key === 'Escape' && openPopover) {
                     const triggerToFocus = openTrigger;
                     closeAllPopovers();
                     triggerToFocus?.focus();
                 }
-            });
+            }, { signal });
 
             window.addEventListener('scroll', () => {
-                if (root.isConnected && openPopover && openTrigger) {
+                if (!root.isConnected) {
+                    globalListeners.abort();
+                    return;
+                }
+                if (openPopover && openTrigger) {
                     positionPopover(openTrigger, openPopover);
                 }
-            }, true);
+            }, { capture: true, signal });
 
             window.addEventListener('resize', () => {
-                if (root.isConnected && openPopover && openTrigger) {
+                if (!root.isConnected) {
+                    globalListeners.abort();
+                    return;
+                }
+                if (openPopover && openTrigger) {
                     positionPopover(openTrigger, openPopover);
                 }
-            });
+            }, { signal });
 
             function getCellValue(row, colIndex) {
                 const cell = row.children[colIndex];

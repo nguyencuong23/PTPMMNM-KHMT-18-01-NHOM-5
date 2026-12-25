@@ -54,25 +54,23 @@ class RecommendationController extends Controller
         $q = trim($request->string('q')->limit(100, '')->toString());
 
         $totalActive = Product::active()->count();
-        $inInvoiceCount = Product::active()
-            ->whereExists(fn ($sub) => $sub->selectRaw('1')
-                ->from('invoice_items')
-                ->whereColumn('invoice_items.stock_code', 'products.stock_code'))
-            ->count();
-        $outsideCount = max(0, $totalActive - $inInvoiceCount);
 
-        $products = Product::active()
+        $outsideQuery = Product::active()
             ->whereNotExists(fn ($sub) => $sub->selectRaw('1')
                 ->from('invoice_items')
-                ->whereColumn('invoice_items.stock_code', 'products.stock_code'))
+                ->whereColumn('invoice_items.stock_code', 'products.stock_code'));
+
+        $products = (clone $outsideQuery)
             ->when($q !== '', fn ($query) => $query->matchingSearch($q))
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
+        $outsideCount = $q === '' ? $products->total() : $outsideQuery->count();
+
         $embeddingStats = $api->embeddingStatus();
 
-        return view('admin.recommendations-embeddings', compact('products', 'q', 'totalActive', 'inInvoiceCount', 'outsideCount', 'embeddingStats'));
+        return view('admin.recommendations-embeddings', compact('products', 'q', 'totalActive', 'outsideCount', 'embeddingStats'));
     }
 
     public function trainEmbeddings(Recommender $api)

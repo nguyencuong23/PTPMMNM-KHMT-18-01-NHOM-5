@@ -159,7 +159,14 @@ class OrderLifecycle
             throw ValidationException::withMessages(['status' => 'Trạng thái đơn hàng không hợp lệ.']);
         }
 
+        if ($order->status === 'cancelled' && $targetStatus !== 'cancelled') {
+            throw ValidationException::withMessages(['status' => 'Đơn đã hủy và hoàn tồn, không thể mở lại trạng thái khác.']);
+        }
+
         if ($targetStatus === 'cancelled') {
+            if ($order->status !== 'cancelled' && ($order->status === 'completed' || $order->payment_status === 'paid')) {
+                throw ValidationException::withMessages(['status' => 'Không thể hủy trực tiếp đơn đã thanh toán hoặc đã hoàn tất.']);
+            }
             $alreadyRestored = DB::table('stock_movements')
                 ->where('order_id', $order->id)
                 ->where('delta', '>', 0)

@@ -98,7 +98,7 @@ class History(Baskets):
 
 
 class Cart(BaseModel):
-    codes: list[Code]
+    codes: Annotated[list[Code], Field(max_length=100)]
     per_item: bool = False
 
 

@@ -248,6 +248,11 @@ class RecommendationTest(unittest.TestCase):
             self.assertEqual(ab["codes"], ["C", "E", "D", "F"])
             self.assertEqual(ab["basis"], {"C": "A", "E": "B", "D": "A", "F": "B"})
 
+            from pydantic import ValidationError
+
+            with self.assertRaises(ValidationError):
+                main.Cart(codes=[f"P{i}" for i in range(101)])
+
             ba = main.recommend(main.Cart(codes=["B", "A"], per_item=True))
             self.assertEqual(ba["codes"], ["C", "D", "E", "F"])
             self.assertEqual(ba["basis"], {"C": "B", "D": "A", "E": "B", "F": "B"})
