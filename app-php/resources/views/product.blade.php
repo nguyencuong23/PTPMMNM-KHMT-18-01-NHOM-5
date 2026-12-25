@@ -7,6 +7,7 @@
     <script defer src="{{ asset('product-detail.js') }}?v={{ filemtime(public_path('product-detail.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('purchase.css') }}?v={{ filemtime(public_path('purchase.css')) }}">
     <link rel="stylesheet" href="{{ asset('product-detail.css') }}?v={{ filemtime(public_path('product-detail.css')) }}">
+    <link rel="stylesheet" href="{{ asset('reviews.css') }}?v={{ filemtime(public_path('reviews.css')) }}">
 @endpush
 @section('content')
 @php
@@ -17,6 +18,7 @@
     $price = $selected?->formattedUnitPrice() ?? $product->catalogPrice();
     $productPhoto = asset($selected?->photo_path ?: $product->photoPath());
     $canAdd = $selected?->sellable() ?? false;
+    $isWished = auth()->check() && auth()->user()->hasWishlisted($product->id);
     $describe = fn ($sku) => collect($sku?->attributes_json)->map(fn ($value,$key)=>$key.': '.$value)->implode(' · ');
 @endphp
 <section class="wrap mp-pdp">
@@ -44,6 +46,18 @@
             <h1>{{ $product->name }}</h1>
             <div class="mp-pdp-badges">
                 <span class="mp-pdp-sku">Mã SKU <strong data-pdp-sku-code>{{ $selected?->code ?? '—' }}</strong></span>
+                @if (isset($reviewSummary))
+                    <a href="#danh-gia" class="pdp-rating-link @if ($reviewSummary['count'] === 0) is-empty @endif">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="m12 2.4 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.2l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9Z"/>
+                        </svg>
+                        @if ($reviewSummary['count'] > 0)
+                            <span>{{ number_format($reviewSummary['average'], 1, ',', '.') }}/5 ({{ $reviewSummary['count'] }} đánh giá)</span>
+                        @else
+                            <span>Chưa có đánh giá</span>
+                        @endif
+                    </a>
+                @endif
             </div>
             <div class="mp-price-box" aria-live="polite">
                 <strong class="mp-price-value" data-price>{{ $price }}</strong>
@@ -116,6 +130,22 @@
                             <a class="button button-outline" href="{{ route('cart') }}">Xem giỏ hàng</a>
                         </div>
                     </form>
+                    <form class="pdp-wish-form" method="post" action="{{ route('wishlist.toggle', $product) }}" data-wishlist-form="{{ $product->id }}">
+                        @csrf
+                        <button
+                            type="submit"
+                            class="button button-outline pdp-wish-btn @if($isWished) is-saved @endif"
+                            data-wishlist-btn
+                            data-product-name="{{ $product->name }}"
+                            aria-pressed="{{ $isWished ? 'true' : 'false' }}"
+                            aria-label="{{ $isWished ? 'Bỏ yêu thích ' : 'Lưu yêu thích ' }}{{ $product->name }}"
+                        >
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                            </svg>
+                            <span data-wishlist-text>{{ $isWished ? 'Đã lưu yêu thích' : 'Lưu yêu thích' }}</span>
+                        </button>
+                    </form>
                 @endguest
             </div>
 
@@ -141,6 +171,18 @@
             </div>
         </dl>
     </section>
+
+    {{-- Verified Buyer Reviews Section --}}
+    @if (isset($reviewSummary, $reviews))
+        <x-product-reviews
+            :product="$product"
+            :review-summary="$reviewSummary"
+            :rating-filter="$ratingFilter ?? null"
+            :reviews="$reviews"
+            :my-review="$myReview ?? null"
+            :can-review="$canReview ?? false"
+        />
+    @endif
 
     {{-- Related Products Section --}}
     @if (isset($relatedProducts) && $relatedProducts->isNotEmpty())

@@ -8,12 +8,13 @@ use App\Http\Requests\CartUpdateItemRequest;
 use App\Models\InvoiceItem;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Services\Recommender;
 use Illuminate\Http\Request;
 
 class ShopController extends Controller
 {
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         $product = Product::active()->with(['skus', 'category'])->findOrFail($id);
 
@@ -35,7 +36,7 @@ class ShopController extends Controller
             default => '',
         };
 
-        $relatedQuery = Product::active()->with(['skus', 'category'])->where('id', '!=', $product->id);
+        $relatedQuery = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating')->where('id', '!=', $product->id);
         if ($product->category_id !== null) {
             $relatedQuery->where('category_id', $product->category_id);
         } elseif ($categoryKeyword !== '') {
@@ -45,7 +46,7 @@ class ShopController extends Controller
 
         if ($relatedProducts->count() < 4) {
             $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
-            $fallback = Product::active()->with(['skus', 'category'])
+            $fallback = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating')
                 ->whereNotIn('id', $excludeIds)
                 ->orderByDesc('id')
                 ->limit(8 - $relatedProducts->count())
@@ -53,10 +54,42 @@ class ShopController extends Controller
             $relatedProducts = $relatedProducts->concat($fallback);
         }
 
+        $rawRating = $request->query('rating');
+        $parsedRating = is_scalar($rawRating) ? filter_var($rawRating, FILTER_VALIDATE_INT) : false;
+        $ratingFilter = ($parsedRating !== false && $parsedRating >= 1 && $parsedRating <= 5) ? (int) $parsedRating : null;
+
+        $reviewSummary = ProductReview::summaryForProduct($product->id);
+        $reviewsQuery = ProductReview::query()
+            ->with('user:id,name')
+            ->where('product_id', $product->id);
+
+        if ($ratingFilter !== null) {
+            $reviewsQuery->where('rating', $ratingFilter);
+        }
+
+        $reviews = $reviewsQuery
+            ->latest('id')
+            ->paginate(5, ['*'], 'review_page')
+            ->withQueryString()
+            ->fragment('danh-gia');
+
+        $user = $request->user();
+        $myReview = $user
+            ? ProductReview::query()->where('product_id', $product->id)->where('user_id', $user->id)->first()
+            : null;
+        $canReview = $user !== null
+            && $myReview === null
+            && ProductReview::userHasEligiblePurchase($user, $product);
+
         return view('product', [
             'product' => $product,
             'soldCount' => $soldCount,
             'relatedProducts' => $relatedProducts,
+            'reviewSummary' => $reviewSummary,
+            'ratingFilter' => $ratingFilter,
+            'reviews' => $reviews,
+            'myReview' => $myReview,
+            'canReview' => $canReview,
         ]);
     }
 

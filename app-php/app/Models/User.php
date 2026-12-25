@@ -59,10 +59,49 @@ class User extends Authenticatable
     }
 
     /**
+     * @var array<int, true>|null
+     */
+    private ?array $wishlistIdLookup = null;
+
+    /**
      * @return HasMany<Order, $this>
      */
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /**
+     * @return HasMany<ProductReview, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /**
+     * @return HasMany<Wishlist, $this>
+     */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    public function wishlistIdMap(): array
+    {
+        if ($this->wishlistIdLookup === null) {
+            $ids = $this->wishlists()->pluck('product_id')->all();
+            $this->wishlistIdLookup = array_fill_keys(array_map('intval', $ids), true);
+        }
+
+        return $this->wishlistIdLookup;
+    }
+
+    public function hasWishlisted(int $productId): bool
+    {
+        return isset($this->wishlistIdMap()[$productId]);
     }
 }

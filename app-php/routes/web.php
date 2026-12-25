@@ -8,13 +8,15 @@ use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ShippingController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
-use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ExploreController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\ShopController;
+use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -36,6 +38,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{code}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('/my-orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{code}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+    Route::post('/wishlist/{id}/toggle', [WishlistController::class, 'toggle'])->whereNumber('id')->name('wishlist.toggle');
+    Route::delete('/wishlist/{id}', [WishlistController::class, 'destroy'])->whereNumber('id')->name('wishlist.destroy');
+    Route::post('/products/{id}/reviews', [ProductReviewController::class, 'store'])->whereNumber('id')->name('products.reviews.store');
+    Route::put('/reviews/{review}', [ProductReviewController::class, 'update'])->whereNumber('review')->name('reviews.update');
+    Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->whereNumber('review')->name('reviews.destroy');
 });
 
 Route::middleware(['auth', 'owner'])->group(function () {
