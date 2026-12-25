@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Cart;
 use App\DeliveryAreas;
 use App\Http\Requests\StoreOrderRequest;
+use App\Models\UserAddress;
 use App\Services\CheckoutService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -41,11 +42,16 @@ class CheckoutController extends Controller
             $method->province = DeliveryAreas::province($method->province);
         }
 
+        $addresses = $request->user()->addresses()->orderByDesc('is_default')->latest('id')->get();
+        $defaultAddress = $addresses->first();
+
         return view('checkout', [
             'priced' => $priced,
             'methods' => $methods,
             'key' => (string) Str::uuid(),
             'buyNowProductId' => $buyNowProductId,
+            'addresses' => $addresses,
+            'defaultAddress' => $defaultAddress,
         ]);
     }
 
@@ -85,6 +91,17 @@ class CheckoutController extends Controller
             $request->session()->forget('cart_selection');
         }
 
-        return redirect()->route('orders.show', $code)->with('status', 'Đã đặt hàng thành công.');
+        $message = 'Đã đặt hàng thành công.';
+        if ($request->boolean('save_address')) {
+            try {
+                if (! UserAddress::saveDefaultFromCheckout($request->user(), $validated)) {
+                    $message = 'Đã đặt hàng thành công. Sổ địa chỉ đã đạt tối đa '.UserAddress::MAX_PER_USER.' mục nên chưa lưu thêm địa chỉ mới.';
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return redirect()->route('orders.show', $code)->with('status', $message);
     }
 }

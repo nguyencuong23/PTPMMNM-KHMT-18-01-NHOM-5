@@ -31,7 +31,42 @@
         <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">
         <input type="hidden" name="quoted_fee">
         <section class="checkout-fields">
-            <h2>Thông tin nhận hàng</h2>
+            <div class="checkout-section-head">
+                <h2>Thông tin nhận hàng</h2>
+                <details class="checkout-address-menu" data-address-menu>
+                    <summary class="checkout-manage-link">
+                        Sổ địa chỉ
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+                    </summary>
+                    <div class="checkout-address-popover" role="region" aria-label="Chọn nhanh địa chỉ">
+                        @if ($addresses->isEmpty())
+                            <p class="muted checkout-address-empty">Chưa có địa chỉ đã lưu.</p>
+                        @else
+                            <div class="checkout-address-list">
+                                @foreach ($addresses as $addr)
+                                    <button type="button" class="checkout-address-item"
+                                        data-address-option
+                                        data-recipient="{{ $addr->recipient_name }}"
+                                        data-phone="{{ $addr->phone }}"
+                                        data-province="{{ $addr->province }}"
+                                        data-ward="{{ $addr->ward }}"
+                                        data-address="{{ $addr->address }}">
+                                        <span class="checkout-address-item-head">
+                                            <strong>{{ $addr->recipient_name }}</strong>
+                                            @if ($addr->is_default)
+                                                <span class="address-badge">Mặc định</span>
+                                            @endif
+                                        </span>
+                                        <span class="address-phone">{{ $addr->phone }}</span>
+                                        <span class="address-text">{{ $addr->address }}, {{ $addr->ward }}, {{ $addr->province }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                        <a class="checkout-address-footer" href="{{ route('addresses.index') }}">Xem chi tiết</a>
+                    </div>
+                </details>
+            </div>
             <div class="checkout-inputs">
             @foreach ([
                 'recipient_name' => ['Họ và tên', 'name', 120], 'phone' => ['Số điện thoại', 'tel', 22],
@@ -43,7 +78,7 @@
                     <label for="delivery-{{ $field }}">{{ $label }}</label>
                     <input id="delivery-{{ $field }}" name="{{ $field }}" type="{{ $field === 'phone' ? 'tel' : 'text' }}" autocomplete="{{ $area ? 'off' : $autocomplete }}" required maxlength="{{ $limit }}"
                         @if ($area) role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-describedby="delivery-{{ $field }}-hint @if($errors->has($field))error-{{ $field }}@endif" aria-expanded="false" aria-controls="options-{{ $field }}" placeholder="{{ $field==='province' ? 'Tìm tỉnh, thành phố' : 'Tìm phường, xã, đặc khu' }}" @endif
-                        value="{{ $previous($field, $field === 'recipient_name' ? auth()->user()->name : '') }}" @error($field) aria-invalid="true" @unless($area) aria-describedby="error-{{ $field }}" @endunless @enderror>
+                        value="{{ $previous($field, $defaultAddress?->{$field} ?? ($field === 'recipient_name' ? auth()->user()->name : '')) }}" @error($field) aria-invalid="true" @unless($area) aria-describedby="error-{{ $field }}" @endunless @enderror>
                     @if ($area)
                         <small hidden class="checkout-error" id="delivery-{{ $field }}-hint" role="alert">Hãy chọn {{ $field === 'province' ? 'tỉnh hoặc thành phố' : 'phường, xã hoặc đặc khu' }} trong danh sách.</small>
                         <ul hidden id="options-{{ $field }}" role="listbox" aria-label="{{ $label }}"></ul>
@@ -52,6 +87,10 @@
                 </div>
             @endforeach
                 <script type="application/json" id="delivery-areas">{!! file_get_contents(resource_path('vietnam-wards.json')) !!}</script>
+                <label class="checkout-wide checkout-save-address">
+                    <input type="checkbox" name="save_address" value="1" @checked(session()->hasOldInput() ? old('save_address') : $addresses->isEmpty())>
+                    <span>Lưu địa chỉ này làm mặc định @if ($addresses->count() >= \App\Models\UserAddress::MAX_PER_USER)<small class="muted">(đã đủ {{ \App\Models\UserAddress::MAX_PER_USER }}/{{ \App\Models\UserAddress::MAX_PER_USER }} — chỉ áp dụng khi chọn địa chỉ đã lưu)</small>@endif</span>
+                </label>
                 <label class="checkout-wide">Ghi chú giao hàng (tùy chọn)
                     <textarea name="note" maxlength="1000" rows="2">{{ $previous('note') }}</textarea>
                     @error('note')<small class="checkout-error">{{ $message }}</small>@enderror

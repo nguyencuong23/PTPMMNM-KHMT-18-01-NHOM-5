@@ -88,6 +88,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<UserAddress, $this>
+     */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(UserAddress::class);
+    }
+
+    /**
      * @return array<int, true>
      */
     public function wishlistIdMap(): array
