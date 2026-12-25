@@ -48,6 +48,10 @@ class SkuManagementTest extends TestCase
             ->assertOk()->assertSee('20.000 – 250.000 VNĐ')->assertDontSee('mp-quick-add-btn');
         $this->get('/?q=green-2')->assertSee('Bình thử nghiệm');
         $this->get('/?price=50_200')->assertDontSee('Bình thử nghiệm');
+        $this->get('/?price_min=200000&price_max=250000')
+            ->assertOk()->assertSee('Bình thử nghiệm')->assertSee('data-price-range', false);
+        $this->get('/?price_min=220000&price_max=100000')
+            ->assertOk()->assertDontSee('Bình thử nghiệm');
         $this->get('/products/'.$product->id)->assertOk()->assertSee('Chọn quy cách để xem tồn')->assertSee('Xanh');
         $this->get('/products/'.$product->id.'?sku='.$sku->id)->assertOk()
             ->assertSee('name="sku_id" value="'.$sku->id.'"', false)->assertSee('250.000 VNĐ')->assertSee('Sắp hết · còn 3');
