@@ -16,6 +16,9 @@
     <h1>Xác nhận đơn hàng</h1>
     <form method="post" action="{{ route('checkout') }}" class="checkout-layout" id="checkout-form" data-methods="{{ $methods->toJson() }}" data-subtotal="{{ $priced['total'] }}">
         @csrf
+        @foreach ($priced['items'] as $line)
+            <input type="hidden" name="lines[]" value="{{ $line['lineId'] }}">
+        @endforeach
         <input type="hidden" name="version" value="{{ $priced['version'] }}">
         <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">
         <input type="hidden" name="quoted_fee">

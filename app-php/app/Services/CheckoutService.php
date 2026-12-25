@@ -21,7 +21,7 @@ class CheckoutService
                 return $existing;
             }
 
-            $priced = Cart::price($user, true);
+            $priced = Cart::price($user, true, only: $data['lines'] ?? null);
             if (! $priced['available'] || ! $priced['items'] || $data['version'] !== $priced['version']) {
                 throw ValidationException::withMessages(['version' => 'Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng xem lại giỏ hàng.']);
             }
@@ -72,7 +72,7 @@ class CheckoutService
             DB::table('order_events')->insert($timestamps + $states + [
                 'order_id' => $id, 'user_id' => $user->id, 'note' => 'Khách hàng đặt đơn.',
             ]);
-            $cart->delete();
+            $cart->whereIn('id', array_column($priced['items'], 'lineId'))->delete();
 
             return $code;
         });

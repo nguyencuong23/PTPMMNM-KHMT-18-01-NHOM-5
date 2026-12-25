@@ -49,6 +49,15 @@
                         @php($sku = $item['sku'])
                         <li class="cart-line @if(!$item['valid']) is-unavailable @endif">
                             <div class="cart-info">
+                                <form method="post" action="{{ route('cart.select') }}" class="cart-selection">
+                                    @csrf
+                                    <input type="hidden" name="line" value="{{ $item['lineId'] }}">
+                                    <input type="hidden" name="page" value="{{ $page->currentPage() }}">
+                                    <label>
+                                        <input type="checkbox" name="checked" value="1" @checked(in_array($item['lineId'], $selected)) onchange="this.form.requestSubmit()" aria-label="Chọn mua {{ $product?->name }} {{ $sku?->label ?: $sku?->code }}">
+                                    </label>
+                                    <noscript><button type="submit">Cập nhật lựa chọn</button></noscript>
+                                </form>
                                 <div class="cart-thumb">
                                     @if ($product)
                                         <x-catalog-photo :product="$product" :sku="$sku" />
@@ -149,19 +158,21 @@
                         <path d="m12 14 20 10 21-10M32 24v23M22 10l20 10v9l5-2v-9L27 7M17 31l8 4M4 21h4M1 28h6"/>
                     </svg>
                 </div>
-                <div class="receipt-line">Số lượng <strong data-cart-total-qty="plain">{{ $totalQty }} sản phẩm</strong></div>
+                <div class="receipt-line">Đã chọn <strong data-cart-selected-qty>{{ $selection['quantity'] }} sản phẩm</strong></div>
                 <div class="receipt-line">Phí giao <strong>Tính theo địa chỉ</strong></div>
                 <div class="cart-checkout-right">
-                    @if (!$available)
+                    @if ($selection['quantity'] && !$selection['available'])
                         <p class="cart-warn">Kiểm tra giá mới, quy cách và số lượng các món trong giỏ.</p>
                     @endif
 
                     <div class="cart-checkout-total" aria-live="polite" aria-atomic="true">
-                        <h2 data-cart-total-heading>Tạm tính {{ App\Cart::display(App\Cart::decimal($total)) }}</h2>
+                        <h2 data-cart-total-heading>Tạm tính {{ App\Cart::display(App\Cart::decimal($selection['total'])) }}</h2>
                     </div>
 
-                    @if ($available)
-                        <a class="button cart-checkout-btn" href="{{ route('checkout.create') }}">Tiếp tục đặt hàng <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+                    @if ($selection['available'])
+                        <a class="button cart-checkout-btn" href="{{ route('checkout.create', ['selected' => 1]) }}">Tiếp tục đặt hàng <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a>
+                    @elseif (!$selection['quantity'])
+                        <p class="muted">Chọn sản phẩm bạn muốn mua.</p>
                     @endif
                 </div>
             </aside>

@@ -19,9 +19,12 @@ class Cart
         }, 3);
     }
 
-    public static function price(User $user, bool $lock = false, ?array $lineIds = null): array
+    public static function price(User $user, bool $lock = false, ?array $lineIds = null, ?array $only = null): array
     {
         $query = $user->cartItems()->orderBy('sku_id')->orderBy('id');
+        if ($only !== null) {
+            $query->whereIn('id', $only);
+        }
         if ($lineIds !== null) {
             $query->with(['product:id,name,is_active,stock_code', 'sku:id,product_id,code,label,unit,attributes_json,unit_price,stock,is_active']);
         }
@@ -31,6 +34,7 @@ class Cart
             ->with(['skus' => fn ($q) => $q->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())]);
         $products = ($lock ? $query->lockForUpdate() : $query)->get()->keyBy('id');
         $items = $snapshot = [];
+        $lines = [];
         $total = 0;
         $available = $rows->isNotEmpty();
         foreach ($rows as $row) {
@@ -51,6 +55,7 @@ class Cart
                 $sku?->stock, $sku?->is_active, $changed];
             $subtotal = $quantity * $price;
             $total += $subtotal;
+            $lines[$lineId] = ['quantity' => $quantity, 'subtotal' => $subtotal, 'available' => $valid && ! $changed];
             if ($lineIds === null || in_array($lineId, $lineIds, true)) {
                 $product = $products->get($id);
                 $sku = $product?->skus->find($row->sku_id);
@@ -63,7 +68,18 @@ class Cart
         $totalQty = $rows->sum('quantity');
         $codes = $lineIds === null ? [] : $rows->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
 
-        return compact('items', 'total', 'available', 'version', 'totalQty', 'codes');
+        return compact('items', 'total', 'available', 'version', 'totalQty', 'codes', 'lines');
+    }
+
+    public static function selection(array $cart, array $ids): array
+    {
+        $lines = array_intersect_key($cart['lines'], array_flip($ids));
+
+        return [
+            'quantity' => array_sum(array_column($lines, 'quantity')),
+            'total' => array_sum(array_column($lines, 'subtotal')),
+            'available' => $lines !== [] && ! in_array(false, array_column($lines, 'available'), true),
+        ];
     }
 
     public static function decimal(int $cents): string

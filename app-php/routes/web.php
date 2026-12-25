@@ -30,6 +30,7 @@ Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('produ
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::middleware('auth')->group(function () {
     Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
+    Route::post('/cart/selection', [ShopController::class, 'select'])->name('cart.select');
     Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
     Route::get('/cart/suggestions', [ShopController::class, 'suggestions'])->name('cart.suggestions');
     Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
