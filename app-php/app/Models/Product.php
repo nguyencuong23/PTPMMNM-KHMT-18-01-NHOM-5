@@ -178,6 +178,14 @@ class Product extends Model
         return $this->hasMany(ProductReview::class);
     }
 
+    /**
+     * @return HasMany<Wishlist, $this>
+     */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     public function catalogPrice(): string
     {
         $prices = $this->skus->where('is_active', true)->where('unit_price', '>', 0)->pluck('unit_price');
