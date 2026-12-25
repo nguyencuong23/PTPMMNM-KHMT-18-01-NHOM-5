@@ -1,5 +1,5 @@
 .auth-page {
-    background: var(--color-bg);
+    background: var(--color-surface);
     font-family: var(--font-sans);
 }
 
@@ -75,28 +75,26 @@
     gap: clamp(12px, 2vw, 32px);
     padding: clamp(28px, 4.6vw, 72px);
     border-radius: var(--radius-xl);
-    background: var(--color-surface-muted);
-    color: var(--color-primary-deep);
-    border: 1px solid var(--color-divider);
+    background: linear-gradient(155deg, var(--color-primary-deep) 36%, var(--color-ink));
+    color: var(--color-on-primary);
 }
 
 .auth-aside-copy h2 {
     margin: 0 0 18px;
     color: inherit;
     font-size: clamp(2rem, 3.65vw, 4rem);
-    font-family: var(--font-editorial);
-    font-weight: 500;
+    font-weight: 800;
     line-height: 1.14;
-    letter-spacing: -.035em;
+    letter-spacing: -.065em;
 }
 
 .auth-aside-copy h2 span {
-    color: var(--color-accent-ink);
+    color: var(--color-accent-hover);
 }
 
 .auth-aside-copy p {
     max-width: 34ch;
-    color: var(--color-muted);
+    color: var(--color-tint-strong);
 }
 
 .auth-illustration {

@@ -16,8 +16,6 @@ Một thay đổi có thể ảnh hưởng nhiều dòng. Ví dụ khi đổi c�
 
 ## Định hướng “Gọn – Tươi – Tin cậy”
 
-Cửa hàng, trang xác thực và quản trị dùng nền kem, chữ than và nút xanh rêu. Thanh điều hướng quản trị dùng nền sáng, đánh dấu mục hiện tại bằng màu đất nung nhạt. Dùng Lora cho tiêu đề bộ sưu tập và phần giới thiệu lúc đăng nhập, Be Vietnam Pro cho nội dung và điều khiển. Khối cốc dùng ảnh từ danh mục hiện hành, với cùng cách chọn ảnh như gợi ý tìm kiếm.
-
 - **Sản phẩm:** sàn đồ thiết yếu, gia dụng. Ưu tiên người cần tìm và mua nhanh.
 - **Khung hệ thống theo Google Material 3:** màu chia theo vai trò (primary / on-primary / container), mặt nền phân tầng bằng sắc độ thay vì bóng đổ đậm, nút và chip dạng pill, trạng thái hover/pressed rõ ràng.
 - **Tinh thần Apple HIG:** rõ ràng (chữ dễ đọc), nhường chỗ cho sản phẩm, phân cấp bằng cỡ chữ, độ đậm và khoảng trắng thay vì khung viền dày.

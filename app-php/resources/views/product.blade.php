@@ -1,6 +1,6 @@
 @extends('layouts.owner')
 @section('title', $product->name)
-@section('meta_description', 'Mua '.$product->name.' (Mã '.$product->stock_code.') giá '.$product->catalogPrice().' tại CCTV.')
+@section('meta_description', 'Mua '.$product->name.' (Mã '.$product->stock_code.') giá '.$product->catalogPrice().' tại Tiệm Thiết Yếu.')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">

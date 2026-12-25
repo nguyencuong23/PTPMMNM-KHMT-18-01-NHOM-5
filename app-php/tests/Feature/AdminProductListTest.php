@@ -69,7 +69,7 @@ class AdminProductListTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('codes=23664%2C23251%2C37330', false)
-            ->assertSee('Góc bàn ăn')
+            ->assertSee('Góc<br>nhà bếp', false)
             ->assertSee('Xem sản phẩm')
             ->assertSee('href="'.route('home', ['category' => $kitchenCat->slug]).'#san-pham"', false)
             ->assertSee('data-cat-prev', false)

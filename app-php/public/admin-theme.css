@@ -1,5 +1,6 @@
 /* Full-Height E-commerce Admin App Shell (Fixed Left Sidebar + Topbar) */
 :root {
+    --color-bg: var(--primitive-neutral-100);
     --adm-sidebar-w: 252px;
     --adm-topbar-h: 76px;
 }
@@ -498,15 +499,16 @@ body.adm-drawer-lock {
 
 /* Navigation and tools */
 .adm-sidebar {
-    background: var(--color-surface-subtle);
-    color: var(--color-ink);
+    background: linear-gradient(165deg, var(--color-primary-deep), var(--color-ink) 84%);
+    border: 0;
+    color: var(--color-on-primary);
 }
 .adm-sidebar .adm-sidebar-brand, .adm-sidebar .adm-sidebar-footer {
-    border-color: var(--color-divider);
+    border-color: color-mix(in srgb, var(--color-surface) 16%, transparent);
 }
-.adm-brand-link > svg { color: var(--color-primary-deep); }
-.adm-sidebar .adm-brand-copy strong { color: var(--color-primary-deep); font-size: 1.1rem; font-family: var(--font-sans); }
-.adm-sidebar .adm-brand-copy small { color: var(--color-muted); }
+.adm-brand-link > svg { color: var(--color-tint-strong); }
+.adm-sidebar .adm-brand-copy strong { color: var(--color-on-primary); font-size: 1.1rem; }
+.adm-sidebar .adm-brand-copy small { color: var(--color-tint-border); }
 .adm-sidebar-scroll { gap: 6px; padding: 10px 14px; }
 .adm-nav-caption {
     margin: 20px 12px 6px;
@@ -514,31 +516,31 @@ body.adm-drawer-lock {
     font-size: .72rem;
     letter-spacing: .13em;
     text-transform: uppercase;
-    color: var(--color-muted);
+    color: var(--color-tint-border);
 }
 .adm-sidebar :is(.sidebar-link, .adm-menu-summary, .adm-sublink, .adm-drawer-close) {
-    color: var(--color-ink);
+    color: var(--color-tint);
     border-radius: var(--radius-md);
     font-weight: 500;
 }
 .adm-sidebar :is(.sidebar-link, .adm-menu-summary) { min-height: 48px; }
 .adm-sidebar :is(.sidebar-link, .adm-menu-label, .adm-menu-summary.is-group-active .adm-menu-label) svg,
 .adm-sidebar .adm-chevron { color: inherit; }
-.adm-sidebar .adm-submenu { border-left: 1px solid var(--color-divider); }
+.adm-sidebar .adm-submenu { border-left: 1px solid var(--color-primary); }
 .adm-sidebar :is(.sidebar-link, .adm-sublink, .adm-menu-summary, .adm-drawer-close):hover,
-.adm-sidebar .adm-menu-summary.is-group-active { background: var(--color-surface-muted); }
+.adm-sidebar .adm-menu-summary.is-group-active { background: var(--color-primary-hover); }
 .adm-sidebar :is(.sidebar-link, .adm-sublink)[aria-current="page"] {
     color: var(--color-primary-deep);
     background: var(--color-tint-strong);
     font-weight: 700;
 }
 .adm-sidebar .sidebar-count:not(.sidebar-count-warn) {
-    background: var(--color-tint-strong);
-    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-surface) 12%, transparent);
+    color: var(--color-tint);
 }
-.adm-sidebar :focus-visible { outline: 3px solid var(--color-focus); }
+.adm-sidebar :focus-visible { outline: 3px solid var(--color-accent); }
 .adm-sidebar-footer { padding: 16px; }
-.adm-home-btn { background: transparent; border-color: var(--color-border); color: var(--color-primary-deep); }
+.adm-home-btn { background: transparent; border-color: var(--color-primary); color: var(--color-tint); }
 .adm-topbar-left { flex: 1; }
 .adm-requests {
     position: relative;
@@ -587,8 +589,8 @@ body.adm-drawer-lock {
 .adm-content :is(.invoice-meta-grid, .training-summary) { margin-top: 0; }
 .adm-content .summary-stat { border-radius: var(--radius-lg); border-color: var(--color-divider); }
 .adm-content .summary-stat:last-child:not(.summary-stat-error) {
-    background: var(--color-surface-muted);
-    color: var(--color-ink);
+    background: var(--color-primary-deep);
+    color: var(--color-on-primary);
 }
 .adm-content .summary-stat:last-child:not(.summary-stat-error) :is(.summary-stat-label, .summary-stat-value) { color: inherit; }
 .adm-clear-queue {
@@ -639,7 +641,7 @@ body.adm-drawer-lock {
 }
 .is-admin .import-rules summary { min-height: 44px; padding-block: 10px; cursor: pointer; font-weight: 650; }
 .adm-content .live-pairs {
-    background: var(--color-surface-subtle);
+    background: linear-gradient(110deg, var(--color-tint-strong), var(--color-surface));
     border: 1px solid var(--color-tint-border);
     border-radius: var(--radius-lg);
 }

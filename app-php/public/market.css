@@ -2,7 +2,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     padding-block: 10px 48px;
-    gap: clamp(22px, 3vw, 42px);
+    gap: 22px;
 }
 
 .tableware {
@@ -19,7 +19,7 @@
     isolation: isolate;
     position: relative;
     overflow: hidden;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xl);
     display: flex;
     align-items: center;
     min-height: clamp(330px, 28vw, 390px);
@@ -42,11 +42,10 @@
 .breakfast h1 {
     color: var(--color-primary-deep);
     margin: 0 0 24px;
-    font-family: var(--font-editorial);
-    font-size: clamp(2.35rem, 4.4vw, 4.4rem);
+    font-size: clamp(2.65rem, 4.45vw, 4rem);
     line-height: 1.08;
-    font-weight: 500;
-    letter-spacing: -.035em;
+    font-weight: 800;
+    letter-spacing: -.04em;
 }
 .breakfast-copy a {
     display: inline-flex;
@@ -59,7 +58,7 @@
     background: var(--color-primary-deep);
     color: var(--color-on-primary);
     text-decoration: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
 }
 .breakfast-copy a:hover { background: var(--color-primary); }
 .breakfast-copy a svg { transition: transform var(--motion-fast); }
@@ -157,7 +156,7 @@
     gap: 6px;
     padding-block: 6px 12px;
 }
-.tableware-picks h2 { margin: 0; color: var(--color-ink); font: 500 clamp(1.24rem, 2vw, 1.8rem)/1.25 var(--font-editorial); }
+.tableware-picks h2 { margin: 0; color: var(--color-primary-deep); letter-spacing: -.03em; font-size: 1.25rem; }
 .tableware-picks small { color: var(--color-muted); font-size: .75rem; }
 .tableware-picks ul {
     margin: 0;
@@ -183,19 +182,21 @@
     font-size: .95rem;
     overflow-wrap: anywhere;
 }
-.tableware-picks a img {
-    width: clamp(64px, 7vw, 96px);
-    height: auto;
-    aspect-ratio: 1;
-    object-fit: cover;
-    border-radius: var(--radius-sm);
+.tableware-picks a svg:first-child {
+    transition: transform var(--motion-base);
+    padding: 6px;
+    width: 84px;
+    height: 76px;
     flex: none;
 }
 .tableware-picks li { min-width: 0; transition: background-color var(--motion-base); }
 .tableware-picks .is-previewed { background: var(--color-tint); box-shadow: inset 3px 0 var(--color-primary); }
+@media (prefers-reduced-motion: no-preference) {
+    .tableware-picks .is-previewed svg:first-child { transform: translateY(-3px) rotate(-7deg) scale(1.12); }
+}
 .tableware-picks a:active { background: var(--color-tint-strong); }
 .tableware-picks a:focus-visible { outline: 3px solid var(--color-focus); }
-.tableware-picks b { display: block; color: var(--color-ink); margin-top: 5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tableware-picks b { display: block; color: var(--color-primary); margin-top: 5px; font-variant-numeric: tabular-nums; }
 .tableware-picks a:hover strong { text-decoration: underline; color: var(--color-primary-deep); }
 .tableware-picks button {
     min-height: 44px;
@@ -263,12 +264,7 @@
     transition: background-color var(--motion-fast);
 }
 .mp-cat-icon { display: flex; }
-.mp-cat-panel { border-block: 1px solid var(--color-divider); }
-.mp-cat-item:not(.is-active, :hover) { color: var(--color-muted); }
-.mp-cat-icon svg { width: 24px; height: 24px; stroke-width: 3; }
-.mp-cat-icon svg, .mp-cat-icon svg [fill]:not([fill="none"]) { fill: none; }
-.mp-cat-icon svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
-.mp-cat-item { transition: background-color var(--motion-fast); }
+.mp-cat-icon svg { width: 32px; height: 32px; }
 .mp-cat-item:hover { background: var(--color-surface-muted); }
 .mp-cat-item.is-active { box-shadow: inset 0 -3px var(--color-primary); border-radius: 0; font-weight: 800; }
 .mp-cat-item:active { background: var(--color-tint-strong); }
@@ -322,9 +318,12 @@
 }
 
 .mp-count-pill {
-    color: var(--color-muted);
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-tint);
+    color: var(--color-primary);
     font-size: .8rem;
-    font-weight: 500;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
@@ -496,11 +495,6 @@
 }
 
 .mp-card-status { max-width: 100%; overflow-wrap: anywhere; }
-.mp-card-status.is-high {
-    background: color-mix(in srgb, var(--color-surface) 90%, transparent);
-    color: var(--color-ink);
-    box-shadow: none;
-}
 .mp-card-status:is(.is-unknown,.is-inactive,.is-unpriced) { background: var(--color-canvas); color: var(--color-muted); }
 .mp-card-status.is-low {
     background: var(--color-accent-hover);
@@ -627,9 +621,9 @@
 }
 
 .mp-card-price {
-    color: var(--color-ink);
+    color: var(--color-primary-deep);
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
+    font-weight: 800;
     letter-spacing: -.025em;
     font-size: 1.28rem;
 }

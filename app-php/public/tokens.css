@@ -35,44 +35,36 @@
     --primitive-red-800: #991b1b;
 
     --primitive-warm-sand: #f4f1ea;
-    --primitive-porcelain: #faf8f5;
-    --primitive-warm-canvas: #f7f5f0;
-    --primitive-warm-divider: #eae6df;
-    --primitive-charcoal: #1f2421;
-    --primitive-moss: #1e3f2e;
-    --primitive-clay-soft: #efdfd3;
-    --primitive-clay: #b87c62;
-    --primitive-clay-deep: #754631;
 
     /* 2. Semantic Tokens */
-    --color-bg: var(--primitive-warm-canvas);
+    --color-bg: var(--primitive-neutral-0);
     --color-surface: var(--primitive-neutral-0);
-    --color-surface-subtle: var(--primitive-porcelain);
-    --color-surface-muted: var(--primitive-warm-sand);
+    --color-surface-subtle: var(--primitive-neutral-50);
+    --color-surface-muted: var(--primitive-neutral-200);
     --color-photo-bg: var(--primitive-warm-sand);
 
-    --color-ink: var(--primitive-charcoal);
+    --color-ink: var(--primitive-neutral-950);
     --color-muted: var(--primitive-neutral-600);
 
-    --color-primary: var(--primitive-moss);
-    --color-primary-hover: var(--primitive-charcoal);
-    --color-primary-deep: var(--primitive-moss);
+    --color-primary: var(--primitive-emerald-700);
+    --color-primary-hover: var(--primitive-emerald-800);
+    --color-primary-deep: var(--primitive-emerald-900);
     --color-on-primary: var(--primitive-neutral-0);
     --color-focus: var(--primitive-emerald-600);
 
-    --color-tint: var(--primitive-porcelain);
-    --color-tint-strong: var(--primitive-clay-soft);
-    --color-tint-border: var(--primitive-clay);
+    --color-tint: var(--primitive-emerald-50);
+    --color-tint-strong: var(--primitive-emerald-100);
+    --color-tint-border: var(--primitive-emerald-200);
 
-    --color-accent: var(--primitive-clay);
-    --color-accent-soft: var(--primitive-clay-soft);
-    --color-accent-hover: var(--primitive-clay-soft);
-    --color-accent-ink: var(--primitive-clay-deep);
+    --color-accent: var(--primitive-amber-500);
+    --color-accent-soft: var(--primitive-amber-100);
+    --color-accent-hover: var(--primitive-amber-200);
+    --color-accent-ink: var(--primitive-amber-800);
     --color-badge: var(--primitive-amber-700);
     --color-on-badge: var(--primitive-neutral-0);
-    --color-canvas: var(--primitive-warm-canvas);
+    --color-canvas: var(--primitive-neutral-100);
 
-    --color-divider: var(--primitive-warm-divider);
+    --color-divider: var(--primitive-neutral-300);
     --color-border: var(--primitive-neutral-400);
 
     --color-success: var(--primitive-emerald-700);
@@ -91,7 +83,6 @@
 
     /* 3. Typography, Radius, Elevation & Motion */
     --font-sans: "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-    --font-editorial: "Lora", Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --radius-sm: 8px;

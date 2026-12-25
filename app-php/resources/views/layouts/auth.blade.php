@@ -5,17 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
         $pageTitle = trim($__env->yieldContent('title'));
-        $fullTitle = $pageTitle !== '' ? $pageTitle.' · CCTV' : 'Tài khoản · CCTV';
+        $fullTitle = $pageTitle !== '' ? $pageTitle.' · Tiệm Thiết Yếu' : 'Tài khoản · Tiệm Thiết Yếu';
     @endphp
     <title>{{ $fullTitle }}</title>
-    <meta name="description" content="@yield('meta_description', 'Đăng nhập hoặc tạo tài khoản CCTV để lưu giỏ hàng, đặt đơn nhanh và theo dõi đơn mua.')">
+    <meta name="description" content="@yield('meta_description', 'Đăng nhập hoặc tạo tài khoản Tiệm Thiết Yếu để lưu giỏ hàng, đặt đơn nhanh và theo dõi đơn mua.')">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&display=swap">
     <link rel="stylesheet" href="{{ asset('tokens.css') }}?v={{ filemtime(public_path('tokens.css')) }}">
     <link rel="stylesheet" href="{{ asset('shop.css') }}?v={{ filemtime(public_path('shop.css')) }}">
     <link rel="stylesheet" href="{{ asset('auth.css') }}?v={{ filemtime(public_path('auth.css')) }}">
@@ -42,7 +41,7 @@
                 <span class="auth-brand-mark">
                     <x-brand-mark size="32" />
                 </span>
-                CCTV
+                Tiệm Thiết Yếu
             </a>
             <a class="auth-back-link" href="{{ route('home') }}">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -60,7 +59,7 @@
                 </div>
 
                 <svg class="auth-illustration" viewBox="0 0 570 380" fill="none" aria-hidden="true">
-                    <circle cx="291" cy="178" r="144" fill="var(--color-accent-soft)"/>
+                    <circle cx="291" cy="178" r="144" fill="var(--color-primary-hover)"/>
                     <g stroke="var(--color-tint-strong)" opacity=".25">
                         <circle cx="291" cy="178" r="171"/>
                         <circle cx="291" cy="178" r="143"/>

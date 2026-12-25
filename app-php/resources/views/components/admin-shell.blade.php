@@ -28,7 +28,7 @@
             <a class="adm-brand-link" href="{{ route('admin') }}">
                 <x-brand-mark size="34" />
                 <span class="adm-brand-copy">
-                    <strong>CCTV</strong>
+                    <strong>Tiệm Thiết Yếu</strong>
                     <small>Kênh quản trị</small>
                 </span>
             </a>
