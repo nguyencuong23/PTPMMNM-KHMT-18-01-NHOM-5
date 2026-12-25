@@ -208,18 +208,49 @@
     text-decoration: underline;
 }
 .tableware-picks ul[aria-busy=false]:empty { display: none; }
+.mp-cat-panel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+.mp-cat-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+@media (scripting: none) {
+    .mp-cat-viewport { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--color-primary) var(--color-canvas); }
+}
 .mp-cat-list {
     display: flex;
     gap: 8px;
-    justify-content: space-between;
-    overflow-x: auto;
-    padding: 4px;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-primary) var(--color-canvas);
+    padding: 4px 2px;
+    will-change: transform;
 }
+.mp-cat-nav {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--color-divider);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-primary-deep);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast), transform var(--motion-fast);
+}
+.mp-cat-nav[hidden] { display: none; }
+.mp-cat-nav:hover { background: var(--color-tint); border-color: var(--color-primary); }
+.mp-cat-nav:active { transform: scale(.94); }
+.mp-cat-nav:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .mp-cat-item {
     display: flex;
+    flex: 0 0 auto;
     align-items: center;
     white-space: nowrap;
     gap: 7px;
@@ -230,11 +261,10 @@
     padding: 0 10px;
     border-radius: var(--radius-md);
     min-height: 46px;
-    scroll-snap-align: start;
+    transition: background-color var(--motion-fast);
 }
 .mp-cat-icon { display: flex; }
 .mp-cat-icon svg { width: 32px; height: 32px; }
-.mp-cat-item { transition: background-color var(--motion-fast); }
 .mp-cat-item:hover { background: var(--color-surface-muted); }
 .mp-cat-item.is-active { box-shadow: inset 0 -3px var(--color-primary); border-radius: 0; font-weight: 800; }
 .mp-cat-item:active { background: var(--color-tint-strong); }
