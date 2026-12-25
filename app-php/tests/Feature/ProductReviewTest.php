@@ -338,4 +338,36 @@ class ProductReviewTest extends TestCase
             ->assertOk()
             ->assertSee('Chưa có đánh giá 1 sao nào cho sản phẩm này.');
     }
+
+    public function test_out_of_range_review_page_redirects_and_hidden_product_review_change_avoids_404(): void
+    {
+        $product = $this->createProduct();
+        $buyer = $this->createCustomer('p1', 'Khách Hàng');
+        $review = ProductReview::create([
+            'product_id' => $product->id,
+            'user_id' => $buyer->id,
+            'rating' => 5,
+            'comment' => 'Sản phẩm dùng rất tốt và bền đẹp.',
+        ]);
+
+        $this->get(route('products.show', ['id' => $product->id, 'review_page' => 99]))
+            ->assertRedirect(route('products.show', $product->id).'#danh-gia');
+
+        $product->update(['is_active' => false]);
+
+        $this->actingAs($buyer)
+            ->put(route('reviews.update', $review), [
+                'rating' => 4,
+                'comment' => 'Cập nhật lại đánh giá sau khi dùng thêm.',
+            ])
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status');
+
+        $this->actingAs($buyer)
+            ->delete(route('reviews.destroy', $review))
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseMissing('product_reviews', ['id' => $review->id]);
+    }
 }

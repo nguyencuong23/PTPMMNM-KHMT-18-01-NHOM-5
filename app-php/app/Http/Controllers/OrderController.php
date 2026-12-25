@@ -134,36 +134,58 @@ class OrderController extends Controller
         return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
     }
 
+    private function normalizeDateParam(mixed $raw): ?string
+    {
+        if (! is_string($raw) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return null;
+        }
+        $date = Carbon::createFromFormat('Y-m-d', $raw);
+
+        return $date && $date->format('Y-m-d') === $raw ? $raw : null;
+    }
+
+    private function normalizeAmountParam(mixed $raw): ?float
+    {
+        if ($raw === null || $raw === '' || ! is_scalar($raw) || ! is_numeric($raw)) {
+            return null;
+        }
+        $value = (float) $raw;
+
+        return $value >= 0 ? $value : null;
+    }
+
+    private function normalizeEnumParam(mixed $raw, array $allowed): ?string
+    {
+        return is_string($raw) && in_array($raw, $allowed, true) ? $raw : null;
+    }
+
+    private function normalizePairBounds(mixed &$min, mixed &$max): void
+    {
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
+        }
+    }
+
     public function cancellations(Request $request): View
     {
-        $filters = $request->validate([
-            'code' => ['nullable', 'string', 'max:32'],
-            'recipient' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(['pending', 'approved', 'rejected'])],
-            'order_status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => array_values(array_filter([
-                'nullable',
-                'date_format:Y-m-d',
-                filled($request->query('date_from')) ? 'after_or_equal:date_from' : null,
-            ])),
-            'total_min' => ['nullable', 'numeric', 'min:0'],
-            'total_max' => array_values(array_filter([
-                'nullable',
-                'numeric',
-                'min:0',
-                filled($request->query('total_min')) ? 'gte:total_min' : null,
-            ])),
-        ], [
-            'date_from.date_format' => 'Ngày bắt đầu không hợp lệ.',
-            'date_to.date_format' => 'Ngày kết thúc không hợp lệ.',
-            'date_to.after_or_equal' => 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
-            'total_min.numeric' => 'Tổng tiền tối thiểu phải là số.',
-            'total_min.min' => 'Tổng tiền tối thiểu không được âm.',
-            'total_max.numeric' => 'Tổng tiền tối đa phải là số.',
-            'total_max.min' => 'Tổng tiền tối đa không được âm.',
-            'total_max.gte' => 'Tổng tiền tối đa phải lớn hơn hoặc bằng tối thiểu.',
-        ]);
+        $dateFrom = $this->normalizeDateParam($request->query('date_from'));
+        $dateTo = $this->normalizeDateParam($request->query('date_to'));
+        $this->normalizePairBounds($dateFrom, $dateTo);
+
+        $totalMin = $this->normalizeAmountParam($request->query('total_min'));
+        $totalMax = $this->normalizeAmountParam($request->query('total_max'));
+        $this->normalizePairBounds($totalMin, $totalMax);
+
+        $filters = [
+            'code' => is_string($request->query('code')) ? mb_substr(trim($request->query('code')), 0, 32) : null,
+            'recipient' => is_string($request->query('recipient')) ? mb_substr(trim($request->query('recipient')), 0, 100) : null,
+            'status' => $this->normalizeEnumParam($request->query('status'), ['pending', 'approved', 'rejected']),
+            'order_status' => $this->normalizeEnumParam($request->query('order_status'), array_keys(Order::STATUS_LABELS)),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'total_min' => $totalMin,
+            'total_max' => $totalMax,
+        ];
 
         $maxTotalAmount = (int) ceil((float) (DB::table('order_cancellations as c')
             ->join('orders as o', 'o.id', '=', 'c.order_id')
@@ -248,34 +270,24 @@ class OrderController extends Controller
 
     public function sales(Request $request): View
     {
-        $filters = $request->validate([
-            'code' => ['nullable', 'string', 'max:32'],
-            'recipient' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
-            'payment_status' => ['nullable', Rule::in(array_keys(Order::PAYMENT_LABELS))],
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => array_values(array_filter([
-                'nullable',
-                'date_format:Y-m-d',
-                filled($request->query('date_from')) ? 'after_or_equal:date_from' : null,
-            ])),
-            'total_min' => ['nullable', 'numeric', 'min:0'],
-            'total_max' => array_values(array_filter([
-                'nullable',
-                'numeric',
-                'min:0',
-                filled($request->query('total_min')) ? 'gte:total_min' : null,
-            ])),
-        ], [
-            'date_from.date_format' => 'Ngày bắt đầu không hợp lệ.',
-            'date_to.date_format' => 'Ngày kết thúc không hợp lệ.',
-            'date_to.after_or_equal' => 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
-            'total_min.numeric' => 'Tổng tiền tối thiểu phải là số.',
-            'total_min.min' => 'Tổng tiền tối thiểu không được âm.',
-            'total_max.numeric' => 'Tổng tiền tối đa phải là số.',
-            'total_max.min' => 'Tổng tiền tối đa không được âm.',
-            'total_max.gte' => 'Tổng tiền tối đa phải lớn hơn hoặc bằng tối thiểu.',
-        ]);
+        $dateFrom = $this->normalizeDateParam($request->query('date_from'));
+        $dateTo = $this->normalizeDateParam($request->query('date_to'));
+        $this->normalizePairBounds($dateFrom, $dateTo);
+
+        $totalMin = $this->normalizeAmountParam($request->query('total_min'));
+        $totalMax = $this->normalizeAmountParam($request->query('total_max'));
+        $this->normalizePairBounds($totalMin, $totalMax);
+
+        $filters = [
+            'code' => is_string($request->query('code')) ? mb_substr(trim($request->query('code')), 0, 32) : null,
+            'recipient' => is_string($request->query('recipient')) ? mb_substr(trim($request->query('recipient')), 0, 100) : null,
+            'status' => $this->normalizeEnumParam($request->query('status'), array_keys(Order::STATUS_LABELS)),
+            'payment_status' => $this->normalizeEnumParam($request->query('payment_status'), array_keys(Order::PAYMENT_LABELS)),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'total_min' => $totalMin,
+            'total_max' => $totalMax,
+        ];
 
         $maxTotalAmount = (int) ceil((float) (Order::query()->max('total_amount') ?? 0));
 

@@ -113,15 +113,13 @@ class SkuController extends Controller
             $query->orderByDesc('product_id')->orderByDesc('is_primary')->orderBy('id');
         }
 
-        $totalForPaginator = $term === '' && ! $hasColumnFilters && $status === ''
-            ? AdminCounts::skus()
-            : match ($status) {
-                'unknown' => $counts['unknown'],
-                'out' => $counts['out'],
-                'low' => $counts['low'],
-                'inactive' => $counts['inactive'],
-                default => $counts['all'],
-            };
+        $totalForPaginator = match ($status) {
+            'unknown' => $counts['unknown'],
+            'out' => $counts['out'],
+            'low' => $counts['low'],
+            'inactive' => $counts['inactive'],
+            default => $counts['all'],
+        };
 
         $skus = $query->paginate(20, total: $totalForPaginator)->withQueryString();
 

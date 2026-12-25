@@ -53,8 +53,9 @@
         cart.addEventListener('submit', event => {
             if (event.submitter?.value !== 'remove' || reduced.matches) return;
             const positions = rows().map(form => [form.id,form.closest('li').getBoundingClientRect().top]);
+            const keyboard = Boolean(event.submitter?.matches(':focus-visible'));
             try {
-                sessionStorage.setItem(key,JSON.stringify({id:event.target.id,positions,scrollY,at:Date.now()}));
+                sessionStorage.setItem(key,JSON.stringify({id:event.target.id,positions,scrollY,keyboard,at:Date.now()}));
             } catch { /* Native navigation remains available. */ }
         });
         window.addEventListener('pageshow', () => {
@@ -72,8 +73,10 @@
                 const shift = positions.get(form.id)-row.getBoundingClientRect().top;
                 if (shift && Math.abs(shift)<innerHeight) play(row,[{translate:'0 '+shift+'px'},{translate:'none'}],'smooth');
             }
-            const next = remaining[Math.min(data.positions.findIndex(([id]) => id === data.id),remaining.length-1)];
-            (next?.querySelector('button') || cart.querySelector('.empty-basket a'))?.focus({preventScroll:true});
+            if (data.keyboard) {
+                const next = remaining[Math.min(data.positions.findIndex(([id]) => id === data.id),remaining.length-1)];
+                (next?.querySelector('button') || cart.querySelector('.empty-basket a'))?.focus({preventScroll:true});
+            }
         });
     }
     const header = document.querySelector('.mp-header');

@@ -43,7 +43,7 @@
             <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua sắm</a>
         </div>
     @else
-        <div class="cart-layout">
+        <div class="cart-layout @if($suggestions === null || $suggestions) has-suggestions @endif">
             <div class="cart-shop-card">
                 <p class="cart-warn" role="alert" data-cart-error hidden></p>
                 <ul class="cart-lines">
@@ -165,45 +165,29 @@
                     @endif
                 </div>
             </aside>
+
+            @if ($suggestions === null || $suggestions)
+                <section class="suggestions" aria-labelledby="suggestions-title">
+                    <div class="suggestions-head">
+                        <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
+                    </div>
+                    @if ($suggestions === null)
+                        <div class="suggestion-fallback">
+                            <p>Tạm thời chưa lấy được gợi ý. Bạn vẫn có thể mua hàng.</p>
+                            <a class="button button-outline" href="{{ route('cart') }}">Thử lại</a>
+                        </div>
+                    @else
+                        <div class="suggestions-grid">
+                            <x-suggestion-cards :suggestions="$suggestions" />
+                        </div>
+                        @if (!empty($hasMoreSuggestions))
+                            <button type="button" class="button button-outline suggestions-more-btn" data-suggestions-more data-url="{{ route('cart.suggestions') }}" data-next-offset="{{ count($suggestions) }}">Xem thêm</button>
+                        @endif
+                    @endif
+                </section>
+            @endif
         </div>
     @endif
-
-    <section class="suggestions" aria-labelledby="suggestions-title">
-        <div class="suggestions-head">
-            <h2 id="suggestions-title">Có thể bạn cũng thích</h2>
-        </div>
-        @if ($suggestions === null)
-            <div class="suggestion-fallback">
-                <p>Tạm thời chưa lấy được gợi ý. Bạn vẫn có thể mua hàng.</p>
-                <a class="button button-outline" href="{{ route('cart') }}">Thử lại</a>
-            </div>
-        @elseif (! $suggestions)
-            <p class="muted">Chưa có gợi ý.</p>
-        @else
-            <div class="suggestions-grid">
-                @foreach ($suggestions as $suggestion)
-                    <form class="suggestion-card" action="{{ route('cart.add', $suggestion) }}" method="post">
-                        @csrf
-                        <x-catalog-photo :product="$suggestion" />
-                        <div class="suggestion-body">
-                            <strong>{{ $suggestion->name }}</strong>
-                            <p class="suggestion-price">{{ $suggestion->catalogPrice() }}</p>
-                            @if (auth()->user()->is_owner && $suggestion->basis_code !== null)
-                                <a class="invoice-code-link" href="{{ route('admin.recommendations.show', ['first' => $suggestion->basis_code, 'second' => $suggestion->stock_code]) }}">Xem hóa đơn mua cùng</a>
-                            @endif
-                            @if ($suggestion->skus->count() === 1 && $suggestion->skus->first()->sellable())
-                                <input type="hidden" name="sku_id" value="{{ $suggestion->skus->first()->id }}">
-                                <input type="hidden" name="quoted_price" value="{{ $suggestion->skus->first()->unit_price }}">
-                                <button class="button button-outline">+ Thêm vào giỏ<span class="sr-only"> {{ $suggestion->name }}</span></button>
-                            @else
-                                <a class="button button-outline" href="{{ route('products.show', $suggestion) }}">Xem quy cách</a>
-                            @endif
-                        </div>
-                    </form>
-                @endforeach
-            </div>
-        @endif
-    </section>
 </section>
 
 <dialog id="remove-item" aria-labelledby="remove-question" aria-describedby="remove-name">
@@ -231,5 +215,53 @@
         removeDialog.showModal();
     });
     removeDialog.querySelector('[autofocus]').addEventListener('click', () => removeDialog.close());
+
+    const moreBtn = document.querySelector('[data-suggestions-more]');
+    if (moreBtn) {
+        const section = moreBtn.closest('.suggestions');
+        const grid = section.querySelector('.suggestions-grid');
+        let loading = false;
+        let observer = null;
+
+        const loadMore = async () => {
+            if (loading) return;
+            loading = true;
+            moreBtn.disabled = true;
+            moreBtn.textContent = 'Đang tải...';
+            try {
+                const res = await fetch(moreBtn.dataset.url + '?offset=' + moreBtn.dataset.nextOffset, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data.html) grid.insertAdjacentHTML('beforeend', data.html);
+                if (data.next_offset) {
+                    moreBtn.dataset.nextOffset = data.next_offset;
+                    moreBtn.disabled = false;
+                    moreBtn.textContent = 'Xem thêm';
+                } else {
+                    observer?.disconnect();
+                    moreBtn.remove();
+                }
+            } catch {
+                moreBtn.disabled = false;
+                moreBtn.textContent = 'Xem thêm';
+            } finally {
+                loading = false;
+            }
+        };
+
+        moreBtn.addEventListener('click', loadMore);
+
+        if ('IntersectionObserver' in window) {
+            observer = new IntersectionObserver((entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) loadMore();
+            }, {
+                root: getComputedStyle(section).overflowY === 'auto' ? section : null,
+                rootMargin: '250px 0px',
+            });
+            observer.observe(moreBtn);
+        }
+    }
 </script>
 @endsection

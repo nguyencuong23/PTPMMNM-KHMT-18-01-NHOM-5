@@ -11,47 +11,14 @@ class CloudinaryUploader
 {
     public function upload(UploadedFile $file, ?string $subFolder = null): string
     {
-        $cfg = config('services.cloudinary', []);
-        foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
-            if (! is_string($cfg[$field] ?? null) || trim($cfg[$field]) === '') {
-                throw ValidationException::withMessages([
-                    'image' => 'Chưa cấu hình Cloudinary trong tệp .env.',
-                ]);
-            }
-        }
-
-        $cloudName = trim($cfg['cloud_name']);
-        $apiKey = trim($cfg['api_key']);
-        $apiSecret = trim($cfg['api_secret']);
-        $baseFolder = trim((string) ($cfg['folder'] ?? ''), " \t\n\r\0\x0B/");
-        $sub = trim((string) $subFolder, " \t\n\r\0\x0B/");
-        $folder = trim($baseFolder.($sub !== '' ? '/'.$sub : ''), '/');
-        $timestamp = time();
-
-        $signParams = array_filter([
-            'folder' => $folder,
-            'timestamp' => (string) $timestamp,
-        ], fn (string $v): bool => $v !== '');
-        ksort($signParams);
-        $signature = sha1(
-            collect($signParams)->map(fn (string $v, string $k): string => "{$k}={$v}")->implode('&').$apiSecret
-        );
+        [$endpoint, $payload] = $this->prepareUpload($subFolder);
 
         try {
-            $payload = [
-                'api_key' => $apiKey,
-                'timestamp' => $timestamp,
-                'signature' => $signature,
-            ];
-            if ($folder !== '') {
-                $payload['folder'] = $folder;
-            }
-
             $stream = fopen($file->getRealPath(), 'r');
             try {
                 $response = Http::timeout(20)
                     ->attach('file', $stream, $file->getClientOriginalName())
-                    ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", $payload);
+                    ->post($endpoint, $payload);
             } finally {
                 if (is_resource($stream)) {
                     fclose($stream);
@@ -65,14 +32,7 @@ class CloudinaryUploader
             ]);
         }
 
-        $secureUrl = $response->json('secure_url');
-        if (! $response->successful() || ! is_string($secureUrl) || $secureUrl === '') {
-            throw ValidationException::withMessages([
-                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
-            ]);
-        }
-
-        return $secureUrl;
+        return $this->extractSecureUrl($response);
     }
 
     public function isCloudinaryUrl(?string $url): bool
@@ -87,6 +47,29 @@ class CloudinaryUploader
 
     public function uploadFromUrl(string $sourceUrl, ?string $subFolder = null): string
     {
+        [$endpoint, $payload] = $this->prepareUpload($subFolder);
+        $payload['file'] = $sourceUrl;
+
+        try {
+            $response = Http::timeout(25)
+                ->asForm()
+                ->post($endpoint, $payload);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
+            ]);
+        }
+
+        return $this->extractSecureUrl($response);
+    }
+
+    /**
+     * @return array{0: string, 1: array<string, int|string>}
+     */
+    private function prepareUpload(?string $subFolder): array
+    {
         $cfg = config('services.cloudinary', []);
         foreach (['cloud_name', 'api_key', 'api_secret'] as $field) {
             if (! is_string($cfg[$field] ?? null) || trim($cfg[$field]) === '') {
@@ -113,28 +96,20 @@ class CloudinaryUploader
             collect($signParams)->map(fn (string $v, string $k): string => "{$k}={$v}")->implode('&').$apiSecret
         );
 
-        try {
-            $payload = [
-                'file' => $sourceUrl,
-                'api_key' => $apiKey,
-                'timestamp' => $timestamp,
-                'signature' => $signature,
-            ];
-            if ($folder !== '') {
-                $payload['folder'] = $folder;
-            }
-
-            $response = Http::timeout(25)
-                ->asForm()
-                ->post("https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", $payload);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            throw ValidationException::withMessages([
-                'image' => 'Không thể tải ảnh lên Cloudinary. Kiểm tra cấu hình và thử lại.',
-            ]);
+        $payload = [
+            'api_key' => $apiKey,
+            'timestamp' => $timestamp,
+            'signature' => $signature,
+        ];
+        if ($folder !== '') {
+            $payload['folder'] = $folder;
         }
 
+        return ["https://api.cloudinary.com/v1_1/{$cloudName}/image/upload", $payload];
+    }
+
+    private function extractSecureUrl($response): string
+    {
         $secureUrl = $response->json('secure_url');
         if (! $response->successful() || ! is_string($secureUrl) || $secureUrl === '') {
             throw ValidationException::withMessages([

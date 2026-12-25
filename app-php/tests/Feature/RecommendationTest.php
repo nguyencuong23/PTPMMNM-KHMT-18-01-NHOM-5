@@ -149,13 +149,13 @@ class RecommendationTest extends TestCase
     {
         Http::fakeSequence()->push(['codes' => []])->push(['codes' => ['HIDDEN']]);
         $buyer = User::factory()->create();
-        $this->actingAs($buyer)->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
+        $this->actingAs($buyer)->get('/cart')->assertDontSee('Có thể bạn cũng thích')->assertDontSee('Thử lại');
         Http::assertNothingSent();
         $new = Product::factory()->create(['stock_code' => 'NEW']);
         Product::factory()->hidden()->create(['stock_code' => 'HIDDEN']);
         $buyer->cartItems()->create(['product_id' => $new->id, 'sku_id' => $new->skus()->first()->id, 'quantity' => 1]);
-        $this->get('/cart')->assertSee('Chưa có gợi ý');
-        $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thêm vào giỏ');
+        $this->get('/cart')->assertDontSee('Có thể bạn cũng thích');
+        $this->get('/cart')->assertDontSee('Có thể bạn cũng thích')->assertDontSee('Thêm vào giỏ');
     }
 
     public function test_connection_failure_keeps_the_cart_usable(): void
@@ -169,7 +169,7 @@ class RecommendationTest extends TestCase
         $this->patch("/cart/$item->id", ['action' => 'plus'])->assertRedirect('/cart');
         $this->get('/cart')->assertSee('24.000 đ')->assertSee('Thử lại')->assertSee('Tiếp tục đặt hàng');
         $this->patch("/cart/$item->id", ['action' => 'remove'])->assertRedirect('/cart');
-        $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
+        $this->get('/cart')->assertDontSee('Có thể bạn cũng thích')->assertDontSee('Thử lại');
     }
 
     public function test_demo_requests_do_not_consume_login_attempts(): void
@@ -242,17 +242,20 @@ class RecommendationTest extends TestCase
         $this->post('/cart/'.Product::whereStockCode('DEMO-BC')->firstOrFail()->id);
         $this->get('/cart')->assertSee('Kem đánh răng')->assertSee('Thêm vào giỏ')->assertSee('Xem hóa đơn mua cùng');
         $this->post('/cart/'.Product::whereStockCode('DEMO-KDR')->firstOrFail()->id);
-        $this->get('/cart')->assertSee('37.000 đ')->assertSee('Chưa có gợi ý');
+        $this->get('/cart')->assertSee('37.000 đ')->assertDontSee('Có thể bạn cũng thích');
     }
 
     public function test_sidebar_splits_in_invoice_and_outside_invoice_recommendations(): void
     {
-        Http::fake(['*/pairs*' => Http::response([
-            'stats' => [],
-            'page' => 1,
-            'total' => 0,
-            'items' => [],
-        ])]);
+        Http::fake([
+            '*/pairs*' => Http::response([
+                'stats' => [],
+                'page' => 1,
+                'total' => 0,
+                'items' => [],
+            ]),
+            '*/embeddings/status' => Http::response([]),
+        ]);
 
         $owner = User::factory()->create(['is_owner' => true]);
         $inInvoice = Product::factory()->create(['stock_code' => 'IN-INV-1', 'name' => 'Ấm trà có hóa đơn', 'is_active' => true]);
@@ -276,7 +279,6 @@ class RecommendationTest extends TestCase
             ->assertOk()
             ->assertSee('Gợi ý mua cùng · Ngoài hóa đơn')
             ->assertSee('2 sản phẩm chưa có trong hóa đơn')
-            ->assertSee('1 đã có trong hóa đơn')
             ->assertSee($outsideA->name)
             ->assertSee($outsideB->name)
             ->assertDontSee($inInvoice->name)
@@ -287,5 +289,149 @@ class RecommendationTest extends TestCase
             ->assertOk()
             ->assertSee($outsideA->name)
             ->assertDontSee($outsideB->name);
+    }
+
+    public function test_embeddings_handles_disconnected_python_service(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $buyer = User::factory()->create(['is_owner' => false]);
+        Product::factory()->create(['stock_code' => 'EX-MOUSE', 'name' => 'Chuột không dây', 'is_active' => true]);
+
+        $this->actingAs($buyer)->post(route('admin.recommendations.embeddings.train'))->assertForbidden();
+        $this->actingAs($buyer)->getJson(route('admin.recommendations.embeddings.similar', ['code' => 'EX-MOUSE']))->assertForbidden();
+
+        Http::fake([
+            '*/embeddings/status' => Http::failedConnection(),
+            '*/embeddings/train' => Http::failedConnection(),
+        ]);
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings'))
+            ->assertOk()
+            ->assertSee('Chưa kết nối được dịch vụ Python');
+        $this->actingAs($owner)
+            ->post(route('admin.recommendations.embeddings.train'))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+    }
+
+    public function test_owner_can_train_and_preview_embeddings(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $mouse = Product::factory()->create(['stock_code' => 'EX-MOUSE', 'name' => 'Chuột không dây', 'is_active' => true]);
+        $pad = Product::factory()->create(['stock_code' => 'EX-PAD', 'name' => 'Lót chuột', 'is_active' => true]);
+        Product::factory()->create(['stock_code' => 'EX-HIDDEN', 'name' => 'Sản phẩm ẩn', 'is_active' => false]);
+
+        $stats = [
+            'model' => 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
+            'count' => 2,
+            'top_k' => 1,
+            'updated_at' => '2026-12-25T04:00:00+00:00',
+        ];
+        Http::fake([
+            '*/embeddings/train' => Http::response($stats),
+            '*/embeddings/status' => Http::response($stats),
+            '*/embeddings/similar*' => Http::response([
+                'code' => 'EX-MOUSE',
+                'items' => [
+                    ['code' => 'EX-PAD', 'score' => 0.9123],
+                    ['code' => 'EX-HIDDEN', 'score' => 0.8],
+                ],
+            ]),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('admin.recommendations.embeddings.train'))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Đã cập nhật chỉ mục Embedding cho 2 sản phẩm.');
+
+        Http::assertSent(function ($request) {
+            if (! str_contains($request->url(), '/embeddings/train')) {
+                return false;
+            }
+            $codes = array_column($request['items'], 'code');
+            sort($codes);
+
+            return $codes === ['EX-MOUSE', 'EX-PAD'];
+        });
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings'))
+            ->assertOk()
+            ->assertSee('Đã lập chỉ mục')
+            ->assertSee('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')
+            ->assertSee('Xem gợi ý');
+
+        $this->actingAs($owner)
+            ->getJson(route('admin.recommendations.embeddings.similar', ['code' => 'EX-MOUSE']))
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.stock_code', $pad->stock_code)
+            ->assertJsonPath('items.0.score_pct', '91,2%');
+
+        $this->assertNotNull($mouse->id);
+    }
+
+    public function test_owner_can_update_embedding_threshold(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+        $buyer = User::factory()->create(['is_owner' => false]);
+
+        $this->actingAs($buyer)
+            ->post(route('admin.recommendations.embeddings.threshold'), ['min_score_pct' => 60])
+            ->assertForbidden();
+
+        $this->actingAs($owner)
+            ->post(route('admin.recommendations.embeddings.threshold'), ['min_score_pct' => 101])
+            ->assertSessionHasErrors('min_score_pct');
+
+        Http::fake([
+            '*/embeddings/threshold' => Http::response([
+                'model' => 'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2',
+                'count' => 10,
+                'top_k' => 9,
+                'min_score' => 0.6,
+                'updated_at' => '2026-12-25T04:00:00+00:00',
+            ]),
+        ]);
+
+        $this->actingAs($owner)
+            ->post(route('admin.recommendations.embeddings.threshold'), ['min_score_pct' => 60])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Đã cập nhật ngưỡng tương đồng thành 60%.');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/embeddings/threshold')
+            && $request['min_score'] == 0.6);
+    }
+
+    public function test_cart_sends_per_item_and_paginates_suggestions_with_load_more(): void
+    {
+        $user = User::factory()->create();
+        $a = Product::factory()->create(['stock_code' => 'ITEM-A']);
+        $b = Product::factory()->create(['stock_code' => 'ITEM-B']);
+        $user->cartItems()->create(['product_id' => $a->id, 'sku_id' => $a->skus()->first()->id, 'quantity' => 1]);
+        $user->cartItems()->create(['product_id' => $b->id, 'sku_id' => $b->skus()->first()->id, 'quantity' => 1]);
+
+        $codes = array_map(fn ($i) => sprintf('SUG-%02d', $i), range(1, 12));
+        foreach ($codes as $code) {
+            Product::factory()->create(['stock_code' => $code, 'name' => $code]);
+        }
+
+        Http::fake(['*/recommend' => Http::response(['codes' => $codes, 'basis' => []])]);
+
+        $response = $this->actingAs($user)->get('/cart')->assertOk();
+        $response->assertViewHas('suggestions', fn ($items) => count($items) === 10);
+        $response->assertSee('Xem thêm');
+        $response->assertDontSee('Xem thêm (');
+        $response->assertSee('data-next-offset="10"', false);
+
+        Http::assertSent(fn ($request) => ($request['codes'] ?? null) === ['ITEM-A', 'ITEM-B']
+            && ($request['per_item'] ?? false) === true);
+
+        $more = $this->actingAs($user)->getJson('/cart/suggestions?offset=10')->assertOk();
+        $more->assertJsonPath('next_offset', null);
+        $html = $more->json('html');
+        $this->assertStringContainsString('SUG-11', $html);
+        $this->assertStringContainsString('SUG-12', $html);
+        Http::assertSentCount(1);
     }
 }

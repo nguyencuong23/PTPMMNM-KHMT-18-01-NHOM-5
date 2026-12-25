@@ -96,6 +96,9 @@ class AdminShippingTest extends TestCase
             ->assertDontSee('Giao tiết kiệm');
 
         $this->get(route('admin.shipping.index', ['fee_min' => 40000, 'fee_max' => 10000]))
-            ->assertSessionHasErrors('fee_max');
+            ->assertOk()
+            ->assertSee('Giao nhanh nội thành')
+            ->assertSee('Giao tiết kiệm')
+            ->assertDontSee('Giao liên tỉnh');
     }
 }

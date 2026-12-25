@@ -73,6 +73,17 @@ class ShopController extends Controller
             ->withQueryString()
             ->fragment('danh-gia');
 
+        if ($reviews->currentPage() > $reviews->lastPage()) {
+            $params = array_filter([
+                'id' => $product->id,
+                'rating' => $ratingFilter,
+                'sku' => is_scalar($request->query('sku')) ? $request->query('sku') : null,
+                'review_page' => $reviews->lastPage() > 1 ? $reviews->lastPage() : null,
+            ], fn ($value): bool => $value !== null);
+
+            return redirect(route('products.show', $params).'#danh-gia');
+        }
+
         $user = $request->user();
         $myReview = $user
             ? ProductReview::query()->where('product_id', $product->id)->where('user_id', $user->id)->first()
@@ -110,8 +121,9 @@ class ShopController extends Controller
         }
         if ($response->getTargetUrl() === route('products.show', $id) && $request->session()->has('status')) {
             $codes = $request->user()->cartItems()->join('products', 'products.id', '=', 'cart_items.product_id')
-                ->where('products.is_active', true)->distinct()->pluck('products.stock_code')->all();
-            $recommender->prefetch($codes);
+                ->where('products.is_active', true)->orderBy('cart_items.sku_id')
+                ->pluck('products.stock_code')->unique()->values()->all();
+            $recommender->prefetch($codes, true);
         }
 
         return $response;
@@ -121,8 +133,49 @@ class ShopController extends Controller
     {
         $cart = Cart::price($request->user());
         $codes = collect($cart['items'])->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values();
+        $raw = $recommender->suggest($codes->all(), 11, true);
+        $hasMoreSuggestions = is_array($raw) && count($raw) > 10;
+        $suggestions = is_array($raw) ? array_slice($raw, 0, 10) : $raw;
 
-        return view('cart', $cart + ['suggestions' => $recommender->suggest($codes->all())]);
+        return view('cart', $cart + [
+            'suggestions' => $suggestions,
+            'hasMoreSuggestions' => $hasMoreSuggestions,
+        ]);
+    }
+
+    public function suggestions(Request $request, Recommender $recommender)
+    {
+        $offset = max(0, $request->integer('offset', 10));
+        $remaining = 30 - $offset;
+        if ($remaining <= 0) {
+            return response()->json(['html' => '', 'next_offset' => null]);
+        }
+
+        $codes = $request->user()->cartItems()
+            ->join('products', 'products.id', '=', 'cart_items.product_id')
+            ->where('products.is_active', true)
+            ->orderBy('cart_items.sku_id')
+            ->pluck('products.stock_code')
+            ->unique()
+            ->values()
+            ->all();
+        if (! $codes) {
+            return response()->json(['html' => '', 'next_offset' => null]);
+        }
+
+        $batch = min(10, $remaining);
+        $items = $recommender->suggest($codes, $batch + 1, true, $offset);
+        if ($items === null) {
+            return response()->json(['error' => 'Tạm thời chưa tải thêm được gợi ý.'], 503);
+        }
+
+        $hasMore = count($items) > $batch && ($offset + $batch) < 30;
+        $page = array_slice($items, 0, $batch);
+
+        return response()->json([
+            'html' => view('components.suggestion-cards', ['suggestions' => $page])->render(),
+            'next_offset' => $hasMore ? $offset + count($page) : null,
+        ]);
     }
 
     public function update(CartUpdateItemRequest $request, int $id)

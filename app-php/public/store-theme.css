@@ -64,6 +64,13 @@
     min-width: 44px;
 }
 
+.mp-account-btn span:not(.account-avatar) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .mp-account-menu {
     position: fixed;
     inset: 72px max(16px, (100vw - 1200px) / 2) auto auto;
