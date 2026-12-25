@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sku;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,19 @@ class HomeController extends Controller
         $search = is_string($search) ? mb_substr(trim($search), 0, 80) : '';
         $sort = $request->query('sort');
         $sort = is_string($sort) && in_array($sort, ['newest', 'price_asc', 'price_desc'], true) ? $sort : 'newest';
-        $priceRange = $request->query('price');
+        $maxUnitPrice = (int) ceil((float) (Sku::where('is_active', true)->whereHas('product', fn ($q) => $q->where('is_active', true))->max('unit_price') ?? 0));
+        $priceMin = $this->normalizePriceBound($request->query('price_min'), $maxUnitPrice);
+        $priceMax = $this->normalizePriceBound($request->query('price_max'), $maxUnitPrice);
+        if ($priceMin !== null && $priceMin <= 0) {
+            $priceMin = null;
+        }
+        if ($priceMax !== null && $priceMax >= $maxUnitPrice) {
+            $priceMax = null;
+        }
+        if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) {
+            [$priceMin, $priceMax] = [$priceMax, $priceMin];
+        }
+        $priceRange = ($priceMin === null && $priceMax === null) ? $request->query('price') : '';
         $priceRange = is_string($priceRange) && in_array($priceRange, ['under_50', '50_200', 'over_200'], true) ? $priceRange : '';
 
         $rawCategory = $request->query('category');
@@ -30,6 +43,8 @@ class HomeController extends Controller
             'category' => $activeCategory?->slug,
             'q' => $search !== '' ? $search : null,
             'sort' => $sort !== 'newest' ? $sort : null,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
             'price' => $priceRange !== '' ? $priceRange : null,
         ], fn ($value): bool => $value !== null);
         $rawPage = $request->query('page');
@@ -51,8 +66,18 @@ class HomeController extends Controller
             $query->matchingSearch($search);
         }
 
-        $offers = function ($q) use ($priceRange) {
+        $offers = function ($q) use ($priceRange, $priceMin, $priceMax) {
             $q->where('is_active', true)->where('unit_price', '>', 0);
+            if ($priceMin !== null || $priceMax !== null) {
+                if ($priceMin !== null) {
+                    $q->where('unit_price', '>=', $priceMin);
+                }
+                if ($priceMax !== null) {
+                    $q->where('unit_price', '<=', $priceMax);
+                }
+
+                return;
+            }
             match ($priceRange) {
                 'under_50' => $q->where('unit_price', '<', 50000),
                 '50_200' => $q->whereBetween('unit_price', [50000, 200000]),
@@ -60,7 +85,7 @@ class HomeController extends Controller
                 default => null,
             };
         };
-        if ($priceRange !== '') {
+        if ($priceMin !== null || $priceMax !== null || $priceRange !== '') {
             $query->whereHas('skus', $offers);
         }
         if ($sort !== 'newest') {
@@ -89,7 +114,24 @@ class HomeController extends Controller
             'search' => $search,
             'sort' => $sort,
             'priceRange' => $priceRange,
+            'priceMin' => $priceMin,
+            'priceMax' => $priceMax,
+            'maxUnitPrice' => $maxUnitPrice,
         ]);
+    }
+
+    private function normalizePriceBound(mixed $raw, int $maxUnitPrice): ?int
+    {
+        if ($raw === null || $raw === '' || ! is_scalar($raw) || $maxUnitPrice <= 0) {
+            return null;
+        }
+
+        $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+        if ($parsed === false) {
+            return null;
+        }
+
+        return max(0, min($maxUnitPrice, $parsed));
     }
 
     public function suggest(Request $request): JsonResponse

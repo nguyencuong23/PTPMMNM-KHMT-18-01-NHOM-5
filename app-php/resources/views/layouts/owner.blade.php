@@ -114,6 +114,7 @@
                                     </div>
                                 </div>
                                 <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 5h4"/></svg>Đơn hàng của tôi</a>
+                                <a href="{{ route('addresses.index') }}" @if(request()->routeIs('addresses.*')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Sổ địa chỉ</a>
                                 @if (auth()->user()->is_owner)
                                     <a href="{{ route('admin') }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-6 1-4 4-8 0-4 4-6-1Zm7 12v-6h6v6"/></svg>Trang quản trị</a>
                                 @endif

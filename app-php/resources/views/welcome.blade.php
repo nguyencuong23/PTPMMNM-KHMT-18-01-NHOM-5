@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <script defer src="{{ asset('category-carousel.js') }}?v={{ filemtime(public_path('category-carousel.js')) }}"></script>
+    <script defer src="{{ asset('price-range.js') }}?v={{ filemtime(public_path('price-range.js')) }}"></script>
     <script defer src="{{ asset('tableware.js') }}?v={{ filemtime(public_path('tableware.js')) }}"></script>
 @endpush
 
@@ -13,9 +14,23 @@
     @php
         $sort = $sort ?? 'newest';
         $priceRange = $priceRange ?? '';
+        $priceMin = $priceMin ?? null;
+        $priceMax = $priceMax ?? null;
+        $maxUnitPrice = max(0, (int) ($maxUnitPrice ?? 0));
+        $hasPriceFilter = $priceMin !== null || $priceMax !== null || $priceRange !== '';
+        $currentMin = max(0, min($maxUnitPrice, (int) ($priceMin ?? 0)));
+        $currentMax = max($currentMin, min($maxUnitPrice, (int) ($priceMax ?? $maxUnitPrice)));
+        $priceLabel = ($priceMin !== null || $priceMax !== null)
+            ? number_format($currentMin, 0, ',', '.').' – '.number_format($currentMax, 0, ',', '.').' đ'
+            : match ($priceRange) {
+                'under_50' => 'Dưới 50.000 đ',
+                '50_200' => '50.000 – 200.000 đ',
+                'over_200' => 'Trên 200.000 đ',
+                default => 'Mọi mức giá',
+            };
         $categories = $categories ?? collect();
         $activeCategory = $activeCategory ?? null;
-        $isFiltering = $activeCategory !== null || $search !== '' || $priceRange !== '' || $sort !== 'newest';
+        $isFiltering = $activeCategory !== null || $search !== '' || $hasPriceFilter || $sort !== 'newest';
         $categoryIcons = [
             'DM01' => 'festive',
             'DM02' => 'decor',
@@ -111,22 +126,59 @@
                         @if ($search !== '')
                             <input type="hidden" name="q" value="{{ $search }}">
                         @endif
-                        <label class="sr-only" for="catalog-price-filter">Lọc theo khoảng giá</label>
-                        <div class="catalog-choice">
-                            <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6h4V4zM14 14v6h4v-6z"/></svg>
-                            <select id="catalog-price-filter" name="price" class="mp-control-select" onchange="this.form.submit()">
-                                <option value="" @selected($priceRange === '')>Mọi mức giá</option>
-                                <option value="under_50" @selected($priceRange === 'under_50')>Dưới 50.000 đ</option>
-                                <option value="50_200" @selected($priceRange === '50_200')>50.000 – 200.000 đ</option>
-                                <option value="over_200" @selected($priceRange === 'over_200')>Trên 200.000 đ</option>
-                            </select>
-                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
-                        </div>
+                        <details class="catalog-choice catalog-price-menu" data-price-menu>
+                            <summary class="mp-control-select catalog-price-trigger @if($hasPriceFilter) is-active @endif" aria-label="Lọc theo khoảng giá: {{ $priceLabel }}">
+                                <svg class="catalog-price-icon" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6h4V4zM14 14v6h4v-6z"/></svg>
+                                <span class="catalog-price-label">{{ $priceLabel }}</span>
+                                <svg class="catalog-price-chevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+                            </summary>
+                            <div class="catalog-price-popover" role="region" aria-label="Lọc theo khoảng giá">
+                                <span class="catalog-price-popover-label">Khoảng giá</span>
+                                <div class="catalog-range-filter" data-price-range data-range-min="0" data-range-max="{{ $maxUnitPrice }}">
+                                    <div class="catalog-range-readout">
+                                        <span data-range-min-label>{{ number_format($currentMin, 0, ',', '.') }} đ</span>
+                                        <span class="catalog-range-sep">–</span>
+                                        <span data-range-max-label>{{ number_format($currentMax, 0, ',', '.') }} đ</span>
+                                    </div>
+                                    <div class="catalog-range-track">
+                                        <div class="catalog-range-fill" data-range-fill></div>
+                                        <input
+                                            type="range"
+                                            class="catalog-range-input"
+                                            data-range-bound="min"
+                                            min="0"
+                                            max="{{ $maxUnitPrice }}"
+                                            step="1"
+                                            value="{{ $currentMin }}"
+                                            aria-label="Giá tối thiểu"
+                                            @disabled($maxUnitPrice <= 0)
+                                        >
+                                        <input
+                                            type="range"
+                                            class="catalog-range-input"
+                                            data-range-bound="max"
+                                            min="0"
+                                            max="{{ $maxUnitPrice }}"
+                                            step="1"
+                                            value="{{ $currentMax }}"
+                                            aria-label="Giá tối đa"
+                                            @disabled($maxUnitPrice <= 0)
+                                        >
+                                    </div>
+                                    <input type="hidden" name="price_min" value="{{ $priceMin ?? '' }}" data-range-hidden="min">
+                                    <input type="hidden" name="price_max" value="{{ $priceMax ?? '' }}" data-range-hidden="max">
+                                </div>
+                                <div class="catalog-price-actions">
+                                    <button type="button" class="catalog-price-btn catalog-price-btn-clear" data-price-clear>Xóa</button>
+                                    <button type="submit" class="catalog-price-btn catalog-price-btn-apply">Áp dụng</button>
+                                </div>
+                            </div>
+                        </details>
 
                         <label class="sr-only" for="catalog-sort">Sắp xếp sản phẩm</label>
                         <div class="catalog-choice">
                             <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 5h11M4 10h8M4 15h5M18 6v14m-4-4 4 4 4-4"/></svg>
-                            <select id="catalog-sort" name="sort" class="mp-control-select" onchange="this.form.submit()">
+                            <select id="catalog-sort" name="sort" class="mp-control-select" onchange="this.form.requestSubmit()">
                                 <option value="newest" @selected($sort === 'newest')>Mới nhất</option>
                                 <option value="price_asc" @selected($sort === 'price_asc')>Giá thấp → cao</option>
                                 <option value="price_desc" @selected($sort === 'price_desc')>Giá cao → thấp</option>
