@@ -1,135 +1,41 @@
-LỆNH ARTISAN CỦA DỰ ÁN
+LỆNH DỰ ÁN
 
-Mở PowerShell tại thư mục gốc dự án rồi chạy
+--- Chạy trong thư mục app-php (Set-Location .\app-php) ---
 
-    Set-Location .\app-php
+php artisan serve
+  Chạy web Laravel cục bộ.
 
-Nếu đã ở app-php, bỏ qua bước này. Kiểm tra kết nối database trong .env
-trước khi tạo tài khoản, nhập dữ liệu hoặc chạy migration.
+php artisan owner:create
+  Tạo tài khoản chủ cửa hàng.
 
-1. Tạo tài khoản chủ cửa hàng
+php artisan products:import-online-retail cuong
+  Nhập sản phẩm mới từ dataset/Online Retail VI.xlsx (bỏ qua mã đã có, tồn ngẫu nhiên 10–100).
 
-    php artisan owner:create
+php artisan products:import-online-retail cuong --mode=overwrite
+  Nhập và cập nhật lại tên, danh mục, đơn giá của các mã đã có (giữ nguyên trạng thái bán và tồn SKU).
 
-Nhập họ tên, tên đăng nhập, email, mật khẩu và xác nhận mật khẩu theo lời nhắc.
+php artisan catalog:seed-extra cuong --upload-images
+  Thêm 5 danh mục và 50 sản phẩm mở rộng ngoài hóa đơn (DM12–DM16, EX1201–EX1610) kèm SKU và ảnh Cloudinary.
 
-2. Nhập danh mục sản phẩm từ Online Retail
+php artisan demo:seed-invoices
+  Tạo 2 sản phẩm mẫu (DEMO-BC, DEMO-KDR) và 10 hóa đơn mẫu (DEMO001–DEMO010) để thử gợi ý mua cùng.
 
-    php artisan products:import-online-retail cuong
+php artisan queue:listen recommendations --timeout=0 --rest=3
+  Chạy worker nền xử lý huấn luyện gợi ý mua cùng.
 
-Thay cuong bằng tên đăng nhập của chủ cửa hàng. Lệnh đọc tệp
-dataset/Online Retail VI.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
-Để nhập hóa đơn lịch sử, dùng màn hình nhập dữ liệu trong Quản trị.
+php artisan help <tên-lệnh>
+  Xem hướng dẫn và các tùy chọn của một lệnh Artisan.
 
-Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ chế độ này bằng
+--- Chạy dịch vụ Python gợi ý (từ thư mục gốc) ---
 
-    php artisan products:import-online-retail cuong --mode=append
+python -m venv app-python\.venv
+  Tạo môi trường ảo Python (chạy 1 lần).
 
-Chỉ dùng lệnh sau khi muốn cập nhật cả tên và đơn giá của các mã đã có.
-Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
-số lượng cố định.
+.\app-python\.venv\Scripts\python.exe -m pip install -r app-python\requirements.txt
+  Cài thư viện Python cho dịch vụ gợi ý (chạy 1 lần).
 
-    php artisan products:import-online-retail cuong --mode=overwrite
+python -c "import secrets; print(secrets.token_hex(32))"
+  Tạo khóa ngẫu nhiên để dán vào RECOMMENDER_TOKEN trong app-php\.env.
 
-3. Tạo sản phẩm và hóa đơn mẫu để thử gợi ý mua kèm
-
-    php artisan demo:seed-invoices
-
-Lệnh tạo sản phẩm, SKU gốc và hóa đơn mẫu. Mỗi SKU demo mới có tồn 20.
-Nếu chưa có phương thức giao hàng, lệnh thêm giao hàng miễn phí tại Hà Nội
-để thử COD. Có thể chọn Phường Ba Đình khi đặt đơn.
-
-    DEMO-BC     Bàn chải         12.000 đ     Giá trên hóa đơn 0,38 GBP
-    DEMO-KDR    Kem đánh răng    25.000 đ     Giá trên hóa đơn 0,78 GBP
-
-10 hóa đơn từ 01/01/2010 đến 10/01/2010 gồm 16 dòng hàng, mỗi dòng 1 món.
-
-    DEMO001 đến DEMO006    Cả hai sản phẩm
-    DEMO007 và DEMO008     Chỉ bàn chải
-    DEMO009 và DEMO010     Chỉ kem đánh răng
-
-Chạy lại với dữ liệu trùng khớp sẽ không tạo bản ghi trùng. Nếu mã đã có
-nhưng thông tin khác, lệnh hủy mọi thay đổi của lần chạy đó.
-Lệnh chỉ tạo dữ liệu. Khi tính gợi ý cho ca demo, chọn đủ 10 hóa đơn trên.
-
-3b. Thêm 5 danh mục và 50 sản phẩm mở rộng ngoài hóa đơn
-
-    php artisan catalog:seed-extra cuong --upload-images
-
-Thay cuong bằng username chủ cửa hàng. Dữ liệu nằm trong
-app-php/database/data/extra_catalog.json (DM12–DM16, EX1201–EX1610).
-Lệnh tự upsert categories, products, primary SKUs (mặc định tồn ngẫu
-nhiên 15–80 hoặc --stock=50), ghi stock_movements và tải ảnh lên
-Cloudinary (category_images và product_images; bỏ qua ảnh đã lưu trên
-Cloudinary). Dùng --mode=append nếu chỉ muốn thêm mã chưa có.
-
-4. Xem hướng dẫn của từng lệnh
-    php artisan help owner:create
-    php artisan help products:import-online-retail
-    php artisan help catalog:seed-extra
-    php artisan help demo:seed-invoices
-
-5. Chạy gợi ý mua cùng (PowerShell từ thư mục gốc)
-
-Cài một lần với Python 3.12 và tạo khóa riêng cho API tính lại.
-
-    python -m venv app-python\.venv
-    .\app-python\.venv\Scripts\python.exe -m pip install -r app-python\requirements.txt
-    python -c "import secrets; print(secrets.token_hex(32))"
-
-Dán khóa vừa tạo vào app-php\.env ở dòng RECOMMENDER_TOKEN=...
-Python tự đọc khóa trong app-php/.env. Nếu đã bật venv, chạy python main.py trong app-python.
-Không đưa khóa vào git. Dịch vụ mặc định chạy trên máy cục bộ.
-
-    Set-Location app-python
-    .\.venv\Scripts\python.exe main.py
-
-Trong cửa sổ khác, khởi động lại Laravel sau khi sửa .env.
-
-    Set-Location app-php
-    php artisan serve
-
-Mở thêm một cửa sổ tại thư mục gốc để chạy tiến trình nền. Giữ cửa sổ
-này mở cùng Laravel và Python. Khởi động lại worker sau khi đổi mã hoặc .env.
-
-    Set-Location app-php
-    php artisan queue:listen recommendations --timeout=0 --rest=3
-
-Dùng CACHE_STORE=file khi web và worker chạy trong cùng thư mục trên một máy.
-Hàng đợi vẫn dùng bảng jobs. Lệnh trên tiếp tục nhận việc sau khi tiến trình
-con mất kết nối. Gửi lại các yêu cầu đã báo lỗi. Nếu sau 2 phút chưa
-có worker nhận việc, mở worker rồi bấm tính lại.
-
-Vào Quản trị → Gợi ý mua cùng → chọn nguồn → Tính lại gợi ý.
-Mặc định dùng tất cả hóa đơn hợp lệ. Hóa đơn đã nhập loại DEMO001 đến
-DEMO010, kể cả khi dữ liệu còn có CSV khác ngoài Online Retail.
-Nguồn demo chỉ lấy các mã đó. Chọn ngày cuối để giữ hóa đơn mới hơn
-cho kiểm thử. Đơn mô phỏng trong orders luôn được tách riêng.
-
-Xem ví dụ API và cách chạy kiểm thử tích hợp trong docs/API.md.
-
-6. Kiểm tra hóa đơn mua cùng
-
-Sau khi cập nhật, khởi động lại Python và worker rồi tính lại để lưu mã
-hóa đơn và tổng lượng bán. Không cần migration Laravel mới.
-
-    php artisan demo:seed-invoices
-
-Chọn 10 hóa đơn demo, bấm Tính lại gợi ý, mở cặp Bàn chải và Kem đánh
-răng. Kết quả là 6 hóa đơn mua cùng trên 8 hóa đơn có bàn chải.
-
-Vào Hóa đơn, nhập docs/hoa-don-mua-cung.csv và xác nhận. Hai dòng bàn
-chải thuộc cùng EXTRA011 nên chỉ tăng một lần. Trở lại Gợi ý mua cùng,
-chọn Tất cả, đặt ngày cuối 11/01/2010 rồi tính lại. Tìm DEMO-BC và mở
-cặp để kiểm tra có 7 mã gồm EXTRA011. Kết quả này giả định không có
-hóa đơn khác chứa cặp mã trên trong khoảng ngày đã chọn.
-
-Chủ cửa hàng có thể mở căn cứ từ giỏ khi có bàn chải và chưa có kem
-đánh răng. Sau khi thử, tính lại với nguồn và ngày muốn dùng cho cửa hàng.
-
-7. Đánh giá gợi ý
-
-Chọn Hóa đơn đã nhập (trừ demo) nếu chỉ nhập Online Retail. Đặt ngày
-cuối 30/11/2011, bấm Tính lại gợi ý rồi Đánh giá gợi ý. Nút đánh giá
-dùng mốc của bộ đang chạy. Các hóa đơn sau mốc chỉ dùng để kiểm thử.
-Với 10 hóa đơn demo, thử ngày 05/01/2010 để còn một hóa đơn đủ hai món.
+Set-Location app-python; .\.venv\Scripts\python.exe main.py
+  Chạy dịch vụ FastAPI gợi ý mua cùng.
