@@ -5,6 +5,7 @@
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+    <script defer src="{{ asset('category-carousel.js') }}?v={{ filemtime(public_path('category-carousel.js')) }}"></script>
     <script defer src="{{ asset('tableware.js') }}?v={{ filemtime(public_path('tableware.js')) }}"></script>
 @endpush
 
@@ -12,41 +13,72 @@
     @php
         $sort = $sort ?? 'newest';
         $priceRange = $priceRange ?? '';
-        $isFiltering = $search !== '' || $priceRange !== '' || $sort !== 'newest';
-        $quickCategories = [
-            ['label' => 'Tất cả', 'q' => '', 'icon' => 'all'],
-            ['label' => 'Kem đánh răng', 'q' => 'Kem', 'icon' => 'toothpaste'],
-            ['label' => 'Bàn chải', 'q' => 'Bàn chải', 'icon' => 'toothbrush'],
-            ['label' => 'Túi đựng', 'q' => 'BAG', 'icon' => 'bag'],
-            ['label' => 'Cốc & ly', 'q' => 'MUG', 'icon' => 'mug'],
-            ['label' => 'Đèn chiếu sáng', 'q' => 'LIGHT', 'icon' => 'lamp'],
-            ['label' => 'Hộp & khay', 'q' => 'BOX', 'icon' => 'storage-box'],
-            ['label' => 'Đồng hồ', 'q' => 'CLOCK', 'icon' => 'clock'],
+        $categories = $categories ?? collect();
+        $activeCategory = $activeCategory ?? null;
+        $isFiltering = $activeCategory !== null || $search !== '' || $priceRange !== '' || $sort !== 'newest';
+        $categoryIcons = [
+            'DM01' => 'festive',
+            'DM02' => 'decor',
+            'DM03' => 'clock',
+            'DM04' => 'lamp',
+            'DM05' => 'bag',
+            'DM06' => 'kitchen',
+            'DM07' => 'gift',
+            'DM08' => 'toys',
+            'DM09' => 'garden',
+            'DM10' => 'storage-box',
+            'DM11' => 'stationery',
+            'DM12' => 'tech',
+            'DM13' => 'appliances',
+            'DM14' => 'personal',
+            'DM15' => 'outdoor',
+            'DM16' => 'mug',
         ];
-        $category = $search !== '' ? collect($quickCategories)->first(fn ($cat) => mb_strtolower($search) === mb_strtolower($cat['q'])) : null;
+        $activeIcon = $activeCategory ? ($categoryIcons[strtoupper((string) $activeCategory->code)] ?? 'default') : null;
     @endphp
 
     <div class="wrap mp-home">
-        {{-- Quick Category Bar with Domain-Specific Icons --}}
-        <section class="mp-cat-panel" aria-label="Danh mục tìm nhanh">
-            <div class="mp-cat-list">
-                @foreach ($quickCategories as $cat)
+        {{-- Infinite Circular Category Bar backed by categories table --}}
+        <section class="mp-cat-panel" aria-label="Danh mục sản phẩm" data-cat-carousel>
+            <button type="button" class="mp-cat-nav" data-cat-prev aria-label="Xem danh mục trước" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="mp-cat-viewport" data-cat-viewport>
+                <div class="mp-cat-list" data-cat-track>
                     @php
-                        $isActive = mb_strtolower($search) === mb_strtolower($cat['q']);
-                        $href = $cat['q'] === '' ? route('home').'#san-pham' : route('home', ['q' => $cat['q']]).'#san-pham';
+                        $isAllActive = $activeCategory === null && $search === '';
                     @endphp
-                    <a class="mp-cat-item @if($isActive) is-active @endif" href="{{ $href }}" @if($isActive) aria-current="true" @endif>
+                    <a class="mp-cat-item @if($isAllActive) is-active @endif" href="{{ route('home') }}#san-pham" @if($isAllActive) aria-current="true" @endif>
                         <span class="mp-cat-icon" aria-hidden="true">
-                            @include('components.category-art', ['icon' => $cat['icon']])
+                            @include('components.category-art', ['icon' => 'all'])
                         </span>
-                        <span>{{ $cat['label'] }}</span>
+                        <span>Tất cả</span>
                     </a>
-                @endforeach
+                    @foreach ($categories as $cat)
+                        @php
+                            $catActive = $activeCategory?->id === $cat->id;
+                            $catIcon = $categoryIcons[strtoupper((string) $cat->code)] ?? 'default';
+                            $href = route('home', ['category' => $cat->slug]).'#san-pham';
+                        @endphp
+                        <a class="mp-cat-item @if($catActive) is-active @endif" href="{{ $href }}" @if($catActive) aria-current="true" @endif>
+                            <span class="mp-cat-icon" aria-hidden="true">
+                                @include('components.category-art', ['icon' => $catIcon])
+                            </span>
+                            <span>{{ $cat->name }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
+            <button type="button" class="mp-cat-nav" data-cat-next aria-label="Xem danh mục tiếp theo" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
         </section>
 
         @if (!$isFiltering && $products->onFirstPage() && $products->isNotEmpty())
-            <x-tableware />
+            @php
+                $kitchenSlug = $categories->first(fn ($c) => strtoupper((string) $c->code) === 'DM06')?->slug;
+            @endphp
+            <x-tableware :category-slug="$kitchenSlug" />
         @endif
 
         {{-- Product Catalog Section --}}
@@ -55,24 +87,27 @@
                 <div class="mp-section-title">
                     @if ($isFiltering || !$products->onFirstPage() || $products->isEmpty())
                         <h1>
-                            @if ($category)
-                                @include('components.category-art', ['icon' => $category['icon']])
+                            @if ($activeCategory)
+                                @include('components.category-art', ['icon' => $activeIcon])
                             @endif
-                            {{ $category['label'] ?? ($search !== '' ? 'Kết quả tìm kiếm' : 'Tất cả sản phẩm') }}
+                            {{ $activeCategory?->name ?? ($search !== '' ? 'Kết quả tìm kiếm' : 'Tất cả sản phẩm') }}
                         </h1>
                     @else
                         <h2>Tất cả sản phẩm</h2>
                     @endif
                     @if ($products->isNotEmpty())
-                        <span class="mp-count-pill">{{ number_format($products->total(), 0, ',', '.') }} sản phẩm{{ $search !== '' && !$category ? ' phù hợp' : '' }}</span>
+                        <span class="mp-count-pill">{{ number_format($products->total(), 0, ',', '.') }} sản phẩm{{ $search !== '' && !$activeCategory ? ' phù hợp' : '' }}</span>
                     @endif
                 </div>
 
-                @if ($category)
-                    <a class="catalog-reset" href="{{ route('home') }}#san-pham" aria-label="Xóa bộ lọc tìm kiếm">Xóa lọc</a>
+                @if ($activeCategory)
+                    <a class="catalog-reset" href="{{ route('home') }}#san-pham" aria-label="Xóa bộ lọc danh mục">Xóa lọc</a>
                 @endif
                 <div class="mp-catalog-controls">
                     <form class="mp-catalog-filters" method="get" action="{{ route('home') }}#san-pham">
+                        @if ($activeCategory)
+                            <input type="hidden" name="category" value="{{ $activeCategory->slug }}">
+                        @endif
                         @if ($search !== '')
                             <input type="hidden" name="q" value="{{ $search }}">
                         @endif
@@ -100,9 +135,9 @@
                         </div>
                     </form>
 
-                    @if ($isFiltering && !$category)
+                    @if ($isFiltering && !$activeCategory)
                         <span class="mp-filter-chip">
-                            @if ($search !== '' && !$category)
+                            @if ($search !== '')
                                 <strong>“{{ $search }}”</strong>
                             @endif
                             <a href="{{ route('home') }}#san-pham" aria-label="Xóa bộ lọc tìm kiếm"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg> Xóa lọc</a>
@@ -125,6 +160,10 @@
                     @if ($search !== '')
                         <h3>Không tìm thấy sản phẩm phù hợp.</h3>
                         <p class="muted">Không có sản phẩm nào khớp với “{{ $search }}”. Hãy thử từ khóa ngắn hơn hoặc quay lại toàn bộ danh mục.</p>
+                        <a class="button" href="{{ route('home') }}#san-pham">Xem tất cả sản phẩm</a>
+                    @elseif ($activeCategory)
+                        <h3>Chưa có sản phẩm trong danh mục này.</h3>
+                        <p class="muted">Hãy chọn danh mục khác hoặc quay lại toàn bộ sản phẩm đang bán.</p>
                         <a class="button" href="{{ route('home') }}#san-pham">Xem tất cả sản phẩm</a>
                     @else
                         <h3>Hiện chưa có sản phẩm nào đang bán.</h3>
@@ -150,14 +189,14 @@
 
         @unless ($isFiltering)
                 <div class="mp-hero-side">
-                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Kem']) }}#san-pham">
+                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Kem đánh răng']) }}#san-pham">
                         <img src="{{ asset('images/banners/promo-personal.jpg') }}" alt="Chăm sóc cá nhân hằng ngày" loading="lazy">
                         <div class="mp-promo-overlay">
                             <span class="mp-promo-tag">Chăm sóc cá nhân</span>
                             <strong>Kem đánh răng &amp; bàn chải</strong>
                         </div>
                     </a>
-                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'BAG']) }}#san-pham">
+                    <a class="mp-promo-photo" href="{{ route('home', ['q' => 'Túi']) }}#san-pham">
                         <img src="{{ asset('images/banners/promo-bundle.jpg') }}" alt="Túi đựng và giỏ sắp xếp tiện lợi" loading="lazy">
                         <div class="mp-promo-overlay">
                             <span class="mp-promo-tag">Tiện ích hằng ngày</span>

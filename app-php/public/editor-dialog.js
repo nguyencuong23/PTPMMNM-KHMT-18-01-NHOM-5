@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
     const dialog = document.getElementById('editor');
     if (!dialog?.showModal) return;
 
@@ -91,13 +91,16 @@
             for (const [name, messages] of Object.entries(result.errors)) {
                 const input = form.elements.namedItem(name);
                 if (!input) continue;
+                const target = input.type === 'hidden'
+                    ? (input.closest('[data-category-picker]')?.querySelector('[data-category-trigger]') || input)
+                    : input;
                 const error = document.createElement('small');
                 error.className = 'error';
                 error.id = input.id + '-error';
                 error.textContent = messages[0];
-                input.closest('.field').append(error);
-                input.setAttribute('aria-invalid', 'true');
-                input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
+                target.closest('.field').append(error);
+                target.setAttribute('aria-invalid', 'true');
+                target.setAttribute('aria-describedby', [target.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '));
             }
             const first = form.querySelector('[aria-invalid]');
             first?.focus();
@@ -108,5 +111,147 @@
             save.textContent = label;
             dialog.querySelectorAll('button').forEach(button => button.disabled = false);
         }
+    });
+
+    const foldText = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
+    function closeCategoryPicker(picker, returnFocus = false) {
+        const trigger = picker.querySelector('[data-category-trigger]');
+        const menu = picker.querySelector('[data-category-menu]');
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        trigger?.setAttribute('aria-expanded', 'false');
+        picker.querySelectorAll('.cat-select-option.is-active').forEach(opt => opt.classList.remove('is-active'));
+        if (returnFocus) trigger?.focus();
+    }
+
+    function openCategoryPicker(picker) {
+        document.querySelectorAll('[data-category-picker]').forEach(other => {
+            if (other !== picker) closeCategoryPicker(other);
+        });
+        const trigger = picker.querySelector('[data-category-trigger]');
+        const menu = picker.querySelector('[data-category-menu]');
+        const search = picker.querySelector('[data-category-search]');
+        const empty = picker.querySelector('[data-category-empty]');
+        if (!menu) return;
+        if (search) search.value = '';
+        picker.querySelectorAll('[data-category-option]').forEach(opt => {
+            opt.hidden = false;
+            opt.classList.remove('is-active');
+        });
+        if (empty) empty.hidden = true;
+        menu.hidden = false;
+        trigger?.setAttribute('aria-expanded', 'true');
+        if (search) search.focus();
+        const selected = picker.querySelector('[data-category-option][aria-selected="true"]');
+        selected?.scrollIntoView({block: 'nearest'});
+    }
+
+    function selectCategoryOption(picker, option) {
+        const valueInput = picker.querySelector('[data-category-value]');
+        const label = picker.querySelector('[data-category-label]');
+        if (valueInput) valueInput.value = option.dataset.value || '';
+        if (label) label.textContent = option.dataset.label || '';
+        picker.querySelectorAll('[data-category-option]').forEach(opt => {
+            opt.setAttribute('aria-selected', opt === option ? 'true' : 'false');
+        });
+        closeCategoryPicker(picker, true);
+        valueInput?.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest?.('[data-category-trigger]');
+        if (trigger) {
+            event.preventDefault();
+            const picker = trigger.closest('[data-category-picker]');
+            const menu = picker?.querySelector('[data-category-menu]');
+            if (menu?.hidden) openCategoryPicker(picker);
+            else if (picker) closeCategoryPicker(picker);
+            return;
+        }
+
+        const option = event.target.closest?.('[data-category-option]');
+        if (option) {
+            event.preventDefault();
+            const picker = option.closest('[data-category-picker]');
+            if (picker) selectCategoryOption(picker, option);
+            return;
+        }
+
+        document.querySelectorAll('[data-category-picker]').forEach(picker => {
+            if (!picker.contains(event.target)) closeCategoryPicker(picker);
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        const picker = event.target.closest?.('[data-category-picker]');
+        if (!picker) return;
+        const menu = picker.querySelector('[data-category-menu]');
+        if (!menu || menu.hidden) {
+            if (['ArrowDown', 'Enter', ' '].includes(event.key) && event.target.closest?.('[data-category-trigger]')) {
+                event.preventDefault();
+                openCategoryPicker(picker);
+            }
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            closeCategoryPicker(picker, true);
+            return;
+        }
+
+        const visible = Array.from(picker.querySelectorAll('[data-category-option]')).filter(opt => !opt.hidden);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!visible.length) return;
+            const currentIdx = visible.findIndex(opt => opt.classList.contains('is-active'));
+            const nextIdx = event.key === 'ArrowDown'
+                ? (currentIdx + 1) % visible.length
+                : (currentIdx <= 0 ? visible.length - 1 : currentIdx - 1);
+            visible.forEach(opt => opt.classList.remove('is-active'));
+            visible[nextIdx].classList.add('is-active');
+            visible[nextIdx].scrollIntoView({block: 'nearest'});
+            return;
+        }
+
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const target = visible.find(opt => opt.classList.contains('is-active')) || visible[0];
+            if (target) selectCategoryOption(picker, target);
+        }
+    });
+
+    document.addEventListener('input', event => {
+        const upperInput = event.target.closest?.('input[autocapitalize="characters"]');
+        if (upperInput && upperInput.value !== upperInput.value.toUpperCase()) {
+            const start = upperInput.selectionStart;
+            const end = upperInput.selectionEnd;
+            upperInput.value = upperInput.value.toUpperCase();
+            if (start !== null && end !== null) upperInput.setSelectionRange(start, end);
+        }
+
+        const search = event.target.closest?.('[data-category-search]');
+        if (!search) return;
+        const picker = search.closest('[data-category-picker]');
+        if (!picker) return;
+        const query = foldText(search.value.trim());
+        const options = Array.from(picker.querySelectorAll('[data-category-option]'));
+        let matchCount = 0;
+        let firstMatch = null;
+        for (const opt of options) {
+            opt.classList.remove('is-active');
+            const isBlank = (opt.dataset.value || '') === '';
+            const visible = query === '' ? true : (!isBlank && foldText(opt.dataset.search || opt.dataset.label).includes(query));
+            opt.hidden = !visible;
+            if (visible) {
+                matchCount++;
+                if (!firstMatch) firstMatch = opt;
+            }
+        }
+        if (query !== '' && firstMatch) firstMatch.classList.add('is-active');
+        const empty = picker.querySelector('[data-category-empty]');
+        if (empty) empty.hidden = matchCount > 0;
     });
 })();

@@ -38,6 +38,8 @@ class ProductRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'image_url' => ['nullable', 'string', 'max:2048', 'regex:/\A(?:https?:\/\/\S+|(?![a-z][a-z0-9+.-]*:|\/\/)[^\s]+)\z/i'],
             'unit_price' => ['bail', 'required', 'numeric', 'regex:/\A-?\d+(?:\.\d+)?\z/', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
         ];
     }
@@ -45,6 +47,7 @@ class ProductRequest extends FormRequest
     public function rules(): array
     {
         $rules = self::productRules();
+        $rules['image'] = ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
 
         if ($this->isMethod('POST')) {
             $rules['stock_code'] = [
@@ -72,6 +75,12 @@ class ProductRequest extends FormRequest
             'stock_code.max' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'stock_code.alpha_dash' => 'Mã hàng tối đa 32 ký tự, chỉ dùng chữ cái, chữ số, dấu gạch ngang hoặc gạch dưới.',
             'name.*' => 'Nhập tên sản phẩm, tối đa 255 ký tự.',
+            'category_id.*' => 'Danh mục không hợp lệ.',
+            'image_url.*' => 'URL ảnh không hợp lệ (chỉ dùng http/https hoặc đường dẫn nội bộ, tối đa 2048 ký tự).',
+            'image.file' => 'Tệp ảnh không hợp lệ.',
+            'image.image' => 'Vui lòng chọn đúng tệp hình ảnh.',
+            'image.mimes' => 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.',
+            'image.max' => 'Dung lượng ảnh tối đa là 5 MB.',
             'unit_price.required' => 'Nhập đơn giá sản phẩm.',
             'unit_price.numeric' => 'Đơn giá phải là số.',
             'unit_price.regex' => 'Đơn giá phải là số.',

@@ -269,6 +269,7 @@ class SalesCsvImportService
                 }
 
                 Invoice::insert($invoiceRecords);
+                AdminCounts::invalidate(Invoice::class);
 
                 $newNos = array_values(array_map(
                     fn (array $record): string => (string) $record['invoice_no'],

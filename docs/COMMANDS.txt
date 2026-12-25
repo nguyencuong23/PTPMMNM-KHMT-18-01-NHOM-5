@@ -18,7 +18,7 @@ Nhập họ tên, tên đăng nhập, email, mật khẩu và xác nhận mật 
     php artisan products:import-online-retail cuong
 
 Thay cuong bằng tên đăng nhập của chủ cửa hàng. Lệnh đọc tệp
-dataset/Online Retail.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
+dataset/Online Retail VI.xlsx ở thư mục gốc và chỉ nhập danh mục sản phẩm.
 Để nhập hóa đơn lịch sử, dùng màn hình nhập dữ liệu trong Quản trị.
 
 Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ chế độ này bằng
@@ -26,10 +26,8 @@ Mặc định chỉ thêm mã mới, bỏ qua mã đã có. Có thể ghi rõ ch
     php artisan products:import-online-retail cuong --mode=append
 
 Chỉ dùng lệnh sau khi muốn cập nhật cả tên và đơn giá của các mã đã có.
-Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã
-mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
-số lượng cố định. Khi nhập qua giao diện quản trị, cột stock_quantity
-nếu được điền sẽ cập nhật tồn SKU gốc và ghi nhật ký điều chỉnh.
+Trạng thái bán và tồn kho SKU hiện có được giữ nguyên. SKU gốc của mã mới có tồn mẫu ngẫu nhiên từ 10 đến 100, hoặc dùng --stock=100 để đặt
+số lượng cố định.
 
     php artisan products:import-online-retail cuong --mode=overwrite
 
@@ -54,9 +52,21 @@ Chạy lại với dữ liệu trùng khớp sẽ không tạo bản ghi trùng.
 nhưng thông tin khác, lệnh hủy mọi thay đổi của lần chạy đó.
 Lệnh chỉ tạo dữ liệu. Khi tính gợi ý cho ca demo, chọn đủ 10 hóa đơn trên.
 
+3b. Thêm 5 danh mục và 50 sản phẩm mở rộng ngoài hóa đơn
+
+    php artisan catalog:seed-extra cuong --upload-images
+
+Thay cuong bằng username chủ cửa hàng. Dữ liệu nằm trong
+app-php/database/data/extra_catalog.json (DM12–DM16, EX1201–EX1610).
+Lệnh tự upsert categories, products, primary SKUs (mặc định tồn ngẫu
+nhiên 15–80 hoặc --stock=50), ghi stock_movements và tải ảnh lên
+Cloudinary (category_images và product_images; bỏ qua ảnh đã lưu trên
+Cloudinary). Dùng --mode=append nếu chỉ muốn thêm mã chưa có.
+
 4. Xem hướng dẫn của từng lệnh
     php artisan help owner:create
     php artisan help products:import-online-retail
+    php artisan help catalog:seed-extra
     php artisan help demo:seed-invoices
 
 5. Chạy gợi ý mua cùng (PowerShell từ thư mục gốc)

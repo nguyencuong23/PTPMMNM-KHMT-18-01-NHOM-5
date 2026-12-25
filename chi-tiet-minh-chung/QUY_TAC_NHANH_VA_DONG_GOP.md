@@ -57,13 +57,15 @@ Mỗi thành viên dùng **tiền tố định danh cá nhân (`<prefix>`)** th�
 
 ## 4. Hướng dẫn sử dụng sơ đồ kiến trúc (`kien-truc-he-thong.drawio`)
 
-File [kien-truc-he-thong.drawio](./kien-truc-he-thong.drawio) chứa **5 tab (diagram)** chuẩn XML của draw.io, bám sát sơ đồ kiến trúc Đề 1 trong tài liệu `docs/DE_TAI_BTL_KHMT.pdf`:
+File [kien-truc-he-thong.drawio](../docs/kien-truc-he-thong.drawio) chứa **5 tab (diagram)** chuẩn XML của draw.io, bám sát sơ đồ kiến trúc Đề 1 trong tài liệu `docs/DE_TAI_BTL_KHMT.pdf`:
 
 1. **`Tong-quan-nhom-5`**: Tổng quan toàn bộ kiến trúc hệ thống, tô đủ 4 màu theo phân công của cả 4 thành viên kèm bảng chú thích.
 2. **`Cuong-cuongnm`**: Chỉ tô màu **Xanh dương** các khối do Cường phụ trách (các khối còn lại để xám nhạt).
 3. **`Tuan-tuanla`**: Chỉ tô màu **Xanh lá** khối biểu mẫu thêm/sửa sản phẩm do Tuấn phụ trách.
 4. **`Viet-vietdt`**: Chỉ tô màu **Cam nhạt** các khối danh sách sản phẩm quản trị & ẩn mềm trên trang chủ do Việt phụ trách.
-5. **`Chuc-chucpth`**: Chỉ tô màu **Tím nhạt** các khối chi tiết sản phẩm, giỏ hàng & lập đơn mô phỏng do Chúc phụ trách.
+5. **`Chuc-chucpth`**: Chỉ tô màu **Tím nhạt** các khối chi tiết sản phẩm, giỏ hàng và đặt hàng do Chúc phụ trách.
 
 ### Cách mở và xuất ảnh nộp bài
-1. Truy cập https://drive.google.com/file/d/1EuLQj3R40vv10TA7FAuWuKSBqdkNJNHu/view?usp=drive_link
+Mở [ảnh tổng quan](../docs/kien-truc-he-thong.png) để xem nhanh. Để chỉnh sửa, tải tệp trong mục 4, mở bằng draw.io, chọn tab rồi chọn **File → Export as → PNG**.
+
+Bản tham khảo cũ trên Drive: https://drive.google.com/file/d/1EuLQj3R40vv10TA7FAuWuKSBqdkNJNHu/view?usp=drive_link

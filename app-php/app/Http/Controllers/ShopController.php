@@ -16,7 +16,7 @@ class ShopController extends Controller
 {
     public function show(Request $request, int $id)
     {
-        $product = Product::active()->with('skus')->findOrFail($id);
+        $product = Product::active()->with(['skus', 'category'])->findOrFail($id);
 
         $soldFromInvoices = (int) InvoiceItem::where('stock_code', $product->stock_code)
             ->where('quantity', '>', 0)
@@ -26,25 +26,27 @@ class ShopController extends Controller
         $soldCount = $soldFromInvoices + $soldFromOrders;
 
         $categoryKeyword = match ($product->categoryKey()) {
-            'personal' => 'Kem',
-            'bag' => 'BAG',
-            'mug' => 'MUG',
-            'lamp' => 'LIGHT',
-            'box' => 'BOX',
-            'clock' => 'CLOCK',
-            'gift' => 'CARD',
+            'personal' => 'Kem đánh răng',
+            'bag' => 'Túi',
+            'mug' => 'Cốc',
+            'lamp' => 'Đèn',
+            'box' => 'Hộp',
+            'clock' => 'Đồng hồ',
+            'gift' => 'Thiệp',
             default => '',
         };
 
-        $relatedQuery = Product::active()->with('skus')->withCount('reviews')->withAvg('reviews', 'rating')->where('id', '!=', $product->id);
-        if ($categoryKeyword !== '') {
+        $relatedQuery = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating')->where('id', '!=', $product->id);
+        if ($product->category_id !== null) {
+            $relatedQuery->where('category_id', $product->category_id);
+        } elseif ($categoryKeyword !== '') {
             $relatedQuery->whereRaw('LOWER(name) LIKE LOWER(?)', ['%'.$categoryKeyword.'%']);
         }
         $relatedProducts = $relatedQuery->orderByDesc('id')->limit(8)->get();
 
         if ($relatedProducts->count() < 4) {
             $excludeIds = $relatedProducts->pluck('id')->push($product->id)->all();
-            $fallback = Product::active()->with('skus')->withCount('reviews')->withAvg('reviews', 'rating')
+            $fallback = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating')
                 ->whereNotIn('id', $excludeIds)
                 ->orderByDesc('id')
                 ->limit(8 - $relatedProducts->count())

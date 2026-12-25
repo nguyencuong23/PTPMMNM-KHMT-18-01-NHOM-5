@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Invoice;
+use App\Models\Product;
+use App\Models\Sku;
 use App\Models\User;
+use App\Services\AdminCounts;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +26,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        foreach ([Product::class, Invoice::class, Sku::class] as $model) {
+            $model::created(fn () => AdminCounts::invalidate($model));
+            $model::deleted(fn () => AdminCounts::invalidate($model));
+        }
+        Product::updated(function (Product $product) {
+            if ($product->wasChanged(['is_active', 'stock_code', 'name'])) {
+                AdminCounts::invalidate(Product::class);
+            }
+        });
+        Invoice::updated(function (Invoice $invoice) {
+            if ($invoice->wasChanged('invoice_no')) {
+                AdminCounts::invalidate(Invoice::class);
+            }
+        });
+
         ResetPassword::toMailUsing(function (User $user, string $token): MailMessage {
             $url = rtrim(config('app.url'), '/').route('password.reset', [
                 'token' => $token,

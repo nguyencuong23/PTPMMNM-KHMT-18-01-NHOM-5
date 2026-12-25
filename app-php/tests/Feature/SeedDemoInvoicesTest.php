@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Sku;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,6 +31,22 @@ class SeedDemoInvoicesTest extends TestCase
         $this->assertCount(8, $brush);
         $this->assertCount(8, $paste);
         $this->assertCount(6, $brush->intersect($paste));
+    }
+
+    public function test_demo_skus_are_sellable_and_reseeding_preserves_adjusted_stock(): void
+    {
+        $this->artisan('demo:seed-invoices')->assertSuccessful();
+        foreach (['DEMO-BC', 'DEMO-KDR'] as $code) {
+            $sku = Sku::where('code', $code)->firstOrFail();
+            $this->assertTrue($sku->sellable());
+            $this->assertTrue((bool) $sku->stock_is_demo);
+        }
+
+        Sku::where('code', 'DEMO-BC')->update(['stock' => 0]);
+        Sku::where('code', 'DEMO-KDR')->update(['stock' => 7]);
+        $this->artisan('demo:seed-invoices')->assertSuccessful();
+        $this->assertDatabaseHas('skus', ['code' => 'DEMO-BC', 'stock' => 0]);
+        $this->assertDatabaseHas('skus', ['code' => 'DEMO-KDR', 'stock' => 7]);
     }
 
     public function test_conflicting_invoice_rolls_back_the_whole_demo(): void

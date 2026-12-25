@@ -1,6 +1,6 @@
 @extends('layouts.owner')
-@section('title', $product->displayName())
-@section('meta_description', 'Mua '.$product->displayName().' (Mã '.$product->stock_code.') giá '.$product->catalogPrice().' tại Tiệm Thiết Yếu.')
+@section('title', $product->name)
+@section('meta_description', 'Mua '.$product->name.' (Mã '.$product->stock_code.') giá '.$product->catalogPrice().' tại Tiệm Thiết Yếu.')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
@@ -26,13 +26,13 @@
         <span aria-hidden="true">/</span>
         <a href="{{ route('home') }}#san-pham">{{ $product->categoryLabel() }}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ $product->displayName() }}</span>
+        <span aria-current="page">{{ $product->name }}</span>
     </nav>
 
     <article class="mp-pdp-card">
         <div class="mp-pdp-gallery">
             <figure class="mp-pdp-stage" data-detail="{{ $product->id }}" data-original="{{ asset($product->photoPath()) }}">
-                <img src="{{ $productPhoto }}" alt="{{ $product->displayName() }}" class="mp-pdp-main-img" data-pdp-main-img fetchpriority="high">
+                <img src="{{ $productPhoto }}" alt="{{ $product->name }}" class="mp-pdp-main-img" data-pdp-main-img fetchpriority="high">
                 <button type="button" class="detail-zoom" aria-label="Phóng to ảnh sản phẩm" aria-pressed="false" data-zoom @if(!$selected?->photo_path) hidden @endif>
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">
                         <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/>
@@ -42,7 +42,7 @@
             <p class="muted" data-photo-note @if(!$selected?->photo_path) hidden @endif>{{ $selected?->photo_path ? 'Ảnh của SKU '.$selected->code : '' }}</p>
         </div>
         <div class="mp-pdp-info">
-            <h1>{{ $product->displayName() }}</h1>
+            <h1>{{ $product->name }}</h1>
             <div class="mp-pdp-badges">
                 <span class="mp-pdp-sku">Mã SKU <strong data-pdp-sku-code>{{ $selected?->code ?? '—' }}</strong></span>
                 @if (isset($reviewSummary))

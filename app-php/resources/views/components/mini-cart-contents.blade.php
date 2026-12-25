@@ -35,7 +35,7 @@
                         @endif
                     </span>
                     <span class="mp-mini-cart-meta">
-                        <strong class="mp-mini-cart-name">{{ $miniProduct?->displayName() ?? 'Sản phẩm đã ngừng bán' }}</strong>
+                        <strong class="mp-mini-cart-name">{{ $miniProduct?->name ?? 'Sản phẩm đã ngừng bán' }}</strong>
                         <span class="mp-mini-cart-qty">{{ $miniItem->sku?->label ?: $miniItem->sku?->code }} · × {{ $miniItem->quantity }}</span>
                     </span>
                     <span class="mp-mini-cart-price">{{ $miniItem->formattedLineTotal() }}</span>

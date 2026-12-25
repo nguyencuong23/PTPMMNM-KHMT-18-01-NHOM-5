@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Category;
 use App\Models\Product;
+use App\Models\Sku;
 use App\Models\User;
+use App\Services\AdminCounts;
 use App\Services\SalesCsvImportService;
 use DateTimeInterface;
 use Illuminate\Console\Command;
@@ -55,27 +58,135 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 return self::FAILURE;
             }
 
-            $this->info('Đang đọc Online Retail.xlsx...');
-            $products = $this->readProducts(dirname(base_path()).'/dataset/Online Retail.xlsx');
+            $this->info('Đang đọc Online Retail VI.xlsx...');
+            $products = $this->readProducts(dirname(base_path()).'/dataset/Online Retail VI.xlsx');
             if ($products === []) {
                 $this->error('Tệp Excel không có sản phẩm hợp lệ.');
 
                 return self::FAILURE;
             }
 
+            $this->info(sprintf('Đã đọc xong %d sản phẩm. Đang ghi vào cơ sở dữ liệu...', count($products)));
+
             $inserted = DB::transaction(function () use ($products, $overwrite, $stock, $owner): int {
-                $existingCodes = array_fill_keys(Product::pluck('stock_code')->all(), true);
-                $newProducts = array_diff_key($products, $existingCodes);
+                $existing = [];
+                $existingCodes = [];
+                foreach (Product::pluck('id', 'stock_code') as $code => $id) {
+                    $upper = strtoupper((string) $code);
+                    $existing[$upper] = (int) $id;
+                    $existingCodes[$upper] = (string) $code;
+                }
+                $newProducts = array_diff_key($products, $existing);
                 $productsToWrite = $overwrite ? $products : $newProducts;
-                // Use Eloquent events to maintain the original SKU without touching verified stock.
+                if ($productsToWrite === []) {
+                    return 0;
+                }
+
+                $now = now();
+                $categoryMap = [];
+                foreach (Category::pluck('id', 'name') as $catName => $catId) {
+                    $categoryMap[mb_strtolower((string) $catName, 'UTF-8')] = (int) $catId;
+                }
                 foreach ($productsToWrite as $record) {
-                    $product = Product::updateOrCreate(['stock_code' => $record['stock_code']], [
-                        'name' => $record['name'], 'unit_price' => $record['unit_price'],
-                    ]);
-                    if ($product->wasRecentlyCreated) {
-                        $product->setPrimaryStock($stock === 'random' ? random_int(10, 100) : (int) $stock, $owner->id, 'Online Retail');
+                    $catName = $record['category'];
+                    if ($catName === null) {
+                        continue;
+                    }
+                    $key = mb_strtolower($catName, 'UTF-8');
+                    if (! isset($categoryMap[$key])) {
+                        $category = Category::create([
+                            'name' => $catName,
+                            'slug' => Category::uniqueSlug($catName),
+                        ]);
+                        $categoryMap[$key] = (int) $category->id;
                     }
                 }
+
+                $productRows = array_map(static fn (array $record): array => [
+                    'stock_code' => $existingCodes[$record['stock_code']] ?? $record['stock_code'],
+                    'name' => $record['name'],
+                    'category_id' => $record['category'] !== null ? $categoryMap[mb_strtolower($record['category'], 'UTF-8')] : null,
+                    'unit_price' => $record['unit_price'],
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], array_values($productsToWrite));
+
+                foreach (array_chunk($productRows, 500) as $chunk) {
+                    Product::upsert($chunk, ['stock_code'], ['name', 'category_id', 'unit_price', 'updated_at']);
+                }
+
+                if ($newProducts !== []) {
+                    $newCodes = array_values(array_map(static fn (array $record): string => $record['stock_code'], $newProducts));
+                    $newIds = [];
+                    foreach (array_chunk($newCodes, 500) as $codeChunk) {
+                        foreach (Product::whereIn('stock_code', $codeChunk)->pluck('id', 'stock_code') as $code => $id) {
+                            $newIds[(string) $code] = (int) $id;
+                        }
+                    }
+
+                    $skuRows = [];
+                    foreach ($newProducts as $record) {
+                        $skuRows[] = [
+                            'product_id' => $newIds[$record['stock_code']],
+                            'code' => $record['stock_code'],
+                            'unit_price' => $record['unit_price'],
+                            'stock' => $stock === 'random' ? random_int(10, 100) : (int) $stock,
+                            'stock_is_demo' => false,
+                            'is_active' => true,
+                            'is_primary' => true,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+                    }
+
+                    foreach (array_chunk($skuRows, 500) as $chunk) {
+                        DB::table('skus')->insert($chunk);
+                    }
+
+                    $movementRows = [];
+                    foreach (array_chunk(array_values($newIds), 500) as $idChunk) {
+                        $insertedSkus = DB::table('skus')
+                            ->whereIn('product_id', $idChunk)
+                            ->where('is_primary', true)
+                            ->get(['id', 'stock']);
+
+                        foreach ($insertedSkus as $sku) {
+                            $qty = (int) $sku->stock;
+                            $movementRows[] = [
+                                'sku_id' => $sku->id,
+                                'user_id' => $owner->id,
+                                'reason' => 'Online Retail',
+                                'stock_before' => null,
+                                'stock_after' => $qty,
+                                'delta' => $qty,
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                            ];
+                        }
+                    }
+
+                    foreach (array_chunk($movementRows, 500) as $chunk) {
+                        DB::table('stock_movements')->insert($chunk);
+                    }
+                }
+
+                if ($overwrite) {
+                    $existingIds = array_values(array_intersect_key($existing, $products));
+                    foreach (array_chunk($existingIds, 500) as $idChunk) {
+                        DB::table('skus')
+                            ->whereIn('product_id', $idChunk)
+                            ->where('is_primary', true)
+                            ->update([
+                                'unit_price' => DB::raw('(SELECT unit_price FROM products WHERE products.id = skus.product_id)'),
+                                'updated_at' => $now,
+                            ]);
+                    }
+                }
+
+                AdminCounts::invalidate(Category::class);
+                AdminCounts::invalidate(Product::class);
+                AdminCounts::invalidate(Sku::class);
 
                 return count($newProducts);
             }, 3);
@@ -105,18 +216,22 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
             $sheets->rewind();
 
             foreach ($sheets->current()->getRowIterator() as $rowNumber => $row) {
-                $cells = array_slice($row->toArray(), 0, 6);
+                $cells = array_slice($row->toArray(), 0, 9);
                 if ($rowNumber === 1) {
-                    if ($cells !== ['InvoiceNo', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice']) {
-                        throw new RuntimeException('Các cột trong tệp Excel không đúng định dạng Online Retail.');
+                    if ($cells !== ['InvoiceNo', 'StockCode', 'Description', 'Quantity', 'InvoiceDate', 'UnitPrice', 'Country', 'NameVI', 'Category']) {
+                        throw new RuntimeException('Các cột trong tệp Excel không đúng định dạng Online Retail VI.');
                     }
 
                     continue;
                 }
 
-                [$invoice, $code, $name, $quantity, $date, $price] = array_pad($cells, 6, null);
+                [$invoice, $code, $description, $quantity, $date, $price, $country, $nameVi, $category] = array_pad($cells, 9, null);
                 $code = is_scalar($code) ? strtoupper(trim((string) $code)) : '';
-                $name = is_string($name) ? trim($name) : '';
+                $nameVi = is_string($nameVi) ? trim($nameVi) : '';
+                $description = is_string($description) ? trim($description) : '';
+                $name = $nameVi !== '' ? $nameVi : $description;
+                $category = is_string($category) ? trim($category) : '';
+                $category = $category !== '' ? mb_substr($category, 0, 100) : null;
 
                 if (! is_scalar($invoice) || str_starts_with(strtoupper((string) $invoice), 'C')
                     || ! is_numeric($quantity) || $quantity <= 0
@@ -135,6 +250,7 @@ class ImportOnlineRetailProducts extends Command implements PromptsForMissingInp
                 $products[$code] = [
                     'stock_code' => $code,
                     'name' => $name,
+                    'category' => $category,
                     'unit_price' => number_format($vndPrice, 2, '.', ''),
                 ];
             }

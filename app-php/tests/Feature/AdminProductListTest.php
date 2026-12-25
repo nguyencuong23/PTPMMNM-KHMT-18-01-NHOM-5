@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Services\AdminCounts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -12,19 +13,86 @@ class AdminProductListTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_counts_are_reused_and_invalidated_only_after_commit(): void
+    {
+        $product = Product::factory()->create(['is_active' => true]);
+        $this->assertSame(['total' => 1, 'active' => 1], AdminCounts::products());
+        $this->assertSame(1, AdminCounts::skus());
+
+        DB::beginTransaction();
+        $product->update(['is_active' => false]);
+        DB::rollBack();
+        DB::enableQueryLog();
+        $this->assertSame(1, AdminCounts::products()['active']);
+        $this->assertSame(1, AdminCounts::skus());
+        $this->assertSame([], DB::getQueryLog());
+        DB::disableQueryLog();
+
+        DB::transaction(fn () => $product->refresh()->update(['is_active' => false]));
+        $this->assertSame(0, AdminCounts::products()['active']);
+        Product::factory()->create();
+        $this->assertSame(2, AdminCounts::skus());
+    }
+
     public function test_storefront_filters_active_names_and_preserves_search_across_pages(): void
     {
-        Product::factory()->count(13)->create(['name' => 'Ribbon blue', 'is_active' => true]);
+        Product::factory()->count(13)->sequence(fn ($sequence) => [
+            'stock_code' => 'BLUE-'.chr(65 + $sequence->index),
+        ])->create(['name' => 'Ribbon blue', 'is_active' => true]);
         Product::factory()->hidden()->create(['name' => 'Ribbon hidden']);
         Product::factory()->create(['stock_code' => 'RIBBON', 'name' => '100% Cotton', 'is_active' => true]);
 
-        $this->get('/?q=%20ribb%20')->assertOk()->assertSee('13 sản phẩm phù hợp')
-            ->assertSee('q=ribb&amp;page=2#san-pham', false)->assertDontSee('Ribbon hidden')->assertDontSee('Cotton');
+        $this->get('/?q=%20ribb%20')->assertOk()->assertSee('14 sản phẩm phù hợp')
+            ->assertSee('q=ribb&amp;page=2#san-pham', false)->assertDontSee('Ribbon hidden')->assertSee('100% Cotton');
+        $this->get('/products/suggest?q=ribb')->assertJsonPath('items.0.name', '100% Cotton');
         $this->get('/?q=ribb&page=2')->assertSee('Ribbon blue');
         $this->get('/?q=ribb&page=99')->assertRedirect(route('home', ['q' => 'ribb', 'page' => 2]));
         $this->get('/?q=%25')->assertSee('100% Cotton')->assertDontSee('Ribbon blue');
         $this->get('/?q=_')->assertSee('Không tìm thấy sản phẩm phù hợp.');
         $this->get('/?q=0')->assertSee('100% Cotton')->assertDontSee('Ribbon blue');
+    }
+
+    public function test_storefront_suggest_by_codes_and_vietnamese_quick_filters(): void
+    {
+        $kitchenCat = \App\Models\Category::create(['code' => 'DM06', 'name' => 'Nhà bếp']);
+        $mugCat = \App\Models\Category::create(['code' => 'DM16', 'name' => 'Trà & cà phê']);
+        $techCat = \App\Models\Category::create(['code' => 'DM12', 'name' => 'Công nghệ']);
+        Product::factory()->create(['stock_code' => '23664', 'name' => 'Cốc sứ họa tiết tiệm hoa', 'category_id' => $mugCat->id, 'is_active' => true]);
+        Product::factory()->create(['stock_code' => '23251', 'name' => 'Cốc men sứ viền đỏ cổ điển', 'category_id' => $mugCat->id, 'is_active' => true]);
+        Product::factory()->create(['stock_code' => 'EX1201', 'name' => 'Chuột không dây', 'category_id' => $techCat->id, 'is_active' => true]);
+        Product::factory()->hidden()->create(['stock_code' => '37330', 'name' => 'Cốc sứ chấm bi ẩn', 'category_id' => $mugCat->id]);
+
+        $this->get('/products/suggest?codes=23664,23251,37330')
+            ->assertOk()
+            ->assertJsonCount(2, 'items');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('codes=23664%2C23251%2C37330', false)
+            ->assertSee('Góc<br>nhà bếp', false)
+            ->assertSee('Xem sản phẩm')
+            ->assertSee('href="'.route('home', ['category' => $kitchenCat->slug]).'#san-pham"', false)
+            ->assertSee('data-cat-prev', false)
+            ->assertSee('data-cat-next', false)
+            ->assertSee('category='.$mugCat->slug, false)
+            ->assertSee('category='.$techCat->slug, false)
+            ->assertDontSee('q=MUG', false)
+            ->assertDontSee('q=BAG', false)
+            ->assertDontSee('q=LIGHT', false)
+            ->assertDontSee('q=BOX', false)
+            ->assertDontSee('q=CLOCK', false);
+
+        $this->get('/?category='.$techCat->slug)
+            ->assertOk()
+            ->assertSee('Chuột không dây')
+            ->assertDontSee('Cốc sứ họa tiết tiệm hoa')
+            ->assertSee('name="category" value="'.$techCat->slug.'"', false);
+
+        // Unknown category slug is ignored cleanly.
+        $this->get('/?category=khong-ton-tai')
+            ->assertOk()
+            ->assertSee('Chuột không dây')
+            ->assertSee('Cốc sứ họa tiết tiệm hoa');
     }
 
     protected function beforeRefreshingDatabase(): void
@@ -71,6 +139,9 @@ class AdminProductListTest extends TestCase
             ->assertSee('DEMO-KDR')
             ->assertSee('Kem đánh răng')
             ->assertSee('25.000,50')
+            ->assertSee('data-col-range="2"', false)
+            ->assertSee('data-range-min="0"', false)
+            ->assertSee('data-range-max="25001"', false)
             ->assertSee('Đã ẩn')
             ->assertSee('/admin/products/'.$activeProduct->id.'/edit', false)
             ->assertSee('/admin/products/'.$hiddenProduct->id.'/edit', false)
@@ -424,5 +495,77 @@ class AdminProductListTest extends TestCase
 
         $this->get('/?page=abc')
             ->assertRedirect(route('home'));
+    }
+
+    public function test_admin_product_list_filters_across_pages_by_column_params_and_renders_status_dropdown(): void
+    {
+        $owner = User::factory()->create(['is_owner' => true]);
+
+        Product::factory()->count(26)->sequence(fn ($sequence) => [
+            'stock_code' => sprintf('BULK-%02d', $sequence->index + 1),
+        ])->create([
+            'name' => 'Sản phẩm đại trà',
+            'unit_price' => '50000.00',
+            'is_active' => true,
+        ]);
+
+        Product::factory()->create([
+            'stock_code' => 'VIP-99',
+            'name' => 'Ấm trà gốm Bát Tràng',
+            'unit_price' => '180000.00',
+            'is_active' => true,
+        ]);
+        Product::factory()->hidden()->create([
+            'stock_code' => 'VIP-00',
+            'name' => 'Ấm trà ẩn',
+            'unit_price' => '250000.00',
+        ]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSee('data-category-picker', false)
+            ->assertSee('data-server-col="status"', false)
+            ->assertSee('data-server-range="price"', false)
+            ->assertSee('data-range-max="250000"', false);
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['code' => 'vip-']))
+            ->assertOk()
+            ->assertSee('VIP-99')
+            ->assertSee('VIP-00')
+            ->assertDontSee('BULK-01');
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['name' => 'Bát Tràng']))
+            ->assertOk()
+            ->assertSee('VIP-99')
+            ->assertDontSee('VIP-00')
+            ->assertDontSee('BULK-01');
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['price_min' => 100000, 'price_max' => 200000]))
+            ->assertOk()
+            ->assertSee('VIP-99')
+            ->assertDontSee('VIP-00')
+            ->assertDontSee('BULK-01');
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['price_min' => 100000, 'status' => 'hidden']))
+            ->assertOk()
+            ->assertSee('VIP-00')
+            ->assertDontSee('VIP-99');
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['sort' => 'status', 'dir' => 'asc']))
+            ->assertOk()
+            ->assertSee('VIP-00')
+            ->assertSee('data-server-sort="status" aria-sort="ascending"', false);
+
+        $this->actingAs($owner)
+            ->get(route('admin.products.index', ['sort' => 'price', 'dir' => 'desc']))
+            ->assertOk()
+            ->assertSee('VIP-00')
+            ->assertSee('data-server-sort="price" aria-sort="descending"', false);
     }
 }

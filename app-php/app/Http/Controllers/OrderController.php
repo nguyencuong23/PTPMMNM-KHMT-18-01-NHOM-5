@@ -7,6 +7,7 @@ use App\Services\OrderLifecycle;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -133,15 +134,67 @@ class OrderController extends Controller
         return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
     }
 
-    public function cancellations(): View
+    public function cancellations(Request $request): View
     {
+        $filters = $request->validate([
+            'code' => ['nullable', 'string', 'max:32'],
+            'recipient' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['pending', 'approved', 'rejected'])],
+            'order_status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => array_values(array_filter([
+                'nullable',
+                'date_format:Y-m-d',
+                filled($request->query('date_from')) ? 'after_or_equal:date_from' : null,
+            ])),
+            'total_min' => ['nullable', 'numeric', 'min:0'],
+            'total_max' => array_values(array_filter([
+                'nullable',
+                'numeric',
+                'min:0',
+                filled($request->query('total_min')) ? 'gte:total_min' : null,
+            ])),
+        ], [
+            'date_from.date_format' => 'Ngày bắt đầu không hợp lệ.',
+            'date_to.date_format' => 'Ngày kết thúc không hợp lệ.',
+            'date_to.after_or_equal' => 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
+            'total_min.numeric' => 'Tổng tiền tối thiểu phải là số.',
+            'total_min.min' => 'Tổng tiền tối thiểu không được âm.',
+            'total_max.numeric' => 'Tổng tiền tối đa phải là số.',
+            'total_max.min' => 'Tổng tiền tối đa không được âm.',
+            'total_max.gte' => 'Tổng tiền tối đa phải lớn hơn hoặc bằng tối thiểu.',
+        ]);
+
+        $maxTotalAmount = (int) ceil((float) (DB::table('order_cancellations as c')
+            ->join('orders as o', 'o.id', '=', 'c.order_id')
+            ->max('o.total_amount') ?? 0));
+
         $requests = DB::table('order_cancellations as c')
             ->join('orders as o', 'o.id', '=', 'c.order_id')
-            ->select('c.*', 'o.order_code', 'o.status as order_status')
+            ->select('c.*', 'o.order_code', 'o.status as order_status', 'o.recipient_name', 'o.total_amount')
+            ->when(filled($filters['code'] ?? null), fn ($query) => $query->where('o.order_code', strtoupper(trim($filters['code']))))
+            ->when(filled($filters['recipient'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['recipient']));
+                $query->whereRaw("o.recipient_name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['status'] ?? null), fn ($query) => $query->where('c.status', $filters['status']))
+            ->when(filled($filters['order_status'] ?? null), fn ($query) => $query->where('o.status', $filters['order_status']))
+            ->when(filled($filters['date_from'] ?? null), fn ($query) => $query->where(
+                'c.requested_at',
+                '>=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_from'], 'Asia/Ho_Chi_Minh')->startOfDay()->utc()
+            ))
+            ->when(filled($filters['date_to'] ?? null), fn ($query) => $query->where(
+                'c.requested_at',
+                '<=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_to'], 'Asia/Ho_Chi_Minh')->endOfDay()->utc()
+            ))
+            ->when(filled($filters['total_min'] ?? null), fn ($query) => $query->where('o.total_amount', '>=', (float) $filters['total_min']))
+            ->when(filled($filters['total_max'] ?? null), fn ($query) => $query->where('o.total_amount', '<=', (float) $filters['total_max']))
             ->orderByRaw("CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END")
-            ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10);
+            ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10)->withQueryString();
 
-        return view('admin.cancellations', compact('requests'));
+        return view('admin.cancellations', compact('requests', 'filters', 'maxTotalAmount'));
     }
 
     public function review(Request $request, string $id, OrderLifecycle $lifecycle): RedirectResponse
@@ -197,13 +250,43 @@ class OrderController extends Controller
     {
         $filters = $request->validate([
             'code' => ['nullable', 'string', 'max:32'],
+            'recipient' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
+            'payment_status' => ['nullable', Rule::in(array_keys(Order::PAYMENT_LABELS))],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => array_values(array_filter([
+                'nullable',
+                'date_format:Y-m-d',
+                filled($request->query('date_from')) ? 'after_or_equal:date_from' : null,
+            ])),
+            'total_min' => ['nullable', 'numeric', 'min:0'],
+            'total_max' => array_values(array_filter([
+                'nullable',
+                'numeric',
+                'min:0',
+                filled($request->query('total_min')) ? 'gte:total_min' : null,
+            ])),
+        ], [
+            'date_from.date_format' => 'Ngày bắt đầu không hợp lệ.',
+            'date_to.date_format' => 'Ngày kết thúc không hợp lệ.',
+            'date_to.after_or_equal' => 'Ngày kết thúc phải từ ngày bắt đầu trở đi.',
+            'total_min.numeric' => 'Tổng tiền tối thiểu phải là số.',
+            'total_min.min' => 'Tổng tiền tối thiểu không được âm.',
+            'total_max.numeric' => 'Tổng tiền tối đa phải là số.',
+            'total_max.min' => 'Tổng tiền tối đa không được âm.',
+            'total_max.gte' => 'Tổng tiền tối đa phải lớn hơn hoặc bằng tối thiểu.',
         ]);
+
+        $maxTotalAmount = (int) ceil((float) (Order::query()->max('total_amount') ?? 0));
 
         $orders = Order::query()
             ->leftJoin('order_cancellations as c', 'c.order_id', '=', 'orders.id')
             ->select('orders.*', 'c.status as cancellation_status')
             ->when(filled($filters['code'] ?? null), fn ($query) => $query->where('orders.order_code', strtoupper(trim($filters['code']))))
+            ->when(filled($filters['recipient'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['recipient']));
+                $query->whereRaw("orders.recipient_name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
             ->when(filled($filters['status'] ?? null), function ($query) use ($filters) {
                 $query->where(function ($matching) use ($filters) {
                     $matching->where('orders.status', $filters['status']);
@@ -212,9 +295,22 @@ class OrderController extends Controller
                     }
                 });
             })
+            ->when(filled($filters['payment_status'] ?? null), fn ($query) => $query->where('orders.payment_status', $filters['payment_status']))
+            ->when(filled($filters['date_from'] ?? null), fn ($query) => $query->where(
+                'orders.ordered_at',
+                '>=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_from'], 'Asia/Ho_Chi_Minh')->startOfDay()->utc()
+            ))
+            ->when(filled($filters['date_to'] ?? null), fn ($query) => $query->where(
+                'orders.ordered_at',
+                '<=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_to'], 'Asia/Ho_Chi_Minh')->endOfDay()->utc()
+            ))
+            ->when(filled($filters['total_min'] ?? null), fn ($query) => $query->where('orders.total_amount', '>=', (float) $filters['total_min']))
+            ->when(filled($filters['total_max'] ?? null), fn ($query) => $query->where('orders.total_amount', '<=', (float) $filters['total_max']))
             ->orderByDesc('orders.ordered_at')->orderByDesc('orders.id')->paginate(20)->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'filters'));
+        return view('admin.orders.index', compact('orders', 'filters', 'maxTotalAmount'));
     }
 
     public function adminShow(string $code, OrderLifecycle $lifecycle): View
@@ -230,20 +326,32 @@ class OrderController extends Controller
 
     public function update(Request $request, string $code, OrderLifecycle $lifecycle): RedirectResponse
     {
+        $requiresNote = in_array($request->input('action'), OrderLifecycle::REQUIRES_NOTE, true)
+            || (! filled($request->input('action')) && in_array($request->input('status'), ['cancelled', 'delivery_failed'], true));
+
         $data = $request->validate([
-            'action' => ['required', Rule::in(array_keys(OrderLifecycle::ACTIONS))],
+            'action' => ['nullable', 'required_without:status', Rule::in(array_keys(OrderLifecycle::ACTIONS))],
+            'status' => ['nullable', 'required_without:action', Rule::in(array_keys(Order::STATUS_LABELS))],
             'tracking_code' => ['nullable', 'string', 'max:100'],
-            'event_note' => ['required_if:action,'.implode(',', OrderLifecycle::REQUIRES_NOTE), 'nullable', 'string', 'max:500'],
+            'event_note' => array_values(array_filter([$requiresNote ? 'required' : 'nullable', 'string', 'max:500'])),
         ], [
             'action.in' => 'Chọn một thao tác hợp lệ.',
-            'event_note.required_if' => 'Vui lòng ghi chú lý do hoặc thông tin xác nhận.',
+            'action.required_without' => 'Chọn trạng thái đơn hàng hoặc một thao tác.',
+            'status.in' => 'Chọn một trạng thái đơn hàng hợp lệ.',
+            'status.required_without' => 'Chọn trạng thái đơn hàng hoặc một thao tác.',
+            'event_note.required' => 'Vui lòng ghi chú lý do hoặc thông tin xác nhận.',
             'event_note.max' => 'Ghi chú tối đa 500 ký tự.',
             'tracking_code.max' => 'Mã vận đơn tối đa 100 ký tự.',
         ]);
 
         DB::transaction(function () use ($code, $lifecycle, $request, $data) {
             $order = Order::query()->where('order_code', $code)->lockForUpdate()->firstOrFail();
-            $lifecycle->apply($order, $data, $request->user()->id, $this->cancellation($order)?->status);
+            $cancellationStatus = $this->cancellation($order)?->status;
+            if (filled($data['action'] ?? null)) {
+                $lifecycle->apply($order, $data, $request->user()->id, $cancellationStatus);
+            } else {
+                $lifecycle->setStatus($order, $data['status'], $data, $request->user()->id, $cancellationStatus);
+            }
         }, 3);
 
         return redirect()->route('admin.sales.show', $code)->with('status', 'Đã cập nhật đơn hàng.');

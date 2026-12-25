@@ -3,7 +3,7 @@
     $stock = $product->stockSummary();
     $single = $product->skus->count() === 1 ? $product->skus->first() : null;
     $canAdd = $quickAdd && auth()->check() && $product->is_active && $single?->sellable();
-    $name = $product->displayName();
+    $name = $product->name;
     $reviewCount = (int) ($product->reviews_count ?? 0);
     $reviewAvg = $reviewCount > 0 ? round((float) ($product->reviews_avg_rating ?? 0), 1) : null;
 @endphp

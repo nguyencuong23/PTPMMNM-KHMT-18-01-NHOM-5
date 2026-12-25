@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -14,13 +15,19 @@ class HomeController extends Controller
     {
 
         $search = $request->query('q');
-        $search = is_string($search) ? trim($search) : '';
+        $search = is_string($search) ? mb_substr(trim($search), 0, 80) : '';
         $sort = $request->query('sort');
         $sort = is_string($sort) && in_array($sort, ['newest', 'price_asc', 'price_desc'], true) ? $sort : 'newest';
         $priceRange = $request->query('price');
         $priceRange = is_string($priceRange) && in_array($priceRange, ['under_50', '50_200', 'over_200'], true) ? $priceRange : '';
 
+        $rawCategory = $request->query('category');
+        $categorySlug = is_string($rawCategory) ? mb_substr(trim($rawCategory), 0, 120) : '';
+        $categories = Category::orderBy('code')->get(['id', 'code', 'name', 'slug']);
+        $activeCategory = $categorySlug !== '' ? $categories->firstWhere('slug', $categorySlug) : null;
+
         $params = array_filter([
+            'category' => $activeCategory?->slug,
             'q' => $search !== '' ? $search : null,
             'sort' => $sort !== 'newest' ? $sort : null,
             'price' => $priceRange !== '' ? $priceRange : null,
@@ -36,10 +43,12 @@ class HomeController extends Controller
 
         $requestedPage = (int) $parsedPage;
 
-        $query = Product::active()->with('skus')->withCount('reviews')->withAvg('reviews', 'rating');
+        $query = Product::active()->with(['skus', 'category'])->withCount('reviews')->withAvg('reviews', 'rating');
+        if ($activeCategory !== null) {
+            $query->where('category_id', $activeCategory->id);
+        }
         if ($search !== '') {
-            $query->where(fn ($q) => $q->matchingName($search)
-                ->orWhereHas('skus', fn ($sku) => $sku->whereRaw('LOWER(code) = LOWER(?)', [$search])));
+            $query->matchingSearch($search);
         }
 
         $offers = function ($q) use ($priceRange) {
@@ -75,6 +84,8 @@ class HomeController extends Controller
 
         return view('welcome', [
             'products' => $products,
+            'categories' => $categories,
+            'activeCategory' => $activeCategory,
             'search' => $search,
             'sort' => $sort,
             'priceRange' => $priceRange,
@@ -83,30 +94,31 @@ class HomeController extends Controller
 
     public function suggest(Request $request): JsonResponse
     {
+        $rawCodes = $request->query('codes');
+        $codes = is_string($rawCodes)
+            ? array_slice(array_values(array_unique(array_filter(array_map('trim', explode(',', $rawCodes))))), 0, 6)
+            : [];
+
         $raw = $request->query('q');
         $term = is_string($raw) ? mb_substr(trim($raw), 0, 80) : '';
 
-        if ($term === '') {
+        if ($codes === [] && $term === '') {
             return response()->json(['query' => '', 'items' => []]);
         }
 
-        $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
-        $pattern = '%'.$escaped.'%';
+        $query = Product::active()->with(['skus', 'category']);
+        if ($codes !== []) {
+            $query->whereIn('stock_code', $codes);
+        } else {
+            $query->matchingSearch($term)->orderByDesc('id');
+        }
 
-        $products = Product::active()->with('skus')
-            ->where(function ($builder) use ($pattern, $term) {
-                $builder
-                    ->matchingName($term)
-                    ->orWhereHas('skus', fn ($sku) => $sku->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
-            })
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get();
+        $products = $query->limit(6)->get();
 
         $items = $products->map(function (Product $product): array {
             return [
                 'id' => $product->id,
-                'name' => $product->displayName(),
+                'name' => $product->name,
                 'stock_code' => $product->stock_code,
                 'price' => $product->catalogPrice(),
                 'availability' => $product->stockSummary()['label'],

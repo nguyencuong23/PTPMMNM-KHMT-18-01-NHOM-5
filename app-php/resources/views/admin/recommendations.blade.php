@@ -1,12 +1,12 @@
 @extends('layouts.owner')
-@section('title', 'Gợi ý mua cùng')
+@section('title', 'Gợi ý mua cùng · Trong hóa đơn')
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('admin-records.css') }}?v={{ filemtime(public_path('admin-records.css')) }}">
 @endpush
 
 @section('content')
     <x-admin-shell>
-        <h1>Gợi ý mua cùng</h1>
+        <h1>Gợi ý mua cùng · Trong hóa đơn</h1>
         <section class="training-summary live-pairs">
             <svg aria-hidden="true" viewBox="0 0 180 110" fill="none" stroke="var(--color-primary-deep)" stroke-width="3" stroke-linejoin="round">
                 <g transform="rotate(-12 55 55)">

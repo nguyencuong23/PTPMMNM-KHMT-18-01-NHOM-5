@@ -15,6 +15,18 @@ class RecommendationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_pending_pair_detail_validates_responses_and_handles_outages(): void
+    {
+        $valid = ['invoices' => ['A1'], 'first_total' => 1, 'second_total' => 2];
+        Http::fakeSequence()->push($valid)->push([], 404)->push(['invalid'])->pushFailedConnection();
+        $api = app(\App\Services\Recommender::class);
+        $pending = $api->startDetail('A', 'B');
+        $this->assertSame($valid, $pending());
+        $this->assertSame([], $api->detail('A', 'B'));
+        $this->assertNull($api->detail('A', 'B'));
+        $this->assertNull($api->detail('A', 'B'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -160,6 +172,38 @@ class RecommendationTest extends TestCase
         $this->get('/cart')->assertSee('Chưa có gợi ý')->assertDontSee('Thử lại');
     }
 
+    public function test_demo_requests_do_not_consume_login_attempts(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->get('/demo/products')->assertOk();
+        }
+
+        $this->post('/login', [])->assertSessionHasErrors('login')->assertRedirect();
+    }
+
+    public function test_public_demo_limits_sellable_suggestions_and_keeps_invoices_private(): void
+    {
+        $source = Product::factory()->create(['stock_code' => 'A']);
+        $empty = Product::factory()->create(['stock_code' => 'EMPTY']);
+        $empty->skus()->update(['stock' => 0]);
+        foreach (['B', 'C', 'D', 'E'] as $code) {
+            Product::factory()->create(['stock_code' => $code]);
+        }
+        $this->get('/demo')->assertOk();
+        $this->getJson('/demo/products')->assertJsonCount(5)->assertJsonMissing(['stock_code' => 'EMPTY']);
+        $this->getJson('/demo/products/'.$empty->id)->assertNotFound();
+        $responses = Http::fakeSequence()->push(['codes' => ['A', 'EMPTY', 'B', 'C', 'D', 'E']]);
+        foreach (['B', 'C', 'D'] as $code) {
+            $responses->push(['invoices' => ['PRIVATE-'.$code], 'first_total' => 4, 'second_total' => 2]);
+        }
+        $responses->push(['codes' => []])->pushStatus(503);
+        $url = '/demo/products/'.$source->id;
+        $this->getJson($url)->assertOk()->assertJsonCount(3)->assertJsonPath('0.stock_code', 'B')
+            ->assertJsonPath('2.stock_code', 'D')->assertJsonPath('0.total', 4)->assertDontSee('PRIVATE');
+        $this->getJson($url)->assertExactJson([]);
+        $this->getJson($url)->assertStatus(503);
+    }
+
     public function test_demo_through_isolated_python_api(): void
     {
         if (! getenv('TEST_RECOMMENDER_URL')) {
@@ -172,6 +216,9 @@ class RecommendationTest extends TestCase
             ->post('/admin/recommendations', ['source' => 'demo'])->assertSessionHas('status');
         $url = '/admin/recommendations';
         $pair = $url.'/pair?first=DEMO-BC&second=DEMO-KDR';
+        $this->getJson('/demo/products/'.Product::whereStockCode('DEMO-BC')->firstOrFail()->id)
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.stock_code', 'DEMO-KDR')
+            ->assertJsonPath('0.together', 6)->assertJsonPath('0.total', 8)->assertDontSee('DEMO001');
         $this->get($url.'?code=demo-bc')->assertSee('6 hóa đơn')->assertSee('DEMO-BC');
         $this->get($pair)->assertSee('6 hóa đơn mua cùng')->assertSee('8 hóa đơn có Bàn chải')
             ->assertSee('DEMO006')->assertDontSee('DEMO007');
@@ -196,5 +243,49 @@ class RecommendationTest extends TestCase
         $this->get('/cart')->assertSee('Kem đánh răng')->assertSee('Thêm vào giỏ')->assertSee('Xem hóa đơn mua cùng');
         $this->post('/cart/'.Product::whereStockCode('DEMO-KDR')->firstOrFail()->id);
         $this->get('/cart')->assertSee('37.000 đ')->assertSee('Chưa có gợi ý');
+    }
+
+    public function test_sidebar_splits_in_invoice_and_outside_invoice_recommendations(): void
+    {
+        Http::fake(['*/pairs*' => Http::response([
+            'stats' => [],
+            'page' => 1,
+            'total' => 0,
+            'items' => [],
+        ])]);
+
+        $owner = User::factory()->create(['is_owner' => true]);
+        $inInvoice = Product::factory()->create(['stock_code' => 'IN-INV-1', 'name' => 'Ấm trà có hóa đơn', 'is_active' => true]);
+        $outsideA = Product::factory()->create(['stock_code' => 'OUT-1', 'name' => 'Chuột không dây mới', 'is_active' => true]);
+        $outsideB = Product::factory()->create(['stock_code' => 'OUT-2', 'name' => 'Bàn phím cơ mới', 'is_active' => true]);
+        Product::factory()->create(['stock_code' => 'OUT-HIDDEN', 'name' => 'Sản phẩm đang ẩn', 'is_active' => false]);
+
+        $invoice = Invoice::create(['invoice_no' => 'INV-SPLIT-1', 'invoice_date' => '2026-01-10']);
+        $invoice->items()->create(['stock_code' => $inInvoice->stock_code, 'quantity' => 1, 'unit_price' => 10]);
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.index'))
+            ->assertOk()
+            ->assertSee('Gợi ý mua cùng')
+            ->assertSee('Trong hóa đơn')
+            ->assertSee('Ngoài hóa đơn')
+            ->assertDontSee('<span>Phân tích</span>', false);
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings'))
+            ->assertOk()
+            ->assertSee('Gợi ý mua cùng · Ngoài hóa đơn')
+            ->assertSee('2 sản phẩm chưa có trong hóa đơn')
+            ->assertSee('1 đã có trong hóa đơn')
+            ->assertSee($outsideA->name)
+            ->assertSee($outsideB->name)
+            ->assertDontSee($inInvoice->name)
+            ->assertDontSee('Sản phẩm đang ẩn');
+
+        $this->actingAs($owner)
+            ->get(route('admin.recommendations.embeddings', ['q' => 'Chuột']))
+            ->assertOk()
+            ->assertSee($outsideA->name)
+            ->assertDontSee($outsideB->name);
     }
 }

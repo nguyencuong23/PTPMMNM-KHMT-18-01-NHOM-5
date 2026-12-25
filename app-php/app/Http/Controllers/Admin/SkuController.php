@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sku;
+use App\Services\AdminCounts;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,14 +19,80 @@ class SkuController extends Controller
     public function index(Request $request): View
     {
         $term = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
-        $status = $request->query('status');
-        $query = Sku::with('product');
+        $codeFilter = is_string($request->query('code')) ? mb_substr(trim($request->query('code')), 0, 100) : '';
+        $productFilter = is_string($request->query('product')) ? mb_substr(trim($request->query('product')), 0, 100) : '';
+        $rawStatus = $request->query('status');
+        $status = in_array($rawStatus, ['unknown', 'low', 'out', 'inactive'], true) ? (string) $rawStatus : '';
+
+        $maxUnitPrice = (int) ceil((float) (Sku::max('unit_price') ?? 0));
+        $parsePrice = static function (mixed $raw) use ($maxUnitPrice): ?int {
+            if ($raw === null || $raw === '' || ! is_scalar($raw) || $maxUnitPrice <= 0) {
+                return null;
+            }
+            $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+
+            return $parsed === false ? null : max(0, min($maxUnitPrice, $parsed));
+        };
+        $priceMin = $parsePrice($request->query('price_min'));
+        $priceMax = $parsePrice($request->query('price_max'));
+        if ($priceMin !== null && $priceMin <= 0) {
+            $priceMin = null;
+        }
+        if ($priceMax !== null && $priceMax >= $maxUnitPrice) {
+            $priceMax = null;
+        }
+        if ($priceMin !== null && $priceMax !== null && $priceMin > $priceMax) {
+            [$priceMin, $priceMax] = [$priceMax, $priceMin];
+        }
+
+        $sortMap = ['code', 'product', 'price', 'stock'];
+        $rawSort = $request->query('sort');
+        $sortCol = (is_string($rawSort) && in_array($rawSort, $sortMap, true)) ? $rawSort : null;
+        $sortDir = $sortCol !== null
+            ? (strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc')
+            : null;
+
+        $baseQuery = Sku::query();
         if ($term !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
-            $query->where(fn ($query) => $query->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+            $baseQuery->where(fn ($query) => $query->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern])
                 ->orWhereHas('product', fn ($q) => $q->matchingName($term)
                     ->orWhereRaw("LOWER(stock_code) LIKE LOWER(?) ESCAPE '!'", [$pattern])));
         }
+        if ($codeFilter !== '') {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $codeFilter).'%';
+            $baseQuery->whereRaw("LOWER(code) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+        }
+        if ($productFilter !== '') {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $productFilter).'%';
+            $baseQuery->whereHas('product', fn ($q) => $q->matchingName($productFilter)
+                ->orWhereRaw("LOWER(stock_code) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
+        }
+        if ($priceMin !== null) {
+            $baseQuery->where('unit_price', '>=', $priceMin);
+        }
+        if ($priceMax !== null) {
+            $baseQuery->where('unit_price', '<=', $priceMax);
+        }
+
+        $hasColumnFilters = $codeFilter !== '' || $productFilter !== '' || $priceMin !== null || $priceMax !== null;
+        $rawCounts = (clone $baseQuery)->selectRaw(
+            'COUNT(*) as total, '
+            .'SUM(CASE WHEN stock IS NULL THEN 1 ELSE 0 END) as unknown_count, '
+            .'SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) as out_count, '
+            .'SUM(CASE WHEN stock BETWEEN 1 AND ? THEN 1 ELSE 0 END) as low_count, '
+            .'SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as inactive_count',
+            [Sku::LOW_STOCK]
+        )->first();
+        $counts = [
+            'all' => (int) ($rawCounts->total ?? 0),
+            'unknown' => (int) ($rawCounts->unknown_count ?? 0),
+            'out' => (int) ($rawCounts->out_count ?? 0),
+            'low' => (int) ($rawCounts->low_count ?? 0),
+            'inactive' => (int) ($rawCounts->inactive_count ?? 0),
+        ];
+
+        $query = (clone $baseQuery)->with('product:id,name,stock_code,is_active');
         match ($status) {
             'unknown' => $query->whereNull('stock'),
             'low' => $query->whereBetween('stock', [1, Sku::LOW_STOCK]),
@@ -33,9 +100,44 @@ class SkuController extends Controller
             'inactive' => $query->where('is_active', false),
             default => null,
         };
-        $skus = $query->orderByDesc('product_id')->orderByDesc('is_primary')->orderBy('id')->paginate(20)->withQueryString();
 
-        return view('admin.skus.index', compact('skus', 'term', 'status'));
+        if ($sortCol === 'code') {
+            $query->orderBy('code', $sortDir)->orderBy('id');
+        } elseif ($sortCol === 'product') {
+            $query->orderBy(Product::select('name')->whereColumn('products.id', 'skus.product_id'), $sortDir)->orderBy('id');
+        } elseif ($sortCol === 'price') {
+            $query->orderBy('unit_price', $sortDir)->orderBy('id');
+        } elseif ($sortCol === 'stock') {
+            $query->orderBy('stock', $sortDir)->orderBy('id');
+        } else {
+            $query->orderByDesc('product_id')->orderByDesc('is_primary')->orderBy('id');
+        }
+
+        $totalForPaginator = $term === '' && ! $hasColumnFilters && $status === ''
+            ? AdminCounts::skus()
+            : match ($status) {
+                'unknown' => $counts['unknown'],
+                'out' => $counts['out'],
+                'low' => $counts['low'],
+                'inactive' => $counts['inactive'],
+                default => $counts['all'],
+            };
+
+        $skus = $query->paginate(20, total: $totalForPaginator)->withQueryString();
+
+        return view('admin.skus.index', compact(
+            'skus',
+            'term',
+            'status',
+            'codeFilter',
+            'productFilter',
+            'priceMin',
+            'priceMax',
+            'maxUnitPrice',
+            'sortCol',
+            'sortDir',
+            'counts',
+        ));
     }
 
     public function create(Request $request): View
