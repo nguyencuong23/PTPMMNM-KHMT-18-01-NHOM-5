@@ -1,266 +1,380 @@
 (() => {
-    document.querySelectorAll('[data-adt-root]').forEach((root) => {
-        const table = root.querySelector('[data-adt-table]');
-        const tbody = root.querySelector('[data-adt-tbody]');
-        const emptyBox = root.querySelector('[data-adt-empty]');
-        const statusBanner = root.querySelector('[data-adt-status]');
-        const statusText = root.querySelector('[data-adt-status-text]');
-        const clearButtons = root.querySelectorAll('[data-adt-clear]');
-        const resetUrl = root.getAttribute('data-reset-url');
-        const hasServerFilters = root.getAttribute('data-has-server-filters') === 'true';
+    const vndFormatter = new Intl.NumberFormat('vi-VN');
 
-        if (!table || !tbody) {
-            clearButtons.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    if (resetUrl) window.location.href = resetUrl;
+    function formatVnd(value) {
+        return `${vndFormatter.format(value)} đ`;
+    }
+
+    function initAdminTables(scope = document) {
+        scope.querySelectorAll('[data-adt-root]').forEach((root) => {
+            if (root.dataset.adtInit === '1') return;
+            root.dataset.adtInit = '1';
+
+            const table = root.querySelector('[data-adt-table]');
+            const tbody = root.querySelector('[data-adt-tbody]');
+            const emptyBox = root.querySelector('[data-adt-empty]');
+            const statusBanner = root.querySelector('[data-adt-status]');
+            const statusText = root.querySelector('[data-adt-status-text]');
+            const clearButtons = root.querySelectorAll('[data-adt-clear]');
+            const resetUrl = root.getAttribute('data-reset-url');
+            const hasServerFilters = root.getAttribute('data-has-server-filters') === 'true';
+
+            if (!table || !tbody) {
+                clearButtons.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        if (resetUrl) window.location.href = resetUrl;
+                    });
+                });
+                return;
+            }
+
+            const originalRows = Array.from(tbody.querySelectorAll('tr'));
+            const filterInputs = Array.from(root.querySelectorAll('[data-col-filter]'));
+            const rangeFilters = Array.from(root.querySelectorAll('[data-col-range]'));
+            const filterTriggers = Array.from(root.querySelectorAll('[data-col-filter-trigger]'));
+            const popovers = Array.from(root.querySelectorAll('[data-col-popover]'));
+            const sortHeaders = Array.from(root.querySelectorAll('th[data-sort-col]'));
+
+            let sortCol = null;
+            let sortDir = null;
+            let openPopover = null;
+            let openTrigger = null;
+
+            function closeAllPopovers() {
+                popovers.forEach((pop) => {
+                    pop.hidden = true;
+                });
+                filterTriggers.forEach((btn) => {
+                    btn.setAttribute('aria-expanded', 'false');
+                });
+                openPopover = null;
+                openTrigger = null;
+            }
+
+            function positionPopover(trigger, popover) {
+                const rect = trigger.getBoundingClientRect();
+                const popWidth = popover.offsetWidth || 224;
+                const popHeight = popover.offsetHeight || 150;
+                const margin = 10;
+                let left = rect.right - popWidth;
+                if (left < margin) left = margin;
+                if (left + popWidth > window.innerWidth - margin) {
+                    left = window.innerWidth - popWidth - margin;
+                }
+                const top = Math.min(rect.bottom + 6, Math.max(margin, window.innerHeight - popHeight - margin));
+                popover.style.left = `${left}px`;
+                popover.style.top = `${top}px`;
+            }
+
+            function syncRangeUI(rangeEl, changedBound = null) {
+                const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
+                const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
+                const minInput = rangeEl.querySelector('[data-range-bound="min"]');
+                const maxInput = rangeEl.querySelector('[data-range-bound="max"]');
+                const minLabel = rangeEl.querySelector('[data-range-min-label]');
+                const maxLabel = rangeEl.querySelector('[data-range-max-label]');
+                const fill = rangeEl.querySelector('[data-range-fill]');
+                if (!minInput || !maxInput) return { rangeMin, rangeMax, minVal: rangeMin, maxVal: rangeMax };
+
+                let minVal = Number(minInput.value);
+                let maxVal = Number(maxInput.value);
+
+                if (changedBound === 'min' && minVal > maxVal) {
+                    minVal = maxVal;
+                    minInput.value = String(minVal);
+                } else if (changedBound === 'max' && maxVal < minVal) {
+                    maxVal = minVal;
+                    maxInput.value = String(maxVal);
+                }
+
+                if (minLabel) minLabel.textContent = formatVnd(minVal);
+                if (maxLabel) maxLabel.textContent = formatVnd(maxVal);
+
+                if (fill) {
+                    const span = rangeMax - rangeMin;
+                    if (span <= 0) {
+                        fill.style.left = '0%';
+                        fill.style.width = '100%';
+                    } else {
+                        const leftPct = ((minVal - rangeMin) / span) * 100;
+                        const rightPct = ((maxVal - rangeMin) / span) * 100;
+                        fill.style.left = `${leftPct}%`;
+                        fill.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+                    }
+                }
+
+                minInput.style.zIndex = (rangeMax > rangeMin && minVal >= rangeMax) ? '4' : '';
+
+                return { rangeMin, rangeMax, minVal, maxVal };
+            }
+
+            function resetRangeEl(rangeEl) {
+                const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
+                const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
+                const minInput = rangeEl.querySelector('[data-range-bound="min"]');
+                const maxInput = rangeEl.querySelector('[data-range-bound="max"]');
+                if (minInput) minInput.value = String(rangeMin);
+                if (maxInput) maxInput.value = String(rangeMax);
+                syncRangeUI(rangeEl);
+            }
+
+            function isRangeActive(rangeEl) {
+                const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
+                const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
+                const minInput = rangeEl.querySelector('[data-range-bound="min"]');
+                const maxInput = rangeEl.querySelector('[data-range-bound="max"]');
+                if (!minInput || !maxInput) return false;
+                return Number(minInput.value) > rangeMin || Number(maxInput.value) < rangeMax;
+            }
+
+            function syncFilterTriggerStates() {
+                filterTriggers.forEach((btn) => {
+                    const col = btn.getAttribute('data-col-filter-trigger');
+                    const input = root.querySelector(`[data-col-filter="${col}"]`);
+                    const rangeEl = root.querySelector(`[data-col-range="${col}"]`);
+                    const inputActive = Boolean(input && (input.value || '').trim() !== '');
+                    const rangeActive = Boolean(rangeEl && isRangeActive(rangeEl));
+                    btn.classList.toggle('is-filtered', inputActive || rangeActive);
+                });
+            }
+
+            rangeFilters.forEach((rangeEl) => {
+                syncRangeUI(rangeEl);
+                rangeEl.querySelectorAll('[data-range-bound]').forEach((input) => {
+                    input.addEventListener('input', () => {
+                        syncRangeUI(rangeEl, input.getAttribute('data-range-bound'));
+                        if (!rangeEl.hasAttribute('data-server-range')) {
+                            applyFiltersAndSort();
+                        }
+                        syncFilterTriggerStates();
+                    });
                 });
             });
-            return;
-        }
 
-        const originalRows = Array.from(tbody.querySelectorAll('tr'));
-        const filterInputs = Array.from(root.querySelectorAll('[data-col-filter]'));
-        const filterTriggers = Array.from(root.querySelectorAll('[data-col-filter-trigger]'));
-        const popovers = Array.from(root.querySelectorAll('[data-col-popover]'));
-        const sortHeaders = Array.from(root.querySelectorAll('th[data-sort-col]'));
+            syncFilterTriggerStates();
 
-        let sortCol = null;
-        let sortDir = null;
-        let openPopover = null;
-        let openTrigger = null;
-
-        function closeAllPopovers() {
-            popovers.forEach((pop) => {
-                pop.hidden = true;
-            });
-            filterTriggers.forEach((btn) => {
-                btn.setAttribute('aria-expanded', 'false');
-            });
-            openPopover = null;
-            openTrigger = null;
-        }
-
-        function positionPopover(trigger, popover) {
-            const rect = trigger.getBoundingClientRect();
-            const popWidth = 224;
-            const margin = 10;
-            let left = rect.right - popWidth;
-            if (left < margin) left = margin;
-            if (left + popWidth > window.innerWidth - margin) {
-                left = window.innerWidth - popWidth - margin;
-            }
-            const top = Math.min(rect.bottom + 6, window.innerHeight - 150);
-            popover.style.left = `${left}px`;
-            popover.style.top = `${top}px`;
-        }
-
-        function syncFilterTriggerStates() {
             filterTriggers.forEach((btn) => {
                 const col = btn.getAttribute('data-col-filter-trigger');
-                const input = root.querySelector(`[data-col-filter="${col}"]`);
-                const active = Boolean(input && (input.value || '').trim() !== '');
-                btn.classList.toggle('is-filtered', active);
-            });
-        }
+                const popover = root.querySelector(`[data-col-popover="${col}"]`);
+                if (!popover) return;
 
-        filterTriggers.forEach((btn) => {
-            const col = btn.getAttribute('data-col-filter-trigger');
-            const popover = root.querySelector(`[data-col-popover="${col}"]`);
-            if (!popover) return;
+                btn.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    const isAlreadyOpen = !popover.hidden;
+                    closeAllPopovers();
+                    if (!isAlreadyOpen) {
+                        popover.hidden = false;
+                        btn.setAttribute('aria-expanded', 'true');
+                        positionPopover(btn, popover);
+                        openPopover = popover;
+                        openTrigger = btn;
+                        const input = popover.querySelector('[data-col-filter]:not([type="hidden"]), [data-range-bound="min"]');
+                        input?.focus();
+                    }
+                });
 
-            btn.addEventListener('click', (event) => {
-                event.stopPropagation();
-                const isAlreadyOpen = !popover.hidden;
-                closeAllPopovers();
-                if (!isAlreadyOpen) {
-                    popover.hidden = false;
-                    btn.setAttribute('aria-expanded', 'true');
-                    positionPopover(btn, popover);
-                    openPopover = popover;
-                    openTrigger = btn;
+                popover.querySelector('[data-col-popover-clear]')?.addEventListener('click', () => {
                     const input = popover.querySelector('[data-col-filter]');
-                    input?.focus();
+                    const rangeEl = popover.querySelector('[data-col-range]');
+                    const isServer = Boolean(input?.hasAttribute('data-server-col') || rangeEl?.hasAttribute('data-server-range'));
+                    if (input) input.value = '';
+                    if (rangeEl) resetRangeEl(rangeEl);
+                    if ((input || rangeEl) && !isServer) {
+                        applyFiltersAndSort();
+                    }
+                    syncFilterTriggerStates();
+                });
+
+                popover.querySelector('[data-col-popover-close]')?.addEventListener('click', () => {
+                    closeAllPopovers();
+                    btn.focus();
+                });
+            });
+
+            document.addEventListener('click', (event) => {
+                if (root.isConnected && openPopover && !openPopover.contains(event.target) && !openTrigger?.contains(event.target)) {
+                    closeAllPopovers();
                 }
             });
 
-            popover.addEventListener('click', (event) => {
-                event.stopPropagation();
+            document.addEventListener('keydown', (event) => {
+                if (root.isConnected && event.key === 'Escape' && openPopover) {
+                    const triggerToFocus = openTrigger;
+                    closeAllPopovers();
+                    triggerToFocus?.focus();
+                }
             });
 
-            popover.querySelector('[data-col-popover-clear]')?.addEventListener('click', () => {
-                const input = popover.querySelector('[data-col-filter]');
-                if (input) {
-                    input.value = '';
+            window.addEventListener('scroll', () => {
+                if (root.isConnected && openPopover && openTrigger) {
+                    positionPopover(openTrigger, openPopover);
+                }
+            }, true);
+
+            window.addEventListener('resize', () => {
+                if (root.isConnected && openPopover && openTrigger) {
+                    positionPopover(openTrigger, openPopover);
+                }
+            });
+
+            function getCellValue(row, colIndex) {
+                const cell = row.children[colIndex];
+                if (!cell) return '';
+                const explicit = cell.getAttribute('data-sort-value');
+                return explicit !== null ? explicit : (cell.textContent || '').trim();
+            }
+
+            function getFilterValue(row, colIndex) {
+                const cell = row.children[colIndex];
+                if (!cell) return '';
+                const explicit = cell.getAttribute('data-filter-value');
+                return (explicit !== null ? explicit : (cell.textContent || '')).trim().toLowerCase();
+            }
+
+            function applyFiltersAndSort() {
+                const activeFilters = filterInputs
+                    .filter((input) => !input.hasAttribute('data-server-col'))
+                    .map((input) => ({
+                        col: Number(input.getAttribute('data-col-filter')),
+                        mode: input.getAttribute('data-filter-mode') || 'contains',
+                        value: (input.value || '').trim().toLowerCase(),
+                    }))
+                    .filter((f) => f.value !== '');
+
+                const activeRangeFilters = rangeFilters
+                    .filter((el) => !el.hasAttribute('data-server-range') && isRangeActive(el))
+                    .map((el) => ({
+                        col: Number(el.getAttribute('data-col-range')),
+                        min: Number(el.querySelector('[data-range-bound="min"]').value),
+                        max: Number(el.querySelector('[data-range-bound="max"]').value),
+                    }));
+
+                let rows = originalRows.slice();
+
+                if (sortCol !== null && sortDir !== null) {
+                    const header = sortHeaders.find((h) => Number(h.getAttribute('data-sort-col')) === sortCol);
+                    const sortType = header?.getAttribute('data-sort-type') || 'text';
+                    const factor = sortDir === 'asc' ? 1 : -1;
+
+                    rows.sort((a, b) => {
+                        const va = getCellValue(a, sortCol);
+                        const vb = getCellValue(b, sortCol);
+
+                        if (sortType === 'number') {
+                            const na = parseFloat(va.replace(/[^\d.-]/g, '')) || 0;
+                            const nb = parseFloat(vb.replace(/[^\d.-]/g, '')) || 0;
+                            return (na - nb) * factor;
+                        }
+
+                        if (sortType === 'date') {
+                            return va.localeCompare(vb) * factor;
+                        }
+
+                        return va.localeCompare(vb, 'vi', { numeric: true, sensitivity: 'base' }) * factor;
+                    });
+                }
+
+                let visibleCount = 0;
+                const fragment = document.createDocumentFragment();
+
+                rows.forEach((row) => {
+                    const matchesText = activeFilters.every((f) => {
+                        const cellVal = getFilterValue(row, f.col);
+                        if (f.mode === 'exact') {
+                            return cellVal === f.value;
+                        }
+                        return cellVal.includes(f.value);
+                    });
+
+                    const matchesRange = activeRangeFilters.every((rf) => {
+                        const num = parseFloat(getFilterValue(row, rf.col));
+                        return !Number.isNaN(num) && num >= rf.min && num <= rf.max;
+                    });
+
+                    const matches = matchesText && matchesRange;
+                    row.hidden = !matches;
+                    if (matches) visibleCount += 1;
+                    fragment.append(row);
+                });
+
+                tbody.replaceChildren(fragment);
+
+                if (emptyBox) {
+                    emptyBox.hidden = visibleCount > 0 || originalRows.length === 0;
+                }
+
+                const totalActiveFilters = activeFilters.length + activeRangeFilters.length;
+                if (statusBanner && statusText) {
+                    if (totalActiveFilters > 0) {
+                        statusBanner.hidden = false;
+                        statusText.textContent = `Đang hiển thị ${visibleCount} / ${originalRows.length} dòng trên trang khớp ${totalActiveFilters} bộ lọc cột.`;
+                    } else {
+                        statusBanner.hidden = true;
+                        statusText.textContent = '';
+                    }
+                }
+            }
+
+            filterInputs.forEach((input) => {
+                if (input.hasAttribute('data-server-col')) return;
+                const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
+                input.addEventListener(eventName, () => {
                     applyFiltersAndSort();
                     syncFilterTriggerStates();
-                }
-            });
-
-            popover.querySelector('[data-col-popover-close]')?.addEventListener('click', () => {
-                closeAllPopovers();
-                btn.focus();
-            });
-        });
-
-        document.addEventListener('click', () => {
-            if (openPopover) closeAllPopovers();
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && openPopover) {
-                const triggerToFocus = openTrigger;
-                closeAllPopovers();
-                triggerToFocus?.focus();
-            }
-        });
-
-        window.addEventListener('scroll', () => {
-            if (openPopover && openTrigger) {
-                positionPopover(openTrigger, openPopover);
-            }
-        }, true);
-
-        window.addEventListener('resize', () => {
-            if (openPopover && openTrigger) {
-                positionPopover(openTrigger, openPopover);
-            }
-        });
-
-        function getCellValue(row, colIndex) {
-            const cell = row.children[colIndex];
-            if (!cell) return '';
-            const explicit = cell.getAttribute('data-sort-value');
-            return explicit !== null ? explicit : (cell.textContent || '').trim();
-        }
-
-        function getFilterValue(row, colIndex) {
-            const cell = row.children[colIndex];
-            if (!cell) return '';
-            const explicit = cell.getAttribute('data-filter-value');
-            return (explicit !== null ? explicit : (cell.textContent || '')).trim().toLowerCase();
-        }
-
-        function applyFiltersAndSort() {
-            const activeFilters = filterInputs
-                .map((input) => ({
-                    col: Number(input.getAttribute('data-col-filter')),
-                    mode: input.getAttribute('data-filter-mode') || 'contains',
-                    value: (input.value || '').trim().toLowerCase(),
-                }))
-                .filter((f) => f.value !== '');
-
-            let rows = originalRows.slice();
-
-            if (sortCol !== null && sortDir !== null) {
-                const header = sortHeaders.find((h) => Number(h.getAttribute('data-sort-col')) === sortCol);
-                const sortType = header?.getAttribute('data-sort-type') || 'text';
-                const factor = sortDir === 'asc' ? 1 : -1;
-
-                rows.sort((a, b) => {
-                    const va = getCellValue(a, sortCol);
-                    const vb = getCellValue(b, sortCol);
-
-                    if (sortType === 'number') {
-                        const na = parseFloat(va.replace(/[^\d.-]/g, '')) || 0;
-                        const nb = parseFloat(vb.replace(/[^\d.-]/g, '')) || 0;
-                        return (na - nb) * factor;
-                    }
-
-                    if (sortType === 'date') {
-                        return va.localeCompare(vb) * factor;
-                    }
-
-                    return va.localeCompare(vb, 'vi', { numeric: true, sensitivity: 'base' }) * factor;
                 });
-            }
+            });
 
-            let visibleCount = 0;
-            const fragment = document.createDocumentFragment();
+            sortHeaders.forEach((th) => {
+                if (th.hasAttribute('data-server-sort')) return;
+                const btn = th.querySelector('[data-sort-trigger]');
+                if (!btn) return;
 
-            rows.forEach((row) => {
-                const matches = activeFilters.every((f) => {
-                    const cellVal = getFilterValue(row, f.col);
-                    if (f.mode === 'exact') {
-                        return cellVal === f.value;
+                btn.addEventListener('click', () => {
+                    const col = Number(th.getAttribute('data-sort-col'));
+                    if (sortCol !== col) {
+                        sortCol = col;
+                        sortDir = 'asc';
+                    } else if (sortDir === 'asc') {
+                        sortDir = 'desc';
+                    } else {
+                        sortCol = null;
+                        sortDir = null;
                     }
-                    return cellVal.includes(f.value);
+
+                    sortHeaders.forEach((other) => {
+                        const otherCol = Number(other.getAttribute('data-sort-col'));
+                        if (otherCol === sortCol && sortDir) {
+                            other.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending');
+                        } else {
+                            other.setAttribute('aria-sort', 'none');
+                        }
+                    });
+
+                    applyFiltersAndSort();
                 });
-
-                row.hidden = !matches;
-                if (matches) visibleCount += 1;
-                fragment.append(row);
             });
 
-            tbody.replaceChildren(fragment);
-
-            if (emptyBox) {
-                emptyBox.hidden = visibleCount > 0 || originalRows.length === 0;
-            }
-
-            if (statusBanner && statusText) {
-                if (activeFilters.length > 0) {
-                    statusBanner.hidden = false;
-                    statusText.textContent = `Đang hiển thị ${visibleCount} / ${originalRows.length} dòng trên trang khớp ${activeFilters.length} bộ lọc cột.`;
-                } else {
-                    statusBanner.hidden = true;
-                    statusText.textContent = '';
-                }
-            }
-        }
-
-        filterInputs.forEach((input) => {
-            const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
-            input.addEventListener(eventName, () => {
-                applyFiltersAndSort();
-                syncFilterTriggerStates();
-            });
-        });
-
-        sortHeaders.forEach((th) => {
-            const btn = th.querySelector('[data-sort-trigger]');
-            if (!btn) return;
-
-            btn.addEventListener('click', () => {
-                const col = Number(th.getAttribute('data-sort-col'));
-                if (sortCol !== col) {
-                    sortCol = col;
-                    sortDir = 'asc';
-                } else if (sortDir === 'asc') {
-                    sortDir = 'desc';
-                } else {
+            clearButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    closeAllPopovers();
+                    filterInputs.forEach((i) => {
+                        i.value = '';
+                    });
+                    rangeFilters.forEach((el) => resetRangeEl(el));
                     sortCol = null;
                     sortDir = null;
-                }
+                    sortHeaders.forEach((th) => th.setAttribute('aria-sort', 'none'));
+                    applyFiltersAndSort();
+                    syncFilterTriggerStates();
 
-                sortHeaders.forEach((other) => {
-                    const otherCol = Number(other.getAttribute('data-sort-col'));
-                    if (otherCol === sortCol && sortDir) {
-                        other.setAttribute('aria-sort', sortDir === 'asc' ? 'ascending' : 'descending');
-                    } else {
-                        other.setAttribute('aria-sort', 'none');
+                    if (hasServerFilters && resetUrl && !root.closest('[data-products-panel]')) {
+                        window.location.href = resetUrl;
                     }
                 });
-
-                applyFiltersAndSort();
             });
         });
+    }
 
-        clearButtons.forEach((btn) => {
-            btn.addEventListener('click', () => {
-                closeAllPopovers();
-                filterInputs.forEach((i) => {
-                    i.value = '';
-                });
-                sortCol = null;
-                sortDir = null;
-                sortHeaders.forEach((th) => th.setAttribute('aria-sort', 'none'));
-                applyFiltersAndSort();
-                syncFilterTriggerStates();
-
-                if (hasServerFilters && resetUrl) {
-                    window.location.href = resetUrl;
-                }
-            });
-        });
-    });
+    window.initAdminTables = initAdminTables;
+    initAdminTables(document);
 })();

@@ -31,8 +31,29 @@
         if (query !== '') {
             url.searchParams.set('q', query);
         }
+        ['code', 'name', 'price_min', 'price_max', 'sort', 'dir'].forEach((key) => {
+            const val = String(formData.get(key) || '').trim();
+            if (val !== '') {
+                url.searchParams.set(key, val);
+            }
+        });
 
         return url.toString();
+    }
+
+    let filterDebounce = null;
+
+    function navigateWithParams(updates) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('page');
+        Object.entries(updates).forEach(([key, value]) => {
+            if (value === null || value === undefined || value === '') {
+                url.searchParams.delete(key);
+            } else {
+                url.searchParams.set(key, String(value));
+            }
+        });
+        fetchAndSwap(url.toString(), true);
     }
 
     function syncLocalStateLinks(filter) {
@@ -168,6 +189,7 @@
             panel.dataset.canFilterLocally = incomingPanel.dataset.canFilterLocally || 'false';
             panel.dataset.currentFilter = incomingPanel.dataset.currentFilter || 'all';
             panel.dataset.totalCount = incomingPanel.dataset.totalCount || '0';
+            window.initAdminTables?.(panel);
 
             const finalUrl = response.url || url;
             if (pushHistory) {
@@ -224,8 +246,48 @@
 
         const clearLink = event.target.closest('[data-clear-filters]');
         if (clearLink && panel.contains(clearLink)) {
+            const adtRoot = clearLink.closest('[data-adt-root]');
+            const targetUrl = clearLink.getAttribute('href') || adtRoot?.getAttribute('data-reset-url');
+            if (!targetUrl) {
+                return;
+            }
             event.preventDefault();
-            fetchAndSwap(clearLink.href, true);
+            if (clearLink.hasAttribute('data-adt-clear') && adtRoot?.getAttribute('data-has-server-filters') !== 'true') {
+                return;
+            }
+            fetchAndSwap(targetUrl, true);
+            return;
+        }
+
+        const popClear = event.target.closest('[data-col-popover-clear]');
+        if (popClear && panel.contains(popClear)) {
+            const popover = popClear.closest('[data-col-popover]');
+            const serverInput = popover?.querySelector('[data-server-col]');
+            const serverRange = popover?.querySelector('[data-server-range]');
+            if (serverInput) {
+                clearTimeout(filterDebounce);
+                navigateWithParams({ [serverInput.dataset.serverCol]: '' });
+                return;
+            }
+            if (serverRange) {
+                navigateWithParams({ price_min: '', price_max: '' });
+                return;
+            }
+        }
+
+        const sortBtn = event.target.closest('[data-sort-trigger]');
+        const sortTh = sortBtn?.closest('th[data-server-sort]');
+        if (sortTh && panel.contains(sortTh)) {
+            event.preventDefault();
+            const col = sortTh.dataset.serverSort;
+            const current = sortTh.getAttribute('aria-sort');
+            if (current === 'ascending') {
+                navigateWithParams({ sort: col, dir: 'desc' });
+            } else if (current === 'descending') {
+                navigateWithParams({ sort: '', dir: '' });
+            } else {
+                navigateWithParams({ sort: col, dir: 'asc' });
+            }
             return;
         }
 
@@ -233,6 +295,53 @@
         if (pageLink && panel.contains(pageLink)) {
             event.preventDefault();
             fetchAndSwap(pageLink.href, true);
+        }
+    });
+
+    panel.addEventListener('input', (event) => {
+        const input = event.target.closest('[data-server-col="code"], [data-server-col="name"]');
+        if (!input || !panel.contains(input)) {
+            return;
+        }
+        clearTimeout(filterDebounce);
+        const col = input.dataset.serverCol;
+        const val = input.value.trim();
+        filterDebounce = setTimeout(() => {
+            navigateWithParams({ [col]: val });
+        }, 350);
+    });
+
+    panel.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') {
+            return;
+        }
+        const input = event.target.closest('[data-server-col="code"], [data-server-col="name"]');
+        if (!input || !panel.contains(input)) {
+            return;
+        }
+        event.preventDefault();
+        clearTimeout(filterDebounce);
+        navigateWithParams({ [input.dataset.serverCol]: input.value.trim() });
+    });
+
+    panel.addEventListener('change', (event) => {
+        const statusInput = event.target.closest('[data-server-col="status"]');
+        if (statusInput && panel.contains(statusInput)) {
+            navigateWithParams({ status: statusInput.value });
+            return;
+        }
+
+        const rangeBound = event.target.closest('[data-server-range="price"] [data-range-bound]');
+        if (rangeBound && panel.contains(rangeBound)) {
+            const rangeEl = rangeBound.closest('[data-server-range="price"]');
+            const rangeMin = Number(rangeEl.dataset.rangeMin || 0);
+            const rangeMax = Math.max(rangeMin, Number(rangeEl.dataset.rangeMax || 0));
+            const minVal = Number(rangeEl.querySelector('[data-range-bound="min"]')?.value ?? rangeMin);
+            const maxVal = Number(rangeEl.querySelector('[data-range-bound="max"]')?.value ?? rangeMax);
+            navigateWithParams({
+                price_min: minVal > rangeMin ? String(minVal) : '',
+                price_max: maxVal < rangeMax ? String(maxVal) : '',
+            });
         }
     });
 

@@ -13,22 +13,53 @@
 @section('content')
     @php
         $search = $search ?? '';
+        $codeFilter = $codeFilter ?? '';
+        $nameFilter = $nameFilter ?? '';
+        $priceMin = $priceMin ?? null;
+        $priceMax = $priceMax ?? null;
+        $sortCol = $sortCol ?? null;
+        $sortDir = $sortDir ?? null;
+        $maxUnitPrice = $maxUnitPrice ?? 0;
         $storeTotal = $storeTotal ?? $counts['all'];
-        $hasActiveFilters = $search !== '';
-        $canFilterLocally = ($statusFilter === 'all' && ! $products->hasPages() && ! $hasActiveFilters)
+        $hasColumnFilters = $codeFilter !== '' || $nameFilter !== '' || $priceMin !== null || $priceMax !== null;
+        $hasActiveFilters = $search !== '' || $hasColumnFilters;
+        $canFilterLocally = ($statusFilter === 'all' && ! $products->hasPages() && ! $hasActiveFilters && $sortCol === null)
             || ($counts['all'] === 0 && ! $hasActiveFilters);
         $filterQuery = array_filter([
             'q' => $search !== '' ? $search : null,
+            'code' => $codeFilter !== '' ? $codeFilter : null,
+            'name' => $nameFilter !== '' ? $nameFilter : null,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
+            'sort' => $sortCol,
+            'dir' => $sortCol !== null ? $sortDir : null,
         ], fn ($value): bool => $value !== null);
         $listState = array_filter([
             'status' => $statusFilter !== 'all' ? $statusFilter : null,
             'q' => $search !== '' ? $search : null,
+            'code' => $codeFilter !== '' ? $codeFilter : null,
+            'name' => $nameFilter !== '' ? $nameFilter : null,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
+            'sort' => $sortCol,
+            'dir' => $sortCol !== null ? $sortDir : null,
             'page' => $products->currentPage() > 1 ? $products->currentPage() : null,
         ], fn ($value): bool => $value !== null);
         $exportParams = array_filter([
             'status' => $statusFilter !== 'all' ? $statusFilter : null,
             'q' => $search !== '' ? $search : null,
+            'code' => $codeFilter !== '' ? $codeFilter : null,
+            'name' => $nameFilter !== '' ? $nameFilter : null,
+            'price_min' => $priceMin,
+            'price_max' => $priceMax,
+            'sort' => $sortCol,
+            'dir' => $sortCol !== null ? $sortDir : null,
         ], fn ($value): bool => $value !== null);
+        $statusOptions = [
+            ['value' => '', 'label' => 'Tất cả trạng thái'],
+            ['value' => 'active', 'label' => 'Đang bán'],
+            ['value' => 'hidden', 'label' => 'Đã ẩn'],
+        ];
     @endphp
 
     <x-admin-shell :product-count="$storeTotal">
@@ -58,7 +89,7 @@
                 search-input-id="product-search"
                 search-label="Tìm mã hàng hoặc tên sản phẩm"
                 :reset-url="route('admin.products.index')"
-                :has-server-filters="$hasActiveFilters || $statusFilter !== 'all'"
+                :has-server-filters="$hasActiveFilters || $statusFilter !== 'all' || $sortCol !== null"
                 :export-url="route('admin.products.export', $exportParams)"
                 :empty="$products->isEmpty()"
                 data-products-table
@@ -99,6 +130,22 @@
                     @if ($statusFilter !== 'all')
                         <input type="hidden" name="status" value="{{ $statusFilter }}" data-search-status>
                     @endif
+                    @if ($codeFilter !== '')
+                        <input type="hidden" name="code" value="{{ $codeFilter }}">
+                    @endif
+                    @if ($nameFilter !== '')
+                        <input type="hidden" name="name" value="{{ $nameFilter }}">
+                    @endif
+                    @if ($priceMin !== null)
+                        <input type="hidden" name="price_min" value="{{ $priceMin }}">
+                    @endif
+                    @if ($priceMax !== null)
+                        <input type="hidden" name="price_max" value="{{ $priceMax }}">
+                    @endif
+                    @if ($sortCol !== null)
+                        <input type="hidden" name="sort" value="{{ $sortCol }}">
+                        <input type="hidden" name="dir" value="{{ $sortDir }}">
+                    @endif
                 </x-slot:searchHidden>
 
                 <x-slot:emptyState>
@@ -108,7 +155,11 @@
                             <a class="button" data-editor href="{{ route('admin.products.create') }}">Thêm sản phẩm</a>
                         @elseif ($hasActiveFilters)
                             <h2 data-empty-heading>Không tìm thấy sản phẩm phù hợp</h2>
-                            <p class="muted">Không có sản phẩm nào khớp với "{{ $search }}".</p>
+                            @if ($search !== '')
+                                <p class="muted">Không có sản phẩm nào khớp với "{{ $search }}".</p>
+                            @else
+                                <p class="muted">Không có sản phẩm nào khớp với bộ lọc hiện tại.</p>
+                            @endif
                             <a class="button button-outline" href="{{ route('admin.products.index') }}" data-clear-filters>Xem tất cả</a>
                         @else
                             <h2 data-empty-heading>Không có sản phẩm phù hợp</h2>
@@ -121,14 +172,18 @@
                 <x-slot:head>
                     @php
                         $productColumns = [
-                            ['idx' => 0, 'label' => 'Mã SP', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo mã SP...'],
-                            ['idx' => 1, 'label' => 'Tên sản phẩm', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo tên sản phẩm...'],
-                            ['idx' => 2, 'label' => 'Đơn giá', 'type' => 'number', 'class' => 'col-num', 'placeholder' => 'Lọc theo đơn giá...'],
-                            ['idx' => 3, 'label' => 'Trạng thái', 'type' => 'text', 'class' => '', 'select' => true],
+                            ['idx' => 0, 'label' => 'Mã SP', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo mã SP...', 'server' => 'code', 'value' => $codeFilter],
+                            ['idx' => 1, 'label' => 'Tên sản phẩm', 'type' => 'text', 'class' => '', 'placeholder' => 'Lọc theo tên sản phẩm...', 'server' => 'name', 'value' => $nameFilter],
+                            ['idx' => 2, 'label' => 'Đơn giá', 'type' => 'number', 'class' => 'col-num', 'range' => ['min' => 0, 'max' => $maxUnitPrice, 'current_min' => $priceMin ?? 0, 'current_max' => $priceMax ?? $maxUnitPrice], 'server_range' => 'price'],
+                            ['idx' => 3, 'label' => 'Trạng thái', 'type' => 'text', 'class' => '', 'select' => true, 'server' => 'status'],
                         ];
                     @endphp
                     @foreach ($productColumns as $col)
-                        <th scope="col" class="{{ $col['class'] }}" data-sort-col="{{ $col['idx'] }}" data-sort-type="{{ $col['type'] }}" aria-sort="none">
+                        @php
+                            $serverSortKey = $col['server'] ?? $col['server_range'];
+                            $ariaSort = $sortCol === $serverSortKey ? ($sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+                        @endphp
+                        <th scope="col" class="{{ $col['class'] }}" data-sort-col="{{ $col['idx'] }}" data-sort-type="{{ $col['type'] }}" data-server-sort="{{ $serverSortKey }}" aria-sort="{{ $ariaSort }}">
                             <div class="adt-th-inner">
                                 <button type="button" class="adt-sort-btn" data-sort-trigger>
                                     <span>{{ $col['label'] }}</span>
@@ -152,13 +207,57 @@
                             <div class="adt-col-popover" data-col-popover="{{ $col['idx'] }}" hidden>
                                 <span class="adt-col-popover-label">Lọc theo {{ $col['label'] }}</span>
                                 @if (! empty($col['select']))
-                                    <select class="adt-col-filter" data-col-filter="{{ $col['idx'] }}" data-filter-mode="exact" aria-label="Lọc theo trạng thái">
-                                        <option value="">Tất cả trạng thái</option>
-                                        <option value="active">Đang bán</option>
-                                        <option value="hidden">Đã ẩn</option>
-                                    </select>
+                                    <x-select-dropdown
+                                        :value="$statusFilter === 'all' ? '' : $statusFilter"
+                                        :options="$statusOptions"
+                                        list-label="Lọc theo trạng thái"
+                                        :input-attrs="[
+                                            'data-col-filter' => (string) $col['idx'],
+                                            'data-server-col' => $col['server'],
+                                            'data-filter-mode' => 'exact',
+                                        ]"
+                                    />
+                                @elseif (! empty($col['range']))
+                                    @php
+                                        $rangeMin = (int) ($col['range']['min'] ?? 0);
+                                        $rangeMax = max($rangeMin, (int) ($col['range']['max'] ?? 0));
+                                        $currentMin = max($rangeMin, min($rangeMax, (int) ($col['range']['current_min'] ?? $rangeMin)));
+                                        $currentMax = max($currentMin, min($rangeMax, (int) ($col['range']['current_max'] ?? $rangeMax)));
+                                    @endphp
+                                    <div class="adt-range-filter" data-col-range="{{ $col['idx'] }}" data-server-range="{{ $col['server_range'] }}" data-range-min="{{ $rangeMin }}" data-range-max="{{ $rangeMax }}">
+                                        <div class="adt-range-readout">
+                                            <span data-range-min-label>{{ number_format($currentMin, 0, ',', '.') }} đ</span>
+                                            <span class="adt-range-sep">–</span>
+                                            <span data-range-max-label>{{ number_format($currentMax, 0, ',', '.') }} đ</span>
+                                        </div>
+                                        <div class="adt-range-track">
+                                            <div class="adt-range-fill" data-range-fill></div>
+                                            <input
+                                                type="range"
+                                                class="adt-range-input"
+                                                data-range-bound="min"
+                                                min="{{ $rangeMin }}"
+                                                max="{{ $rangeMax }}"
+                                                step="1"
+                                                value="{{ $currentMin }}"
+                                                aria-label="Đơn giá tối thiểu"
+                                                @disabled($rangeMax <= $rangeMin)
+                                            >
+                                            <input
+                                                type="range"
+                                                class="adt-range-input"
+                                                data-range-bound="max"
+                                                min="{{ $rangeMin }}"
+                                                max="{{ $rangeMax }}"
+                                                step="1"
+                                                value="{{ $currentMax }}"
+                                                aria-label="Đơn giá tối đa"
+                                                @disabled($rangeMax <= $rangeMin)
+                                            >
+                                        </div>
+                                    </div>
                                 @else
-                                    <input class="adt-col-filter" type="text" data-col-filter="{{ $col['idx'] }}" placeholder="{{ $col['placeholder'] }}" aria-label="Lọc theo {{ $col['label'] }}">
+                                    <input class="adt-col-filter" type="text" data-col-filter="{{ $col['idx'] }}" data-server-col="{{ $col['server'] }}" value="{{ $col['value'] ?? '' }}" placeholder="{{ $col['placeholder'] }}" aria-label="Lọc theo {{ $col['label'] }}">
                                 @endif
                                 <div class="adt-col-popover-actions">
                                     <button type="button" class="adt-pop-btn adt-pop-btn-clear" data-col-popover-clear>Xóa</button>
@@ -185,7 +284,7 @@
                                     <strong>{{ $product->name }}</strong>
                                 </div>
                             </td>
-                            <td class="col-num" data-sort-value="{{ (float) $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
+                            <td class="col-num" data-sort-value="{{ (float) $product->unit_price }}" data-filter-value="{{ (float) $product->unit_price }}">{{ $product->formattedUnitPrice() }}</td>
                             <td class="col-status" data-sort-value="{{ $product->statusLabel() }}" data-filter-value="{{ $product->is_active ? 'active' : 'hidden' }}">
                                 <span @class([
                                     'status-badge',

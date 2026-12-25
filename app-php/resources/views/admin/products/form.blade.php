@@ -82,59 +82,32 @@
                     </div>
 
                     @php
-                        $selectedCategory = $categories->first(fn ($c): bool => (string) $c->id === (string) $categoryIdValue);
-                        $selectedCategoryLabel = $selectedCategory ? $selectedCategory->code.' — '.$selectedCategory->name : '-- Chưa phân loại --';
+                        $categoryOptions = collect([
+                            ['value' => '', 'label' => '-- Chưa phân loại --', 'search' => ''],
+                        ])->concat(
+                            $categories->map(fn ($category): array => [
+                                'value' => (string) $category->id,
+                                'label' => $category->code.' — '.$category->name,
+                                'search' => mb_strtolower($category->code.' '.$category->name, 'UTF-8'),
+                            ])
+                        )->all();
                     @endphp
-                    <div class="field" data-category-picker>
+                    <div class="field">
                         <label for="category_id_trigger">Danh mục</label>
-                        <input type="hidden" id="category_id" name="category_id" value="{{ $categoryIdValue ?? '' }}" data-category-value>
-                        <div class="cat-select">
-                            <button type="button" id="category_id_trigger" class="cat-select-trigger"
-                                aria-haspopup="listbox" aria-expanded="false"
-                                @if ($errors->has('category_id')) aria-invalid="true" aria-describedby="category_id-error" @endif
-                                @if ($focusField === 'category_id') autofocus @endif
-                                data-category-trigger>
-                                <span data-category-label>{{ $selectedCategoryLabel }}</span>
-                                <svg class="cat-select-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="m6 9 6 6 6-6"/>
-                                </svg>
-                            </button>
-                            <div class="cat-select-menu" data-category-menu hidden>
-                                <div class="cat-select-search-wrap">
-                                    <input type="search" class="cat-select-search" autocomplete="off"
-                                        placeholder="Tìm mã hoặc tên danh mục..."
-                                        aria-label="Tìm mã hoặc tên danh mục"
-                                        data-category-search>
-                                </div>
-                                <ul class="cat-select-list" role="listbox" aria-label="Danh sách danh mục" data-category-list>
-                                    <li role="option" class="cat-select-option"
-                                        data-category-option
-                                        data-value=""
-                                        data-label="-- Chưa phân loại --"
-                                        data-search=""
-                                        aria-selected="{{ $selectedCategory ? 'false' : 'true' }}">
-                                        <span>-- Chưa phân loại --</span>
-                                        <span class="cat-select-check" aria-hidden="true">✓</span>
-                                    </li>
-                                    @foreach ($categories as $category)
-                                        @php
-                                            $catLabel = $category->code.' — '.$category->name;
-                                            $isSelected = (string) $categoryIdValue === (string) $category->id;
-                                        @endphp
-                                        <li role="option" class="cat-select-option"
-                                            data-category-option
-                                            data-value="{{ $category->id }}"
-                                            data-label="{{ $catLabel }}"
-                                            data-search="{{ mb_strtolower($category->code.' '.$category->name, 'UTF-8') }}"
-                                            aria-selected="{{ $isSelected ? 'true' : 'false' }}">
-                                            <span>{{ $catLabel }}</span>
-                                            <span class="cat-select-check" aria-hidden="true">✓</span>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                                <p class="cat-select-empty" data-category-empty hidden>Không tìm thấy danh mục phù hợp.</p>
-                            </div>
-                        </div>
+                        <x-select-dropdown
+                            id="category_id"
+                            name="category_id"
+                            :value="$categoryIdValue ?? ''"
+                            :options="$categoryOptions"
+                            :searchable="true"
+                            search-placeholder="Tìm mã hoặc tên danh mục..."
+                            search-label="Tìm mã hoặc tên danh mục"
+                            list-label="Danh sách danh mục"
+                            empty-text="Không tìm thấy danh mục phù hợp."
+                            :invalid="$errors->has('category_id')"
+                            :described-by="$errors->has('category_id') ? 'category_id-error' : null"
+                            :autofocus="$focusField === 'category_id'"
+                        />
                         @error('category_id')
                             <small class="error" id="category_id-error" role="alert">{{ $message }}</small>
                         @enderror

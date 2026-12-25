@@ -142,7 +142,7 @@
         if (empty) empty.hidden = true;
         menu.hidden = false;
         trigger?.setAttribute('aria-expanded', 'true');
-        search?.focus();
+        if (search) search.focus();
         const selected = picker.querySelector('[data-category-option][aria-selected="true"]');
         selected?.scrollIntoView({block: 'nearest'});
     }
@@ -156,6 +156,7 @@
             opt.setAttribute('aria-selected', opt === option ? 'true' : 'false');
         });
         closeCategoryPicker(picker, true);
+        valueInput?.dispatchEvent(new Event('change', {bubbles: true}));
     }
 
     document.addEventListener('click', event => {
