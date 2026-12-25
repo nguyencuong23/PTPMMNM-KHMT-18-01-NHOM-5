@@ -4,6 +4,7 @@
     $single = $product->skus->count() === 1 ? $product->skus->first() : null;
     $canAdd = $quickAdd && auth()->check() && $product->is_active && $single?->sellable();
     $name = $product->name;
+    $isWished = auth()->check() && auth()->user()->hasWishlisted($product->id);
 @endphp
 <li class="mp-card" data-product="{{ $product->id }}">
     <div class="mp-card-media">
@@ -23,6 +24,32 @@
             </svg>
             {{ $stock['label'] }}
         </span>
+        @auth
+            <form class="mp-wish-form" method="post" action="{{ route('wishlist.toggle', $product) }}" data-wishlist-form="{{ $product->id }}">
+                @csrf
+                <button
+                    type="submit"
+                    class="mp-wish-btn @if($isWished) is-saved @endif"
+                    data-wishlist-btn
+                    data-product-name="{{ $name }}"
+                    aria-pressed="{{ $isWished ? 'true' : 'false' }}"
+                    aria-label="{{ $isWished ? 'Bỏ yêu thích ' : 'Lưu yêu thích ' }}{{ $name }}"
+                    title="{{ $isWished ? 'Bỏ khỏi danh sách yêu thích' : 'Lưu vào danh sách yêu thích' }}"
+                >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                    </svg>
+                </button>
+            </form>
+        @else
+            <div class="mp-wish-link-wrap">
+                <a class="mp-wish-btn" href="{{ route('login') }}" aria-label="Đăng nhập để lưu yêu thích {{ $name }}" title="Đăng nhập để lưu yêu thích">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                    </svg>
+                </a>
+            </div>
+        @endauth
         @if ($canAdd)
             <form class="mp-quick-add-form" method="post" action="{{ route('cart.add', $product) }}">
                 @csrf

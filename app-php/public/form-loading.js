@@ -13,7 +13,7 @@
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) return;
         if (form.method.toLowerCase() !== 'post') return;
-        if (form.classList.contains('cart-stepper-form')) return;
+        if (form.classList.contains('cart-stepper-form') || form.hasAttribute('data-wishlist-form')) return;
 
         if (form.dataset.submitting === 'true') {
             event.preventDefault();
