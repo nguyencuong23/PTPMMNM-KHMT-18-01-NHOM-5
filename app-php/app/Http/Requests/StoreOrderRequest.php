@@ -24,6 +24,8 @@ class StoreOrderRequest extends FormRequest
             'payment_method' => ['required', 'in:cod'],
             'checkout_key' => ['required', 'uuid'],
             'version' => ['required', 'string', 'size:64'],
+            'lines' => ['sometimes', 'required', 'array', 'min:1'],
+            'lines.*' => ['required', 'integer', 'min:1', 'distinct'],
             'quoted_fee' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
         ];
     }

@@ -15,7 +15,8 @@ class CheckoutController extends Controller
 {
     public function create(Request $request)
     {
-        $priced = Cart::price($request->user());
+        $selected = $request->boolean('selected') ? $request->session()->get('cart_selection', []) : null;
+        $priced = Cart::price($request->user(), only: $selected);
         if (! $priced['available'] || ! $priced['items']) {
             return redirect()->route('cart')->with('error', 'Vui lòng kiểm tra sản phẩm và số lượng trong giỏ trước khi đặt hàng.');
         }

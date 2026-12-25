@@ -141,11 +141,28 @@ class ShopController extends Controller
         $hasMoreSuggestions = is_array($raw) && count($raw) > 10;
         $suggestions = is_array($raw) ? array_slice($raw, 0, 10) : $raw;
 
+        $selected = $request->session()->get('cart_selection', []);
+
         return view('cart', $cart + [
             'page' => $page,
+            'selected' => $selected,
+            'selection' => Cart::selection($cart, $selected),
             'suggestions' => $suggestions,
             'hasMoreSuggestions' => $hasMoreSuggestions,
         ]);
+    }
+
+    public function select(Request $request)
+    {
+        $data = $request->validate(['line' => 'required|integer', 'checked' => 'sometimes|boolean', 'page' => 'required|integer|min:1']);
+        $line = (int) $data['line'];
+        $selected = array_diff($request->session()->get('cart_selection', []), [$line]);
+        if ($request->boolean('checked') && $request->user()->cartItems()->whereKey($line)->exists()) {
+            $selected[] = $line;
+        }
+        $request->session()->put('cart_selection', array_values($selected));
+
+        return redirect()->route('cart', ['page' => $data['page']]);
     }
 
     public function suggestions(Request $request, Recommender $recommender)
@@ -260,12 +277,15 @@ class ShopController extends Controller
             }
             if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
                 $cart = Cart::price($user, true);
+                $selection = Cart::selection($cart, $request->session()->get('cart_selection', []));
                 $line = collect($cart['items'])->firstWhere('lineId', $item->id);
 
                 return response()->json([
                     'ok' => true, 'quantity' => $line['quantity'], 'version' => $cart['version'],
                     'subtotal_formatted' => Cart::display(Cart::decimal($line['subtotal'])),
                     'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
+                    'selected_qty' => $selection['quantity'],
+                    'selected_total' => Cart::display(Cart::decimal($selection['total'])),
                     'total_qty' => array_sum(array_column($cart['items'], 'quantity')),
                 ]);
             }

@@ -50,9 +50,11 @@
                 document.querySelector('[data-cart-error]').hidden = true;
                 if (qtyEl) qtyEl.textContent = String(data.quantity);
                 if (subtotalEl && data.subtotal_formatted) subtotalEl.textContent = data.subtotal_formatted;
-                if (totalHeading && data.total_formatted) {
-                    totalHeading.textContent = `Tạm tính ${data.total_formatted}`;
+                if (totalHeading && data.selected_total) {
+                    totalHeading.textContent = `Tạm tính ${data.selected_total}`;
                 }
+                const selectedQty = document.querySelector('[data-cart-selected-qty]');
+                if (selectedQty) selectedQty.textContent = `${data.selected_qty} sản phẩm`;
                 qtyLabels.forEach((el) => {
                     const fmt = el.getAttribute('data-cart-total-qty');
                     el.textContent = fmt === 'parens' ? `(${data.total_qty} sản phẩm)` : `${data.total_qty} sản phẩm`;
