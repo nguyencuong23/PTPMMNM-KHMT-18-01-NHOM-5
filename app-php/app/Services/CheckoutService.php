@@ -23,7 +23,7 @@ class CheckoutService
 
             $priced = $buyNow !== null
                 ? Cart::priceSingle((int) $buyNow['product_id'], (int) $buyNow['sku_id'], (int) $buyNow['quantity'], $buyNow['quoted_price'] ?? null, true)
-                : Cart::price($user, true);
+                : Cart::price($user, true, only: $data['lines'] ?? null);
             if (! $priced['available'] || ! $priced['items'] || $data['version'] !== $priced['version']) {
                 throw ValidationException::withMessages([
                     'version' => $buyNow !== null
@@ -79,7 +79,7 @@ class CheckoutService
                 'order_id' => $id, 'user_id' => $user->id, 'note' => 'Khách hàng đặt đơn.',
             ]);
             if ($buyNow === null) {
-                $cart->delete();
+                $cart->whereIn('id', array_column($priced['items'], 'lineId'))->delete();
             }
 
             return $code;

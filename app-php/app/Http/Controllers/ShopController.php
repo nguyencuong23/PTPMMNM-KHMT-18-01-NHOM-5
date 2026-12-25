@@ -162,16 +162,38 @@ class ShopController extends Controller
 
     public function cart(Request $request, Recommender $recommender)
     {
-        $cart = Cart::price($request->user());
-        $codes = collect($cart['items'])->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values();
-        $raw = $recommender->suggest($codes->all(), 11, true);
+        $page = $request->user()->cartItems()->orderBy('sku_id')->orderBy('id')->paginate(10, ['id']);
+        if ($page->currentPage() > $page->lastPage()) {
+            return redirect()->route('cart', ['page' => $page->lastPage()]);
+        }
+        $cart = Cart::price($request->user(), lineIds: $page->pluck('id')->all());
+
+        $raw = $recommender->suggest($cart['codes'], 11, true);
         $hasMoreSuggestions = is_array($raw) && count($raw) > 10;
         $suggestions = is_array($raw) ? array_slice($raw, 0, 10) : $raw;
 
+        $selected = $request->session()->get('cart_selection', []);
+
         return view('cart', $cart + [
+            'page' => $page,
+            'selected' => $selected,
+            'selection' => Cart::selection($cart, $selected),
             'suggestions' => $suggestions,
             'hasMoreSuggestions' => $hasMoreSuggestions,
         ]);
+    }
+
+    public function select(Request $request)
+    {
+        $data = $request->validate(['line' => 'required|integer', 'checked' => 'sometimes|boolean', 'page' => 'required|integer|min:1']);
+        $line = (int) $data['line'];
+        $selected = array_diff($request->session()->get('cart_selection', []), [$line]);
+        if ($request->boolean('checked') && $request->user()->cartItems()->whereKey($line)->exists()) {
+            $selected[] = $line;
+        }
+        $request->session()->put('cart_selection', array_values($selected));
+
+        return redirect()->route('cart', ['page' => $data['page']]);
     }
 
     public function suggestions(Request $request, Recommender $recommender)
@@ -219,9 +241,11 @@ class ShopController extends Controller
         $user = $request->user();
 
         return Cart::change($user, function ($items) use ($user, $request, $id, $action) {
+            $page = $request->integer('page');
+            $params = $page > 1 ? ['page' => $page] : [];
             $fail = fn ($message, bool $goBack = false) => $action === 'add' && $request->expectsJson()
                 ? response()->json(['message' => $message], 422)
-                : ($goBack ? back() : redirect()->route('cart'))->with('error', $message);
+                : ($goBack ? back() : redirect()->route('cart', $params))->with('error', $message);
             if ($request->has('version') && Cart::price($user, true)['version'] !== $request->input('version')) {
                 return $fail('Giỏ hàng, giá hoặc tồn kho đã thay đổi. Vui lòng kiểm tra lại.');
             }
@@ -235,7 +259,7 @@ class ShopController extends Controller
             if (! $sku && $action === 'remove' && $request->filled('line_id')) {
                 $items->whereKey($request->integer('line_id'))->where('product_id', $id)->whereNull('sku_id')->delete();
 
-                return redirect()->route('cart');
+                return redirect()->route('cart', $params);
             }
             if (! $sku) {
                 return $fail('Vui lòng chọn đúng quy cách sản phẩm.', true);
@@ -284,12 +308,15 @@ class ShopController extends Controller
             }
             if ($request->expectsJson() && in_array($action, ['plus', 'minus'], true)) {
                 $cart = Cart::price($user, true);
+                $selection = Cart::selection($cart, $request->session()->get('cart_selection', []));
                 $line = collect($cart['items'])->firstWhere('lineId', $item->id);
 
                 return response()->json([
                     'ok' => true, 'quantity' => $line['quantity'], 'version' => $cart['version'],
                     'subtotal_formatted' => Cart::display(Cart::decimal($line['subtotal'])),
                     'total_formatted' => Cart::display(Cart::decimal($cart['total'])),
+                    'selected_qty' => $selection['quantity'],
+                    'selected_total' => Cart::display(Cart::decimal($selection['total'])),
                     'total_qty' => array_sum(array_column($cart['items'], 'quantity')),
                 ]);
             }
@@ -298,7 +325,7 @@ class ShopController extends Controller
                 return response()->noContent();
             }
 
-            return $action === 'add' ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.') : redirect()->route('cart');
+            return $action === 'add' ? back()->with('status', 'Đã thêm sản phẩm vào giỏ.') : redirect()->route('cart', $params);
         });
     }
 }

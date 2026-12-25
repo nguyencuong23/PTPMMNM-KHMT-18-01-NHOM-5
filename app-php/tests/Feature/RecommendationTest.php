@@ -125,6 +125,7 @@ class RecommendationTest extends TestCase
             fn ($items) => array_column($items, 'stock_code') === ['Y', 'X', 'Z'])
             ->assertDontSee('Xem hóa đơn mua cùng');
         Http::assertSent(fn ($request) => $request->data() === ['codes' => ['A']]);
+        $this->post('/cart/selection', ['line' => $user->cartItems()->sole()->id, 'checked' => 1, 'page' => 1])->assertRedirect();
         $this->get('/cart')->assertSee('Thử lại')->assertSee('Tiếp tục đặt hàng');
     }
 
@@ -167,6 +168,7 @@ class RecommendationTest extends TestCase
         $this->actingAs($buyer)->get('/cart')->assertOk()
             ->assertSee('href="'.route('cart').'">Thử lại</a>', false);
         $this->patch("/cart/$item->id", ['action' => 'plus'])->assertRedirect('/cart');
+        $this->post('/cart/selection', ['line' => $buyer->cartItems()->sole()->id, 'checked' => 1, 'page' => 1])->assertRedirect();
         $this->get('/cart')->assertSee('24.000 đ')->assertSee('Thử lại')->assertSee('Tiếp tục đặt hàng');
         $this->patch("/cart/$item->id", ['action' => 'remove'])->assertRedirect('/cart');
         $this->get('/cart')->assertDontSee('Có thể bạn cũng thích')->assertDontSee('Thử lại');

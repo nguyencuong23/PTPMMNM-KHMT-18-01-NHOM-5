@@ -22,6 +22,10 @@
         @csrf
         @if (!empty($buyNowProductId))
             <input type="hidden" name="checkout_mode" value="buy_now">
+        @else
+            @foreach ($priced['items'] as $line)
+                <input type="hidden" name="lines[]" value="{{ $line['lineId'] }}">
+            @endforeach
         @endif
         <input type="hidden" name="version" value="{{ $priced['version'] }}">
         <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">

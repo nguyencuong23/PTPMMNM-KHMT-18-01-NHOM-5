@@ -51,9 +51,67 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
-    private function checkout(?string $version = null)
+    public function test_cart_pages_keep_totals_and_recover_from_an_empty_last_page(): void
     {
-        return $this->post('/checkout', [
+        $buyer = User::factory()->create();
+        foreach (Product::factory()->count(11)->create() as $product) {
+            $buyer->cartItems()->create([
+                'product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 2,
+            ]);
+        }
+        $first = $this->actingAs($buyer)->get('/cart')->assertOk();
+        $second = $this->get('/cart?page=2')->assertOk();
+        $this->assertCount(10, $first->viewData('items'));
+        $this->assertCount(1, $second->viewData('items'));
+        $this->assertSame(22, $second->viewData('totalQty'));
+
+        $this->assertSame($first->viewData('total'), $second->viewData('total'));
+        $this->assertSame($first->viewData('version'), $second->viewData('version'));
+        $this->assertSame(\App\Cart::price($buyer)['version'], $second->viewData('version'));
+        $last = $second->viewData('items')[0];
+        $this->assertNotContains($last['lineId'], array_column($first->viewData('items'), 'lineId'));
+        $buyer->cartItems()->whereKey($last['lineId'])->delete();
+        $this->get('/cart?page=2')->assertRedirect('/cart?page=1');
+    }
+
+    public function test_cart_pages_keep_a_selection_and_checkout_only_its_lines(): void
+    {
+        $buyer = User::factory()->create();
+        foreach (Product::factory()->count(11)->create() as $product) {
+            $buyer->cartItems()->create([
+                'product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 2,
+            ]);
+        }
+        $first = $this->actingAs($buyer)->get('/cart')->assertOk();
+        $second = $this->get('/cart?page=2')->assertOk();
+        $this->assertCount(10, $first->viewData('items'));
+        $this->assertCount(1, $second->viewData('items'));
+        $this->assertSame(22, $second->viewData('totalQty'));
+        $firstId = $first->viewData('items')[0]['lineId'];
+        $secondId = $second->viewData('items')[0]['lineId'];
+        $this->post('/cart/selection', ['line' => $firstId, 'checked' => 1, 'page' => 1])->assertRedirect();
+        $this->post('/cart/selection', ['line' => $secondId, 'checked' => 1, 'page' => 2])->assertRedirect();
+        $this->get('/cart?page=2')->assertViewHas('selection', fn ($selection) => $selection['quantity'] === 4);
+        $this->post('/cart/selection', ['line' => $firstId, 'page' => 1])->assertRedirect();
+        $this->get('/cart?page=2')->assertViewHas('selection', fn ($selection) => $selection['quantity'] === 2);
+        $this->post('/cart/selection', ['line' => $firstId, 'checked' => 1, 'page' => 1])->assertRedirect();
+        $priced = $this->get('/checkout?selected=1')->assertOk()->viewData('priced');
+        $this->assertSame([$firstId, $secondId], array_column($priced['items'], 'lineId'));
+        $this->checkout($priced['version'], ['lines' => [$firstId, $secondId]])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('order_items', 2);
+        $this->assertDatabaseCount('cart_items', 9);
+        $this->get('/cart?page=2')->assertRedirect('/cart?page=1');
+    }
+
+    private function selectCartProduct(Product $product): void
+    {
+        $line = DB::table('cart_items')->where('product_id', $product->id)->sole();
+        $this->post('/cart/selection', ['line' => $line->id, 'checked' => 1, 'page' => 1])->assertRedirect();
+    }
+
+    private function checkout(?string $version = null, array $extra = [])
+    {
+        return $this->post('/checkout', $extra + [
             'version' => $version ?? $this->get('/cart')->viewData('version'),
             'checkout_key' => (string) Str::uuid(), 'recipient_name' => 'Người nhận',
             'phone' => '0901234567', 'province' => 'Hà Nội', 'ward' => 'Phường Ba Đình', 'address' => 'Số 1',
@@ -145,10 +203,12 @@ class ShoppingTest extends TestCase
         $this->get("/products/$brush->id")->assertSee('Bàn chải')->assertSee('20.000 VNĐ');
         $this->post("/cart/$brush->id")->assertRedirect("/products/$brush->id")->assertSessionHas('status');
         $this->flushSession();
+        $this->selectCartProduct($brush);
         $this->get('/cart')->assertSee('Tạm tính 20.000 đ');
         $this->patch("/cart/$brush->id", ['action' => 'plus']);
         $this->get('/cart')->assertSee('Tạm tính 40.000 đ');
         $this->post("/cart/$paste->id");
+        $this->selectCartProduct($paste);
         $this->get('/cart')->assertSee('Tạm tính 75.000 đ');
         $this->patch("/cart/$paste->id", ['action' => 'remove']);
         $this->get('/cart')->assertSee('Tạm tính 40.000 đ')->assertDontSee('Kem đánh răng');
@@ -196,6 +256,7 @@ class ShoppingTest extends TestCase
         $product->update(['unit_price' => 21500]);
         $this->patch("/cart/$product->id", ['action' => 'accept', 'version' => $this->get('/cart')->viewData('version')]);
         $this->patch("/cart/$product->id", ['action' => 'plus']);
+        $this->selectCartProduct($product);
         $version = $this->get('/cart')->assertSee('Tạm tính 43.000 đ')->viewData('version');
         $product->update(['unit_price' => '21000.50']);
         $this->checkout($version)->assertSessionHasErrors('version');

@@ -27,12 +27,12 @@
         $isAdmin = request()->routeIs('admin', 'admin.*');
         $theme = $isAdmin ? 'admin-theme.css' : 'store-theme.css';
         $miniCartItems = (! $isAdmin && auth()->check())
-            ? auth()->user()->cartItems()->with(['product','sku.product'])->latest('id')->get()
+            ? auth()->user()->cartItems()->with(['product','sku.product'])->latest('id')->when(request()->routeIs('cart'), fn ($query) => $query->limit(5))->get()
             : collect();
         $cartCount = $isAdmin
             ? (auth()->user()?->cartItems()->sum('quantity') ?? 0)
-            : (int) $miniCartItems->sum('quantity');
-        $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
+            : (request()->routeIs('cart') ? $totalQty : (int) $miniCartItems->sum('quantity'));
+        $miniCartTotal = request()->routeIs('cart') ? $total / 100 : (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
         $wishlistCount = (! $isAdmin && auth()->check())
             ? (request()->routeIs('home', 'products.show')
                 ? count(auth()->user()->wishlistIdMap())
