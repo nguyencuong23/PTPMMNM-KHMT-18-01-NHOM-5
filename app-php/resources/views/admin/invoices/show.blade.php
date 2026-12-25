@@ -13,7 +13,7 @@
                 <h1>Hóa đơn {{ $invoice->invoice_no }}</h1>
                 <p class="muted">Ngày hóa đơn: {{ $invoice->formattedInvoiceDate() }}</p>
             </div>
-            <a class="button button-outline" href="{{ route('admin.invoices.index', $returnParams) }}">Quay lại lịch sử bán</a>
+            <a class="button button-outline" href="{{ route('admin.invoices.index', $returnParams) }}">Quay lại danh sách hóa đơn</a>
         </div>
 
         <section class="preview-summary-grid invoice-meta-grid" aria-label="Tóm tắt hóa đơn">

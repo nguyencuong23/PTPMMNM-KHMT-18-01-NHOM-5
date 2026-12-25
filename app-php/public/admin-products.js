@@ -22,21 +22,14 @@
     function buildFilterUrl(form) {
         const url = new URL(form.action, window.location.origin);
         const formData = new FormData(form);
-        const status = normalizeFilter(formData.get('status'));
-        const query = String(formData.get('q') || '').trim();
 
-        if (status !== 'all') {
-            url.searchParams.set('status', status);
-        }
-        if (query !== '') {
-            url.searchParams.set('q', query);
-        }
-        ['code', 'name', 'price_min', 'price_max', 'sort', 'dir'].forEach((key) => {
-            const val = String(formData.get(key) || '').trim();
-            if (val !== '') {
-                url.searchParams.set(key, val);
+        for (const [key, rawValue] of formData.entries()) {
+            const val = String(rawValue || '').trim();
+            if (val === '' || (key === 'status' && val === 'all')) {
+                continue;
             }
-        });
+            url.searchParams.set(key, val);
+        }
 
         return url.toString();
     }
@@ -264,13 +257,20 @@
             const popover = popClear.closest('[data-col-popover]');
             const serverInput = popover?.querySelector('[data-server-col]');
             const serverRange = popover?.querySelector('[data-server-range]');
+            const serverDateRange = popover?.querySelector('[data-server-date-range]');
             if (serverInput) {
                 clearTimeout(filterDebounce);
                 navigateWithParams({ [serverInput.dataset.serverCol]: '' });
                 return;
             }
+            if (serverDateRange) {
+                const prefix = serverDateRange.dataset.serverDateRange;
+                navigateWithParams({ [`${prefix}_from`]: '', [`${prefix}_to`]: '' });
+                return;
+            }
             if (serverRange) {
-                navigateWithParams({ price_min: '', price_max: '' });
+                const prefix = serverRange.dataset.serverRange;
+                navigateWithParams({ [`${prefix}_min`]: '', [`${prefix}_max`]: '' });
                 return;
             }
         }
@@ -299,7 +299,7 @@
     });
 
     panel.addEventListener('input', (event) => {
-        const input = event.target.closest('[data-server-col="code"], [data-server-col="name"]');
+        const input = event.target.closest('input[data-server-col]:not([type="hidden"])');
         if (!input || !panel.contains(input)) {
             return;
         }
@@ -315,7 +315,7 @@
         if (event.key !== 'Enter') {
             return;
         }
-        const input = event.target.closest('[data-server-col="code"], [data-server-col="name"]');
+        const input = event.target.closest('input[data-server-col]:not([type="hidden"])');
         if (!input || !panel.contains(input)) {
             return;
         }
@@ -325,22 +325,36 @@
     });
 
     panel.addEventListener('change', (event) => {
-        const statusInput = event.target.closest('[data-server-col="status"]');
-        if (statusInput && panel.contains(statusInput)) {
-            navigateWithParams({ status: statusInput.value });
+        const selectInput = event.target.closest('input[type="hidden"][data-server-col]');
+        if (selectInput && panel.contains(selectInput)) {
+            navigateWithParams({ [selectInput.dataset.serverCol]: selectInput.value });
             return;
         }
 
-        const rangeBound = event.target.closest('[data-server-range="price"] [data-range-bound]');
+        const dateBound = event.target.closest('[data-server-date-range] [data-date-bound]');
+        if (dateBound && panel.contains(dateBound)) {
+            const dateEl = dateBound.closest('[data-server-date-range]');
+            const prefix = dateEl.dataset.serverDateRange;
+            const fromVal = (dateEl.querySelector('[data-date-bound="from"]')?.value || '').trim();
+            const toVal = (dateEl.querySelector('[data-date-bound="to"]')?.value || '').trim();
+            navigateWithParams({
+                [`${prefix}_from`]: fromVal,
+                [`${prefix}_to`]: toVal,
+            });
+            return;
+        }
+
+        const rangeBound = event.target.closest('[data-server-range] [data-range-bound]');
         if (rangeBound && panel.contains(rangeBound)) {
-            const rangeEl = rangeBound.closest('[data-server-range="price"]');
+            const rangeEl = rangeBound.closest('[data-server-range]');
+            const prefix = rangeEl.dataset.serverRange;
             const rangeMin = Number(rangeEl.dataset.rangeMin || 0);
             const rangeMax = Math.max(rangeMin, Number(rangeEl.dataset.rangeMax || 0));
             const minVal = Number(rangeEl.querySelector('[data-range-bound="min"]')?.value ?? rangeMin);
             const maxVal = Number(rangeEl.querySelector('[data-range-bound="max"]')?.value ?? rangeMax);
             navigateWithParams({
-                price_min: minVal > rangeMin ? String(minVal) : '',
-                price_max: maxVal < rangeMax ? String(maxVal) : '',
+                [`${prefix}_min`]: minVal > rangeMin ? String(minVal) : '',
+                [`${prefix}_max`]: maxVal < rangeMax ? String(maxVal) : '',
             });
         }
     });

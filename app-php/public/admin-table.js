@@ -1,8 +1,72 @@
 (() => {
     const vndFormatter = new Intl.NumberFormat('vi-VN');
 
-    function formatVnd(value) {
-        return `${vndFormatter.format(value)} đ`;
+    function formatRangeValue(value, unit) {
+        return `${vndFormatter.format(value)}${unit}`;
+    }
+
+    function syncRangeUI(rangeEl, changedBound = null) {
+        const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
+        const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
+        const minInput = rangeEl.querySelector('[data-range-bound="min"]');
+        const maxInput = rangeEl.querySelector('[data-range-bound="max"]');
+        const minLabel = rangeEl.querySelector('[data-range-min-label]');
+        const maxLabel = rangeEl.querySelector('[data-range-max-label]');
+        const fill = rangeEl.querySelector('[data-range-fill]');
+        if (!minInput || !maxInput) return { rangeMin, rangeMax, minVal: rangeMin, maxVal: rangeMax };
+
+        let minVal = Number(minInput.value);
+        let maxVal = Number(maxInput.value);
+
+        if (changedBound === 'min' && minVal > maxVal) {
+            minVal = maxVal;
+            minInput.value = String(minVal);
+        } else if (changedBound === 'max' && maxVal < minVal) {
+            maxVal = minVal;
+            maxInput.value = String(maxVal);
+        }
+
+        const unit = rangeEl.hasAttribute('data-range-unit') ? rangeEl.getAttribute('data-range-unit') : ' đ';
+        if (minLabel) minLabel.textContent = formatRangeValue(minVal, unit);
+        if (maxLabel) maxLabel.textContent = formatRangeValue(maxVal, unit);
+
+        if (fill) {
+            const span = rangeMax - rangeMin;
+            if (span <= 0) {
+                fill.style.left = '0%';
+                fill.style.width = '100%';
+            } else {
+                const leftPct = ((minVal - rangeMin) / span) * 100;
+                const rightPct = ((maxVal - rangeMin) / span) * 100;
+                fill.style.left = `${leftPct}%`;
+                fill.style.width = `${Math.max(0, rightPct - leftPct)}%`;
+            }
+        }
+
+        minInput.style.zIndex = (rangeMax > rangeMin && minVal >= rangeMax) ? '4' : '';
+
+        return { rangeMin, rangeMax, minVal, maxVal };
+    }
+
+    function initStandaloneRanges(scope = document) {
+        scope.querySelectorAll('[data-standalone-range]').forEach((rangeEl) => {
+            if (rangeEl.dataset.rangeInit === '1') return;
+            rangeEl.dataset.rangeInit = '1';
+
+            const syncHidden = ({ rangeMin, rangeMax, minVal, maxVal }) => {
+                const hiddenMin = rangeEl.querySelector('[data-range-hidden="min"]');
+                const hiddenMax = rangeEl.querySelector('[data-range-hidden="max"]');
+                if (hiddenMin) hiddenMin.value = minVal > rangeMin ? String(minVal) : '';
+                if (hiddenMax) hiddenMax.value = maxVal < rangeMax ? String(maxVal) : '';
+            };
+
+            syncRangeUI(rangeEl);
+            rangeEl.querySelectorAll('[data-range-bound]').forEach((input) => {
+                input.addEventListener('input', () => {
+                    syncHidden(syncRangeUI(rangeEl, input.getAttribute('data-range-bound')));
+                });
+            });
+        });
     }
 
     function initAdminTables(scope = document) {
@@ -66,48 +130,6 @@
                 popover.style.top = `${top}px`;
             }
 
-            function syncRangeUI(rangeEl, changedBound = null) {
-                const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
-                const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
-                const minInput = rangeEl.querySelector('[data-range-bound="min"]');
-                const maxInput = rangeEl.querySelector('[data-range-bound="max"]');
-                const minLabel = rangeEl.querySelector('[data-range-min-label]');
-                const maxLabel = rangeEl.querySelector('[data-range-max-label]');
-                const fill = rangeEl.querySelector('[data-range-fill]');
-                if (!minInput || !maxInput) return { rangeMin, rangeMax, minVal: rangeMin, maxVal: rangeMax };
-
-                let minVal = Number(minInput.value);
-                let maxVal = Number(maxInput.value);
-
-                if (changedBound === 'min' && minVal > maxVal) {
-                    minVal = maxVal;
-                    minInput.value = String(minVal);
-                } else if (changedBound === 'max' && maxVal < minVal) {
-                    maxVal = minVal;
-                    maxInput.value = String(maxVal);
-                }
-
-                if (minLabel) minLabel.textContent = formatVnd(minVal);
-                if (maxLabel) maxLabel.textContent = formatVnd(maxVal);
-
-                if (fill) {
-                    const span = rangeMax - rangeMin;
-                    if (span <= 0) {
-                        fill.style.left = '0%';
-                        fill.style.width = '100%';
-                    } else {
-                        const leftPct = ((minVal - rangeMin) / span) * 100;
-                        const rightPct = ((maxVal - rangeMin) / span) * 100;
-                        fill.style.left = `${leftPct}%`;
-                        fill.style.width = `${Math.max(0, rightPct - leftPct)}%`;
-                    }
-                }
-
-                minInput.style.zIndex = (rangeMax > rangeMin && minVal >= rangeMax) ? '4' : '';
-
-                return { rangeMin, rangeMax, minVal, maxVal };
-            }
-
             function resetRangeEl(rangeEl) {
                 const rangeMin = Number(rangeEl.getAttribute('data-range-min') || 0);
                 const rangeMax = Math.max(rangeMin, Number(rangeEl.getAttribute('data-range-max') || 0));
@@ -132,9 +154,13 @@
                     const col = btn.getAttribute('data-col-filter-trigger');
                     const input = root.querySelector(`[data-col-filter="${col}"]`);
                     const rangeEl = root.querySelector(`[data-col-range="${col}"]`);
+                    const dateRangeEl = root.querySelector(`[data-col-date-range="${col}"]`);
                     const inputActive = Boolean(input && (input.value || '').trim() !== '');
                     const rangeActive = Boolean(rangeEl && isRangeActive(rangeEl));
-                    btn.classList.toggle('is-filtered', inputActive || rangeActive);
+                    const dateActive = Boolean(
+                        dateRangeEl && Array.from(dateRangeEl.querySelectorAll('[data-date-bound]')).some((el) => (el.value || '').trim() !== '')
+                    );
+                    btn.classList.toggle('is-filtered', inputActive || rangeActive || dateActive);
                 });
             }
 
@@ -176,9 +202,19 @@
                 popover.querySelector('[data-col-popover-clear]')?.addEventListener('click', () => {
                     const input = popover.querySelector('[data-col-filter]');
                     const rangeEl = popover.querySelector('[data-col-range]');
-                    const isServer = Boolean(input?.hasAttribute('data-server-col') || rangeEl?.hasAttribute('data-server-range'));
+                    const dateRangeEl = popover.querySelector('[data-col-date-range]');
+                    const isServer = Boolean(
+                        input?.hasAttribute('data-server-col')
+                        || rangeEl?.hasAttribute('data-server-range')
+                        || dateRangeEl?.hasAttribute('data-server-date-range')
+                    );
                     if (input) input.value = '';
                     if (rangeEl) resetRangeEl(rangeEl);
+                    if (dateRangeEl) {
+                        dateRangeEl.querySelectorAll('[data-date-bound]').forEach((el) => {
+                            el.value = '';
+                        });
+                    }
                     if ((input || rangeEl) && !isServer) {
                         applyFiltersAndSort();
                     }
@@ -377,4 +413,5 @@
 
     window.initAdminTables = initAdminTables;
     initAdminTables(document);
+    initStandaloneRanges(document);
 })();

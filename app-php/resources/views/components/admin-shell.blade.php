@@ -144,7 +144,6 @@
                     <li>
                         <a class="adm-sublink" href="{{ route('admin.invoices.index') }}" @if (request()->routeIs('admin.invoices.index', 'admin.invoices.show')) aria-current="page" @endif>
                             Danh sách hóa đơn
-                            <span class="sidebar-count">{{ number_format($invoiceCount, 0, ',', '.') }}</span>
                         </a>
                     </li>
                 </ul>
