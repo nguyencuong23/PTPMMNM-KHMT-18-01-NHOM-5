@@ -6,9 +6,6 @@
     <script defer src="{{ asset('cart-ajax.js') }}?v={{ filemtime(public_path('cart-ajax.js')) }}"></script>
 @endpush
 @section('content')
-@php
-    $totalQty = $items ? array_sum(array_column($items, 'quantity')) : 0;
-@endphp
 <section class="wrap cart-page">
     <nav class="mp-breadcrumb" aria-label="Đường dẫn">
         <a href="{{ route('home') }}">Trang chủ</a>
@@ -77,6 +74,7 @@
                                             <form class="cart-switch" method="post" action="{{ route('cart.update', $product) }}">
                                                 @csrf @method('PATCH')
                                                 <input type="hidden" name="version" value="{{ $version }}">
+                                <input type="hidden" name="page" value="{{ $page->currentPage() }}">
                                 <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
                                                 <select class="choice" name="target_sku_id" aria-label="Quy cách {{ $product->name }}">
                                                     @foreach ($product->skus as $option)
@@ -96,6 +94,7 @@
                             <form class="cart-stepper-form" aria-label="{{ $product?->name }} {{ $sku?->label ?: $sku?->code }}" data-line="{{ $item['lineId'] }}" data-limit="{{ min(999, $sku?->stock ?? 0) }}"  id="quantity-{{ $item['lineId'] }}" method="post" action="{{ route('cart.update', $item['id']) }}">
                                 @csrf @method('PATCH')
                                 <input type="hidden" name="version" value="{{ $version }}">
+                                <input type="hidden" name="page" value="{{ $page->currentPage() }}">
                                 <input type="hidden" name="sku_id" value="{{ $sku?->id }}">
                                 <input type="hidden" name="line_id" value="{{ $item['lineId'] }}">
                                 <div class="cart-stepper-group">
@@ -139,6 +138,7 @@
                         </li>
                     @endforeach
                 </ul>
+                <x-pagination :paginator="$page" label="Phân trang giỏ hàng" unit="dòng sản phẩm" />
             </div>
 
             <aside class="cart-receipt" aria-label="Tóm tắt và xác nhận đơn hàng">

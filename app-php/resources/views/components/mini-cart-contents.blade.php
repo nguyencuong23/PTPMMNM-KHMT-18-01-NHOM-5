@@ -46,8 +46,9 @@
 
     <div class="mp-mini-cart-foot">
         <div class="mp-mini-cart-total">
-            @if ($miniCartItems->count() > 5)
-                <span class="mp-mini-cart-more">Còn {{ $miniCartItems->count() - 5 }} sản phẩm khác</span>
+            @php($miniCartLineCount = request()->routeIs('cart') ? $page->total() : $miniCartItems->count())
+            @if ($miniCartLineCount > 5)
+                <span class="mp-mini-cart-more">Còn {{ $miniCartLineCount - 5 }} sản phẩm khác</span>
             @else
                 <span class="mp-mini-cart-more">Tạm tính</span>
             @endif

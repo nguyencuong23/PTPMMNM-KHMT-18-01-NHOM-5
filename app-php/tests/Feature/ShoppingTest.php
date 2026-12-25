@@ -51,6 +51,29 @@ class ShoppingTest extends TestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
+    public function test_cart_pages_keep_totals_and_recover_from_an_empty_last_page(): void
+    {
+        $buyer = User::factory()->create();
+        foreach (Product::factory()->count(11)->create() as $product) {
+            $buyer->cartItems()->create([
+                'product_id' => $product->id, 'sku_id' => $product->skus()->first()->id, 'quantity' => 2,
+            ]);
+        }
+        $first = $this->actingAs($buyer)->get('/cart')->assertOk();
+        $second = $this->get('/cart?page=2')->assertOk();
+        $this->assertCount(10, $first->viewData('items'));
+        $this->assertCount(1, $second->viewData('items'));
+        $this->assertSame(22, $second->viewData('totalQty'));
+
+        $this->assertSame($first->viewData('total'), $second->viewData('total'));
+        $this->assertSame($first->viewData('version'), $second->viewData('version'));
+        $this->assertSame(\App\Cart::price($buyer)['version'], $second->viewData('version'));
+        $last = $second->viewData('items')[0];
+        $this->assertNotContains($last['lineId'], array_column($first->viewData('items'), 'lineId'));
+        $buyer->cartItems()->whereKey($last['lineId'])->delete();
+        $this->get('/cart?page=2')->assertRedirect('/cart?page=1');
+    }
+
     private function checkout(?string $version = null)
     {
         return $this->post('/checkout', [
