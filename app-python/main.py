@@ -98,7 +98,8 @@ class History(Baskets):
 
 
 class Cart(BaseModel):
-    codes: set[Code]
+    codes: list[Code]
+    per_item: bool = False
 
 
 class EmbeddingItem(BaseModel):
@@ -215,9 +216,43 @@ def status():
 
 @app.post("/recommend")
 def recommend(cart: Cart):
+    ordered = list(dict.fromkeys(cart.codes))
     with closing(connect()) as db:
         db.execute("BEGIN")
-        return rank(db, cart.codes)
+        if cart.per_item and len(ordered) > 1:
+            return rank_per_item(db, ordered)
+        return rank(db, set(ordered))
+
+
+def rank_per_item(db, ordered_codes):
+    cart_set = set(ordered_codes)
+    picked = []
+    seen = set()
+    basis = {}
+
+    # Lượt 1: mỗi sản phẩm trong giỏ đóng góp 1 gợi ý chính xác nhất theo đúng thứ tự giỏ.
+    for code in ordered_codes:
+        single = rank(db, {code}, use_embeddings=True)
+        for cand in single["codes"]:
+            if cand not in cart_set and cand not in seen:
+                picked.append(cand)
+                seen.add(cand)
+                if cand in single["basis"]:
+                    basis[cand] = single["basis"][cand]
+                break
+
+    # Lượt 2: toàn bộ gợi ý còn lại xếp từ cao xuống thấp.
+    combined = rank(db, cart_set, use_embeddings=True, min_candidates=30)
+    for cand in combined["codes"]:
+        if cand not in cart_set and cand not in seen:
+            picked.append(cand)
+            seen.add(cand)
+            if cand in combined["basis"]:
+                basis[cand] = combined["basis"][cand]
+        if len(picked) >= 50:
+            break
+
+    return {"codes": picked[:50], "basis": {k: basis[k] for k in picked[:50] if k in basis}}
 
 
 @app.post("/embeddings/train")
@@ -312,7 +347,7 @@ def embedding_similar(code: Code, authorization: str = Header(default="")):
         return {"code": code, "items": items}
 
 
-def rank(db, codes, use_embeddings: bool = True):
+def rank(db, codes, use_embeddings: bool = True, min_candidates: int = 10):
     scores = {}
     for code in codes:
         row = db.execute("SELECT data FROM rules WHERE code = ?", (code,)).fetchone()
@@ -324,7 +359,7 @@ def rank(db, codes, use_embeddings: bool = True):
     ranked = sorted(scores, key=lambda k: (-scores[k][0], -scores[k][1], k))
     basis = {k: scores[k][2] for k in ranked}
 
-    if use_embeddings and codes and len(ranked) < 10:
+    if use_embeddings and codes and len(ranked) < min_candidates:
         min_score = get_embedding_min_score(db)
         bridge_min = max(BRIDGE_MIN_SCORE, min_score)
         neighbors = []
@@ -350,7 +385,7 @@ def rank(db, codes, use_embeddings: bool = True):
         ranked.extend(sorted(bridge, key=lambda k: (-bridge[k], k)))
 
         # Tầng 3: bù trực tiếp bằng sản phẩm tương đồng nếu vẫn thiếu.
-        if len(ranked) < 10:
+        if len(ranked) < min_candidates:
             seen = set(ranked)
             fallback = {}
             for other, sim in neighbors:

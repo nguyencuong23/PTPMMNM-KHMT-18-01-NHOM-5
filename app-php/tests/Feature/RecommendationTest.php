@@ -402,4 +402,36 @@ class RecommendationTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/embeddings/threshold')
             && $request['min_score'] == 0.6);
     }
+
+    public function test_cart_sends_per_item_and_paginates_suggestions_with_load_more(): void
+    {
+        $user = User::factory()->create();
+        $a = Product::factory()->create(['stock_code' => 'ITEM-A']);
+        $b = Product::factory()->create(['stock_code' => 'ITEM-B']);
+        $user->cartItems()->create(['product_id' => $a->id, 'sku_id' => $a->skus()->first()->id, 'quantity' => 1]);
+        $user->cartItems()->create(['product_id' => $b->id, 'sku_id' => $b->skus()->first()->id, 'quantity' => 1]);
+
+        $codes = array_map(fn ($i) => sprintf('SUG-%02d', $i), range(1, 12));
+        foreach ($codes as $code) {
+            Product::factory()->create(['stock_code' => $code, 'name' => $code]);
+        }
+
+        Http::fake(['*/recommend' => Http::response(['codes' => $codes, 'basis' => []])]);
+
+        $response = $this->actingAs($user)->get('/cart')->assertOk();
+        $response->assertViewHas('suggestions', fn ($items) => count($items) === 10);
+        $response->assertSee('Xem thêm');
+        $response->assertDontSee('Xem thêm (');
+        $response->assertSee('data-next-offset="10"', false);
+
+        Http::assertSent(fn ($request) => ($request['codes'] ?? null) === ['ITEM-A', 'ITEM-B']
+            && ($request['per_item'] ?? false) === true);
+
+        $more = $this->actingAs($user)->getJson('/cart/suggestions?offset=10')->assertOk();
+        $more->assertJsonPath('next_offset', null);
+        $html = $more->json('html');
+        $this->assertStringContainsString('SUG-11', $html);
+        $this->assertStringContainsString('SUG-12', $html);
+        Http::assertSentCount(1);
+    }
 }

@@ -215,3 +215,39 @@ class RecommendationTest(unittest.TestCase):
             self.assertEqual(rec["codes"][0], "BUY_WITH_HIGH")
             self.assertNotIn("BUY_WITH_LOW", rec["codes"])
             self.assertEqual(set(rec["codes"][1:]), {"SIM_HIGH", "SIM_LOW"})
+
+    def test_per_item_ordering_and_remaining_accuracy(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(
+            main, "database", Path(temp) / "rules.sqlite"
+        ), patch.dict(os.environ, RECOMMENDER_TOKEN="test"):
+            token = "Bearer test"
+            # A: C (4/5 = 0.8), D (3/5 = 0.6)
+            # B: C (5/5 = 1.0), E (2/5 = 0.4), F (1/5 = 0.2)
+            invoices = {
+                "1": ["A", "C", "D"],
+                "2": ["A", "C", "D"],
+                "3": ["A", "C", "D"],
+                "4": ["A", "C"],
+                "5": ["A"],
+                "6": ["B", "C", "E", "F"],
+                "7": ["B", "C", "E"],
+                "8": ["B", "C"],
+                "9": ["B", "C"],
+                "10": ["B", "C"],
+            }
+            history = main.History(
+                run_id=uuid4(),
+                source="all",
+                invoices=invoices,
+                sold=dict(A=5, B=5, C=9, D=3, E=2, F=1),
+            )
+            main.train(history, token)
+            main.publish(history.run_id, token)
+
+            ab = main.recommend(main.Cart(codes=["A", "B"], per_item=True))
+            self.assertEqual(ab["codes"], ["C", "E", "D", "F"])
+            self.assertEqual(ab["basis"], {"C": "A", "E": "B", "D": "A", "F": "B"})
+
+            ba = main.recommend(main.Cart(codes=["B", "A"], per_item=True))
+            self.assertEqual(ba["codes"], ["C", "D", "E", "F"])
+            self.assertEqual(ba["basis"], {"C": "B", "D": "A", "E": "B", "F": "B"})

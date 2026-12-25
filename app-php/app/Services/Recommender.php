@@ -24,30 +24,37 @@ class Recommender
             ->withoutRedirecting()->connectTimeout(1)->timeout(2);
     }
 
-    private function cacheKey(array $codes): string
+    private function cacheKey(array $codes, bool $perItem = false): string
     {
-        sort($codes, SORT_STRING);
+        if (! $perItem) {
+            sort($codes, SORT_STRING);
+        }
 
-        return TrainRecommendations::key('suggestions.').Cache::get(TrainRecommendations::key('version'), '').'.'.auth()->id().'.'.hash('sha256', json_encode($codes));
+        return TrainRecommendations::key('suggestions.').Cache::get(TrainRecommendations::key('version'), '').'.'.auth()->id().'.'.($perItem ? 'p.' : '').hash('sha256', json_encode(array_values($codes)));
     }
 
-    public function prefetch(array $codes): void
+    public function prefetch(array $codes, bool $perItem = false): void
     {
-        $key = $this->cacheKey($codes);
-        $ranked = $this->rank($codes);
+        $key = $this->cacheKey($codes, $perItem);
+        $ranked = $this->rank($codes, $perItem);
         if ($ranked !== null) {
             Cache::put($key, $ranked, 15);
         }
     }
 
-    private function rank(array $codes): ?array
+    private function rank(array $codes, bool $perItem = false): ?array
     {
         if (! $codes) {
             return [];
         }
 
+        $payload = ['codes' => array_values($codes)];
+        if ($perItem && count($codes) > 1) {
+            $payload['per_item'] = true;
+        }
+
         try {
-            $response = $this->api()->post('/recommend', ['codes' => $codes]);
+            $response = $this->api()->post('/recommend', $payload);
         } catch (ConnectionException) {
             return null;
         }
@@ -72,25 +79,39 @@ class Recommender
         return $result;
     }
 
-    public function suggest(array $codes): ?array
+    public function suggest(array $codes, int $limit = 3, bool $perItem = false, int $offset = 0): ?array
     {
         if (! $codes) {
             return [];
         }
 
-        $ranked = Cache::pull($this->cacheKey($codes)) ?? $this->rank($codes);
+        $key = $this->cacheKey($codes, $perItem);
+        if ($offset === 0) {
+            $ranked = Cache::pull($key) ?? $this->rank($codes, $perItem);
+            if ($perItem && $ranked !== null) {
+                Cache::put($key.'.page', $ranked, 60);
+            }
+        } else {
+            $ranked = Cache::get($key.'.page') ?? $this->rank($codes, $perItem);
+        }
         if ($ranked === null) {
             return null;
         }
 
         $result = [];
-        foreach (array_chunk(array_map('strval', array_keys($ranked)), 500) as $chunk) {
+        $skipped = 0;
+        $chunkSize = min(500, max(50, $offset + $limit * 2));
+        foreach (array_chunk(array_map('strval', array_keys($ranked)), $chunkSize) as $chunk) {
             $products = Product::active()->with('skus')->whereIn('stock_code', $chunk)->get()->keyBy('stock_code');
             foreach ($chunk as $code) {
                 if (isset($products[$code]) && $products[$code]->skus->contains(fn ($sku) => $sku->sellable())) {
+                    if ($skipped < $offset) {
+                        $skipped++;
+                        continue;
+                    }
                     $products[$code]->basis_code = $ranked[$code];
                     $result[] = $products[$code];
-                    if (count($result) === 3) {
+                    if (count($result) === $limit) {
                         break 2;
                     }
                 }

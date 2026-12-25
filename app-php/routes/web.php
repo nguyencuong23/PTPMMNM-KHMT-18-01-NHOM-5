@@ -29,6 +29,7 @@ Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')
 Route::middleware('auth')->group(function () {
     Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
     Route::get('/cart', [ShopController::class, 'cart'])->name('cart');
+    Route::get('/cart/suggestions', [ShopController::class, 'suggestions'])->name('cart.suggestions');
     Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
     Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout');
