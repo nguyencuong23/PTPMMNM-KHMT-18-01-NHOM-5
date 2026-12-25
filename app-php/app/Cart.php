@@ -19,11 +19,15 @@ class Cart
         }, 3);
     }
 
-    public static function price(User $user, bool $lock = false): array
+    public static function price(User $user, bool $lock = false, ?array $lineIds = null): array
     {
-        $query = $user->cartItems()->orderBy('sku_id');
+        $query = $user->cartItems()->orderBy('sku_id')->orderBy('id');
+        if ($lineIds !== null) {
+            $query->with(['product:id,name,is_active,stock_code', 'sku:id,product_id,code,label,unit,attributes_json,unit_price,stock,is_active']);
+        }
         $rows = ($lock ? $query->lockForUpdate() : $query)->get();
-        $query = Product::whereKey($rows->pluck('product_id'))->orderBy('id')
+        $visible = $lineIds === null ? $rows : $rows->whereIn('id', $lineIds);
+        $query = Product::whereKey($visible->pluck('product_id'))->orderBy('id')
             ->with(['skus' => fn ($q) => $q->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())]);
         $products = ($lock ? $query->lockForUpdate() : $query)->get()->keyBy('id');
         $items = $snapshot = [];
@@ -32,8 +36,11 @@ class Cart
         foreach ($rows as $row) {
             $id = $row->product_id;
             $lineId = $row->id;
-            $product = $products->get($id);
-            $sku = $product?->skus->find($row->sku_id);
+            $product = $lineIds === null ? $products->get($id) : $row->product;
+            $sku = $lineIds === null ? $product?->skus->find($row->sku_id) : $row->sku;
+            if ($lineIds !== null && $sku?->product_id !== $id) {
+                $sku = null;
+            }
             $quantity = $row->quantity;
             $price = (int) str_replace('.', '', $sku?->unit_price ?? '0');
             $changed = $row->quoted_price !== null && $row->quoted_price !== $sku?->unit_price;
@@ -44,12 +51,19 @@ class Cart
                 $sku?->stock, $sku?->is_active, $changed];
             $subtotal = $quantity * $price;
             $total += $subtotal;
-            $items[] = compact('id', 'lineId', 'product', 'sku', 'quantity', 'subtotal', 'valid', 'changed');
+            if ($lineIds === null || in_array($lineId, $lineIds, true)) {
+                $product = $products->get($id);
+                $sku = $product?->skus->find($row->sku_id);
+                $items[] = compact('id', 'lineId', 'product', 'sku', 'quantity', 'subtotal', 'valid', 'changed');
+            }
         }
 
         $version = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
 
-        return compact('items', 'total', 'available', 'version');
+        $totalQty = $rows->sum('quantity');
+        $codes = $lineIds === null ? [] : $rows->pluck('product.stock_code')->filter(fn ($code) => $code !== null)->unique()->values()->all();
+
+        return compact('items', 'total', 'available', 'version', 'totalQty', 'codes');
     }
 
     public static function decimal(int $cents): string
