@@ -25,7 +25,7 @@ php artisan products:import-online-retail
 
 Lệnh sẽ hỏi username của chủ cửa hàng. Có thể truyền trực tiếp bằng `php artisan products:import-online-retail cuong`.
 
-Chạy `php artisan migrate` trước lần nhập đầu tiên. Lệnh đọc `dataset/Online Retail.xlsx`, lấy tên và giá từ lần bán hợp lệ gần nhất của mỗi mã rồi quy đổi GBP sang VNĐ. Sản phẩm mới ở trạng thái Đang bán.
+Chạy `php artisan migrate` trước lần nhập đầu tiên. Lệnh đọc `dataset/Online Retail VI.xlsx`, lấy tên tiếng Việt (`NameVI`, dự phòng `Description`), danh mục (`Category`) và giá từ lần bán hợp lệ gần nhất của mỗi mã rồi quy đổi GBP sang VNĐ. Sản phẩm mới ở trạng thái Đang bán.
 
 ```powershell
 php artisan products:import-online-retail cuong --mode=append

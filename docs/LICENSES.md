@@ -8,6 +8,7 @@ Mã nguồn của nhóm dùng [Apache-2.0](../LICENSE). Tệp mô hình là cơ 
 |---|---|---|
 | [10 hóa đơn mẫu](../app-php/app/Console/Commands/SeedDemoInvoices.php) | Nhóm tạo để minh họa cặp Bàn chải và Kem đánh răng. | Mã tạo dữ liệu dùng Apache-2.0 |
 | [Mô hình ngày 20/12/2026](../app-python/pretrained/online-retail-demo.gz) | Nhóm dùng [Python](../app-python/main.py) tính tần suất mua cùng từ 19.689 hóa đơn UCI và 10 hóa đơn mẫu. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) cho phần thuộc quyền của nhóm |
+| [Chỉ mục Embedding](../app-python/pretrained/embeddings-default.json.gz) | Nhóm tính sẵn độ tương đồng từ tên và danh mục sản phẩm bằng [`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) (Apache-2.0). | Apache-2.0 (model gốc), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) cho dữ liệu đầu ra |
 | [Căn hộ và nội thất](3D_ASSET_MANIFEST.md) | Nhóm dựng bằng JavaScript và chụp ảnh xem trước từ ứng dụng | Apache-2.0 cho mã dựng hình |
 
 **Mẫu ghi công khi chia sẻ lại mô hình** (bổ sung các thay đổi nếu có)
@@ -31,7 +32,7 @@ Mã nguồn của nhóm dùng [Apache-2.0](../LICENSE). Tệp mô hình là cơ 
 
 ### Python
 
-[FastAPI, Uvicorn và python-dotenv](../app-python/requirements.txt) phục vụ API gợi ý và đọc cấu hình. Bảng ghi phiên bản đã cài trong môi trường phát triển. Các phụ thuộc gián tiếp có thể thay đổi khi cài lại.
+[FastAPI, Uvicorn, python-dotenv, fastembed và numpy](../app-python/requirements.txt) phục vụ API gợi ý, tính chỉ mục Embedding và đọc cấu hình. Bảng ghi phiên bản đã cài trong môi trường phát triển. Các phụ thuộc gián tiếp có thể thay đổi khi cài lại.
 
 | Gói và nguồn | Phiên bản | Giấy phép |
 |---|---|---|
@@ -40,8 +41,10 @@ Mã nguồn của nhóm dùng [Apache-2.0](../LICENSE). Tệp mô hình là cơ 
 | [anyio](https://pypi.org/project/anyio/4.16.0/) | 4.16.0 | MIT |
 | [click](https://pypi.org/project/click/8.5.1/) | 8.5.1 | BSD-3-Clause |
 | [fastapi](https://pypi.org/project/fastapi/0.168.1/) | 0.168.1 | MIT |
+| [fastembed](https://pypi.org/project/fastembed/0.10.0/) | 0.10.0 | Apache-2.0 |
 | [h11](https://pypi.org/project/h11/0.16.0/) | 0.16.0 | MIT |
 | [idna](https://pypi.org/project/idna/3.22/) | 3.22 | BSD-3-Clause |
+| [numpy](https://pypi.org/project/numpy/2.5.5/) | 2.5.5 | BSD-3-Clause |
 | [opentelemetry-api](https://pypi.org/project/opentelemetry-api/1.46.2/) | 1.46.2 | Apache-2.0 |
 | [pydantic](https://pypi.org/project/pydantic/2.14.4/) | 2.14.4 | MIT |
 | [pydantic_core](https://pypi.org/project/pydantic_core/2.50.5/) | 2.50.5 | MIT |

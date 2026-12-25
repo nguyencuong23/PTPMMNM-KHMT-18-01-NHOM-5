@@ -50,8 +50,14 @@
                 document.querySelector('[data-cart-error]').hidden = true;
                 if (qtyEl) qtyEl.textContent = String(data.quantity);
                 if (subtotalEl && data.subtotal_formatted) subtotalEl.textContent = data.subtotal_formatted;
-                if (totalHeading && data.total_formatted) {
-                    totalHeading.textContent = `Tạm tính ${data.total_formatted}`;
+                if (totalHeading && data.selected_total) {
+                    totalHeading.textContent = `Tạm tính ${data.selected_total}`;
+                }
+                const selectedQty = document.querySelector('[data-cart-selected-qty]');
+                if (selectedQty) selectedQty.textContent = `${data.selected_qty} sản phẩm`;
+                if (typeof data.selected_available === 'boolean' && data.selected_available !== Boolean(document.querySelector('.cart-checkout-btn'))) {
+                    window.location.reload();
+                    return;
                 }
                 qtyLabels.forEach((el) => {
                     const fmt = el.getAttribute('data-cart-total-qty');

@@ -9,9 +9,69 @@ use Illuminate\Support\Facades\DB;
 
 class ShippingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return view('admin.shipping', ['methods' => DB::table('shipping_methods')->orderBy('province')->orderBy('name')->paginate(20)]);
+        $rawProvince = $request->query('province');
+        $province = is_string($rawProvince) && trim($rawProvince) !== ''
+            ? DeliveryAreas::province($rawProvince)
+            : null;
+        if ($province !== null && ! array_key_exists($province, DeliveryAreas::all())) {
+            $province = null;
+        }
+
+        $parseFee = static function (mixed $raw): ?float {
+            if ($raw === null || $raw === '' || ! is_scalar($raw) || ! is_numeric($raw)) {
+                return null;
+            }
+            $value = (float) $raw;
+
+            return $value >= 0 ? $value : null;
+        };
+
+        $feeMin = $parseFee($request->query('fee_min'));
+        $feeMax = $parseFee($request->query('fee_max'));
+        if ($feeMin !== null && $feeMax !== null && $feeMin > $feeMax) {
+            [$feeMin, $feeMax] = [$feeMax, $feeMin];
+        }
+
+        $rawActive = $request->query('is_active');
+        $isActive = is_scalar($rawActive) && in_array((string) $rawActive, ['0', '1'], true)
+            ? (string) $rawActive
+            : null;
+
+        $filters = [
+            'name' => is_string($request->query('name')) ? mb_substr(trim($request->query('name')), 0, 120) : null,
+            'province' => $province,
+            'ward' => is_string($request->query('ward')) ? mb_substr(trim($request->query('ward')), 0, 120) : null,
+            'fee_min' => $feeMin,
+            'fee_max' => $feeMax,
+            'is_active' => $isActive,
+        ];
+
+        $maxFee = (int) ceil((float) (DB::table('shipping_methods')->max('fee') ?? 0));
+
+        $methods = DB::table('shipping_methods')
+            ->when(filled($filters['name'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['name']));
+                $query->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['province'] ?? null), fn ($query) => $query->where('province', $filters['province']))
+            ->when(filled($filters['ward'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['ward']));
+                $query->whereRaw("ward LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['fee_min'] ?? null), fn ($query) => $query->where('fee', '>=', (float) $filters['fee_min']))
+            ->when(filled($filters['fee_max'] ?? null), fn ($query) => $query->where('fee', '<=', (float) $filters['fee_max']))
+            ->when(
+                isset($filters['is_active']) && $filters['is_active'] !== null && $filters['is_active'] !== '',
+                fn ($query) => $query->where('is_active', (int) $filters['is_active'])
+            )
+            ->orderBy('province')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.shipping', compact('methods', 'filters', 'maxFee'));
     }
 
     public function store(Request $request)

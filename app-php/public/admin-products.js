@@ -22,17 +22,31 @@
     function buildFilterUrl(form) {
         const url = new URL(form.action, window.location.origin);
         const formData = new FormData(form);
-        const status = normalizeFilter(formData.get('status'));
-        const query = String(formData.get('q') || '').trim();
 
-        if (status !== 'all') {
-            url.searchParams.set('status', status);
-        }
-        if (query !== '') {
-            url.searchParams.set('q', query);
+        for (const [key, rawValue] of formData.entries()) {
+            const val = String(rawValue || '').trim();
+            if (val === '' || (key === 'status' && val === 'all')) {
+                continue;
+            }
+            url.searchParams.set(key, val);
         }
 
         return url.toString();
+    }
+
+    let filterDebounce = null;
+
+    function navigateWithParams(updates) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('page');
+        Object.entries(updates).forEach(([key, value]) => {
+            if (value === null || value === undefined || value === '') {
+                url.searchParams.delete(key);
+            } else {
+                url.searchParams.set(key, String(value));
+            }
+        });
+        fetchAndSwap(url.toString(), true);
     }
 
     function syncLocalStateLinks(filter) {
@@ -168,6 +182,7 @@
             panel.dataset.canFilterLocally = incomingPanel.dataset.canFilterLocally || 'false';
             panel.dataset.currentFilter = incomingPanel.dataset.currentFilter || 'all';
             panel.dataset.totalCount = incomingPanel.dataset.totalCount || '0';
+            window.initAdminTables?.(panel);
 
             const finalUrl = response.url || url;
             if (pushHistory) {
@@ -224,8 +239,55 @@
 
         const clearLink = event.target.closest('[data-clear-filters]');
         if (clearLink && panel.contains(clearLink)) {
+            const adtRoot = clearLink.closest('[data-adt-root]');
+            const targetUrl = clearLink.getAttribute('href') || adtRoot?.getAttribute('data-reset-url');
+            if (!targetUrl) {
+                return;
+            }
             event.preventDefault();
-            fetchAndSwap(clearLink.href, true);
+            if (clearLink.hasAttribute('data-adt-clear') && adtRoot?.getAttribute('data-has-server-filters') !== 'true') {
+                return;
+            }
+            fetchAndSwap(targetUrl, true);
+            return;
+        }
+
+        const popClear = event.target.closest('[data-col-popover-clear]');
+        if (popClear && panel.contains(popClear)) {
+            const popover = popClear.closest('[data-col-popover]');
+            const serverInput = popover?.querySelector('[data-server-col]');
+            const serverRange = popover?.querySelector('[data-server-range]');
+            const serverDateRange = popover?.querySelector('[data-server-date-range]');
+            if (serverInput) {
+                clearTimeout(filterDebounce);
+                navigateWithParams({ [serverInput.dataset.serverCol]: '' });
+                return;
+            }
+            if (serverDateRange) {
+                const prefix = serverDateRange.dataset.serverDateRange;
+                navigateWithParams({ [`${prefix}_from`]: '', [`${prefix}_to`]: '' });
+                return;
+            }
+            if (serverRange) {
+                const prefix = serverRange.dataset.serverRange;
+                navigateWithParams({ [`${prefix}_min`]: '', [`${prefix}_max`]: '' });
+                return;
+            }
+        }
+
+        const sortBtn = event.target.closest('[data-sort-trigger]');
+        const sortTh = sortBtn?.closest('th[data-server-sort]');
+        if (sortTh && panel.contains(sortTh)) {
+            event.preventDefault();
+            const col = sortTh.dataset.serverSort;
+            const current = sortTh.getAttribute('aria-sort');
+            if (current === 'ascending') {
+                navigateWithParams({ sort: col, dir: 'desc' });
+            } else if (current === 'descending') {
+                navigateWithParams({ sort: '', dir: '' });
+            } else {
+                navigateWithParams({ sort: col, dir: 'asc' });
+            }
             return;
         }
 
@@ -233,6 +295,67 @@
         if (pageLink && panel.contains(pageLink)) {
             event.preventDefault();
             fetchAndSwap(pageLink.href, true);
+        }
+    });
+
+    panel.addEventListener('input', (event) => {
+        const input = event.target.closest('input[data-server-col]:not([type="hidden"])');
+        if (!input || !panel.contains(input)) {
+            return;
+        }
+        clearTimeout(filterDebounce);
+        const col = input.dataset.serverCol;
+        const val = input.value.trim();
+        filterDebounce = setTimeout(() => {
+            navigateWithParams({ [col]: val });
+        }, 350);
+    });
+
+    panel.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') {
+            return;
+        }
+        const input = event.target.closest('input[data-server-col]:not([type="hidden"])');
+        if (!input || !panel.contains(input)) {
+            return;
+        }
+        event.preventDefault();
+        clearTimeout(filterDebounce);
+        navigateWithParams({ [input.dataset.serverCol]: input.value.trim() });
+    });
+
+    panel.addEventListener('change', (event) => {
+        const selectInput = event.target.closest('input[type="hidden"][data-server-col]');
+        if (selectInput && panel.contains(selectInput)) {
+            navigateWithParams({ [selectInput.dataset.serverCol]: selectInput.value });
+            return;
+        }
+
+        const dateBound = event.target.closest('[data-server-date-range] [data-date-bound]');
+        if (dateBound && panel.contains(dateBound)) {
+            const dateEl = dateBound.closest('[data-server-date-range]');
+            const prefix = dateEl.dataset.serverDateRange;
+            const fromVal = (dateEl.querySelector('[data-date-bound="from"]')?.value || '').trim();
+            const toVal = (dateEl.querySelector('[data-date-bound="to"]')?.value || '').trim();
+            navigateWithParams({
+                [`${prefix}_from`]: fromVal,
+                [`${prefix}_to`]: toVal,
+            });
+            return;
+        }
+
+        const rangeBound = event.target.closest('[data-server-range] [data-range-bound]');
+        if (rangeBound && panel.contains(rangeBound)) {
+            const rangeEl = rangeBound.closest('[data-server-range]');
+            const prefix = rangeEl.dataset.serverRange;
+            const rangeMin = Number(rangeEl.dataset.rangeMin || 0);
+            const rangeMax = Math.max(rangeMin, Number(rangeEl.dataset.rangeMax || 0));
+            const minVal = Number(rangeEl.querySelector('[data-range-bound="min"]')?.value ?? rangeMin);
+            const maxVal = Number(rangeEl.querySelector('[data-range-bound="max"]')?.value ?? rangeMax);
+            navigateWithParams({
+                [`${prefix}_min`]: minVal > rangeMin ? String(minVal) : '',
+                [`${prefix}_max`]: maxVal < rangeMax ? String(maxVal) : '',
+            });
         }
     });
 

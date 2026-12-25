@@ -108,7 +108,7 @@ Giữ terminal này mở. Nếu cần huấn luyện lại hoặc đánh giá m�
 - [Trang chủ](http://127.0.0.1:8000)
 - [Trang demo gợi ý](http://127.0.0.1:8000/demo)
 
-Dự án có sẵn [mô hình](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo.
+Dự án có sẵn [mô hình hóa đơn](app-python/pretrained/online-retail-demo.gz) (19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo) và [chỉ mục Embedding](app-python/pretrained/embeddings-default.json.gz) cho sản phẩm ngoài hóa đơn, tự nạp khi khởi chạy FastAPI.
 
 **Bước 4. Chạy kiểm thử PHP, Python và JavaScript**
 
@@ -232,7 +232,7 @@ Mở 2 terminal Ubuntu, chạy mỗi lệnh trong một terminal và giữ cả 
 - [Trang chủ](http://127.0.0.1:8000)
 - [Trang demo gợi ý](http://127.0.0.1:8000/demo)
 
-Dự án có sẵn [mô hình](app-python/pretrained/online-retail-demo.gz) được huấn luyện từ 19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo.
+Dự án có sẵn [mô hình hóa đơn](app-python/pretrained/online-retail-demo.gz) (19.689 hóa đơn UCI Online Retail và 10 hóa đơn demo) và [chỉ mục Embedding](app-python/pretrained/embeddings-default.json.gz) cho sản phẩm ngoài hóa đơn, tự nạp khi khởi chạy FastAPI.
 
 ## 4. Huấn luyện và đánh giá mô hình
 
@@ -245,7 +245,9 @@ cd ~/PTPMMNM-KHMT-18-01-NHOM-5/app-php
 php artisan queue:listen recommendations --timeout=0 --rest=3
 ```
 
-Trong **Quản trị → Gợi ý mua cùng**, chọn nguồn và ngày cuối rồi bấm **Tính lại gợi ý**. Để dùng cả UCI và demo, chọn **Tất cả hóa đơn** và để trống ngày cuối. Mô hình mới sẽ thay thế mô hình đang dùng.
+Trong **Quản trị → Gợi ý mua cùng → Trong hóa đơn**, chọn nguồn và ngày cuối rồi bấm **Tính lại gợi ý**. Để dùng cả UCI và demo, chọn **Tất cả hóa đơn** và để trống ngày cuối. Mô hình mới sẽ thay thế mô hình đang dùng.
+
+Với sản phẩm chưa có trong hóa đơn, mở **Quản trị → Gợi ý mua cùng → Ngoài hóa đơn** (không cần worker hàng đợi). Hệ thống dùng model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` để gợi ý theo độ tương đồng tên và danh mục: bấm **Cập nhật chỉ mục Embedding** khi thêm/sửa sản phẩm, hoặc chỉnh **Ngưỡng tương đồng (%)** rồi bấm **Lưu ngưỡng** để lọc ngay.
 
 ### 4.2. Phương pháp và kết quả đánh giá
 
@@ -294,5 +296,7 @@ Nhóm phát hành phần mô hình do mình tạo theo [CC BY 4.0](https://creat
 | [Composer](app-php/composer.lock) | PHPUnit 11.5.58 | BSD-3-Clause |
 | [PyPI](app-python/requirements.txt) | FastAPI 0.168.1, Pydantic 2.14.4 | MIT |
 | [PyPI](app-python/requirements.txt) | Uvicorn 0.58.0, python-dotenv 1.2.4 | BSD-3-Clause |
+| [PyPI](app-python/requirements.txt) | fastembed 0.10.0 | Apache-2.0 |
+| [PyPI](app-python/requirements.txt) | numpy 2.5.5 | BSD-3-Clause |
 | [Three.js](app-php/public/living/lib/three.core.min.js) | r180 | [MIT](app-php/public/living/lib/LICENSE) |
 | [npm](https://www.npmjs.com/package/chart.js/v/4.4.3) | Chart.js 4.4.3 | MIT |

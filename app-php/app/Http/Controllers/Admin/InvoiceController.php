@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -28,7 +29,9 @@ class InvoiceController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        $search = $this->normalizeSearch($request->query('q'));
+        $bounds = AdminCounts::invoiceBounds();
+        $filters = $this->parseListFilters($request, $bounds);
+        $search = $filters['q'];
 
         $rawPage = $request->query('page');
         $parsedPage = $rawPage === null
@@ -38,14 +41,34 @@ class InvoiceController extends Controller
         if ($rawPage !== null && ($parsedPage === false || $parsedPage < 1)) {
             $request->session()->reflash();
 
-            return redirect()->route('admin.invoices.index', $this->buildListParams($search, 1));
+            return redirect()->route('admin.invoices.index', $this->buildListParamsFromFilters($filters, 1));
         }
 
         $requestedPage = (int) $parsedPage;
 
-        $summaryQuery = Invoice::query();
-        $this->applySearch($summaryQuery, $search);
-        $filteredTotal = AdminCounts::invoices($summaryQuery, $search);
+        $hasAggFilter = $this->hasAggregateFilters($filters);
+        $isAggSort = in_array($filters['sort'], ['lines', 'qty', 'total'], true);
+        $onlySearchFilter = $search !== ''
+            && $filters['code'] === ''
+            && $filters['date_from'] === null
+            && $filters['date_to'] === null
+            && ! $hasAggFilter;
+        $noFilters = $search === ''
+            && $filters['code'] === ''
+            && $filters['date_from'] === null
+            && $filters['date_to'] === null
+            && ! $hasAggFilter;
+
+        if ($hasAggFilter || $isAggSort) {
+            $aggBase = $this->buildAggregateQuery($filters);
+            $filteredTotal = DB::query()->fromSub((clone $aggBase)->select('invoices.id'), 'filtered')->count();
+        } else {
+            $summaryQuery = Invoice::query();
+            $this->applyBaseFilters($summaryQuery, $filters);
+            $filteredTotal = ($noFilters || $onlySearchFilter)
+                ? AdminCounts::invoices($summaryQuery, $search)
+                : $summaryQuery->count();
+        }
 
         $perPage = 25;
         $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
@@ -53,30 +76,46 @@ class InvoiceController extends Controller
         if ($requestedPage > $lastPage) {
             $request->session()->reflash();
 
-            return redirect()->route('admin.invoices.index', $this->buildListParams($search, $lastPage));
+            return redirect()->route('admin.invoices.index', $this->buildListParamsFromFilters($filters, $lastPage));
         }
 
-        $query = Invoice::query();
-        $this->applySearch($query, $search);
+        $sortMap = [
+            'code' => 'invoice_no',
+            'date' => 'invoice_date',
+            'lines' => 'items_count',
+            'qty' => 'total_quantity',
+            'total' => 'total_amount',
+        ];
+        $sortCol = $filters['sort'];
+        $sortDir = $filters['dir'];
+        $column = $sortCol !== null ? $sortMap[$sortCol] : 'invoice_date';
+        $direction = $sortDir ?? 'desc';
 
-        $sortCol = $request->query('sort');
-        $sortDir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
+        if ($filteredTotal === 0) {
+            $items = new Collection;
+        } elseif ($hasAggFilter || $isAggSort) {
+            $items = $this->buildAggregateQuery($filters)
+                ->select('invoices.id', 'invoices.invoice_no', 'invoices.invoice_date')
+                ->selectRaw('COUNT(line.id) as items_count, COALESCE(SUM(line.quantity), 0) as total_quantity, COALESCE(SUM(line.quantity * line.unit_price), 0) as total_amount')
+                ->orderBy($column, $direction)
+                ->orderByDesc('invoices.id')
+                ->forPage($requestedPage, $perPage)
+                ->get();
+        } else {
+            $query = Invoice::query();
+            $this->applyBaseFilters($query, $filters);
+            $query->orderBy($column, $direction)->orderByDesc('id');
 
-        $column = $sortCol === 'code' ? 'invoice_no' : 'invoice_date';
-        $direction = in_array($sortCol, ['code', 'date'], true) ? $sortDir : 'desc';
-        $query->orderBy($column, $direction)->orderByDesc('id');
-
-        // Limit the page before joining line items, then restore its order after grouping.
-        $page = $query->forPage($requestedPage, $perPage);
-        $items = $filteredTotal > 0
-            ? Invoice::query()->fromSub($page, 'i')
+            // Limit the page before joining line items, then restore its order after grouping.
+            $page = $query->forPage($requestedPage, $perPage);
+            $items = Invoice::query()->fromSub($page, 'i')
                 ->leftJoin('invoice_items as line', 'line.invoice_id', '=', 'i.id')
                 ->select('i.id', 'i.invoice_no', 'i.invoice_date')
                 ->selectRaw('COUNT(line.id) as items_count, COALESCE(SUM(line.quantity), 0) as total_quantity, COALESCE(SUM(line.quantity * line.unit_price), 0) as total_amount')
                 ->groupBy('i.id', 'i.invoice_no', 'i.invoice_date')
                 ->orderBy("i.$column", $direction)
-                ->orderByDesc('i.id')->get()
-            : new Collection;
+                ->orderByDesc('i.id')->get();
+        }
 
         $invoices = (new LengthAwarePaginator(
             $items,
@@ -86,11 +125,15 @@ class InvoiceController extends Controller
             ['path' => Paginator::resolveCurrentPath()]
         ))->withQueryString();
 
-        $storeTotal = $search === '' ? $filteredTotal : AdminCounts::invoices();
+        $storeTotal = $noFilters ? $filteredTotal : AdminCounts::invoices();
 
         return view('admin.invoices.index', [
             'invoices' => $invoices,
             'search' => $search,
+            'filters' => $filters,
+            'bounds' => $bounds,
+            'sortCol' => $sortCol,
+            'sortDir' => $sortDir,
             'storeTotal' => $storeTotal,
             'productCount' => AdminCounts::products()['total'],
         ]);
@@ -258,7 +301,7 @@ class InvoiceController extends Controller
             return redirect()->route('admin.invoices.index')->with('status', $message);
         }
 
-        $message = "Đã nhập {$result['imported_invoices']} hóa đơn ({$result['imported_items']} dòng hàng) vào lịch sử bán.";
+        $message = "Đã nhập {$result['imported_invoices']} hóa đơn ({$result['imported_items']} dòng hàng) vào danh sách hóa đơn.";
         if ($result['skipped_duplicates'] > 0) {
             $message .= " Đã bỏ qua {$result['skipped_duplicates']} hóa đơn trùng.";
         }
@@ -353,6 +396,181 @@ class InvoiceController extends Controller
     }
 
     /**
+     * @param  array{max_lines: int, max_qty: int, max_total: int}  $bounds
+     * @return array{
+     *     q: string,
+     *     code: string,
+     *     date_from: ?string,
+     *     date_to: ?string,
+     *     lines_min: ?int,
+     *     lines_max: ?int,
+     *     qty_min: ?int,
+     *     qty_max: ?int,
+     *     total_min: ?int,
+     *     total_max: ?int,
+     *     sort: ?string,
+     *     dir: ?string
+     * }
+     */
+    private function parseListFilters(Request $request, array $bounds): array
+    {
+        $parseDate = static function (mixed $raw): ?string {
+            if (! is_string($raw)) {
+                return null;
+            }
+            $value = trim($raw);
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return null;
+            }
+            [$year, $month, $day] = array_map('intval', explode('-', $value));
+
+            return checkdate($month, $day, $year) ? $value : null;
+        };
+
+        $parseRange = static function (mixed $rawMin, mixed $rawMax, int $maxBound): array {
+            $parseOne = static function (mixed $raw) use ($maxBound): ?int {
+                if ($raw === null || $raw === '' || ! is_scalar($raw) || $maxBound <= 0) {
+                    return null;
+                }
+                $parsed = filter_var($raw, FILTER_VALIDATE_INT);
+
+                return $parsed === false ? null : max(0, min($maxBound, $parsed));
+            };
+
+            $min = $parseOne($rawMin);
+            $max = $parseOne($rawMax);
+            if ($min !== null && $min <= 0) {
+                $min = null;
+            }
+            if ($max !== null && $max >= $maxBound) {
+                $max = null;
+            }
+            if ($min !== null && $max !== null && $min > $max) {
+                [$min, $max] = [$max, $min];
+            }
+
+            return [$min, $max];
+        };
+
+        $dateFrom = $parseDate($request->query('date_from'));
+        $dateTo = $parseDate($request->query('date_to'));
+        if ($dateFrom !== null && $dateTo !== null && $dateFrom > $dateTo) {
+            [$dateFrom, $dateTo] = [$dateTo, $dateFrom];
+        }
+
+        [$linesMin, $linesMax] = $parseRange($request->query('lines_min'), $request->query('lines_max'), $bounds['max_lines']);
+        [$qtyMin, $qtyMax] = $parseRange($request->query('qty_min'), $request->query('qty_max'), $bounds['max_qty']);
+        [$totalMin, $totalMax] = $parseRange($request->query('total_min'), $request->query('total_max'), $bounds['max_total']);
+
+        $rawSort = $request->query('sort');
+        $sortCol = is_string($rawSort) && in_array($rawSort, ['code', 'date', 'lines', 'qty', 'total'], true) ? $rawSort : null;
+        $sortDir = $sortCol !== null
+            ? (strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc')
+            : null;
+
+        return [
+            'q' => $this->normalizeSearch($request->query('q')),
+            'code' => $this->normalizeSearch($request->query('code')),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'lines_min' => $linesMin,
+            'lines_max' => $linesMax,
+            'qty_min' => $qtyMin,
+            'qty_max' => $qtyMax,
+            'total_min' => $totalMin,
+            'total_max' => $totalMax,
+            'sort' => $sortCol,
+            'dir' => $sortDir,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function hasAggregateFilters(array $filters): bool
+    {
+        foreach (['lines_min', 'lines_max', 'qty_min', 'qty_max', 'total_min', 'total_max'] as $key) {
+            if ($filters[$key] !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  Builder<Invoice>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyBaseFilters(Builder $query, array $filters): void
+    {
+        $this->applySearch($query, (string) $filters['q']);
+        if ($filters['code'] !== '') {
+            $this->applySearch($query, (string) $filters['code']);
+        }
+        if ($filters['date_from'] !== null) {
+            $query->where('invoices.invoice_date', '>=', $filters['date_from'].' 00:00:00');
+        }
+        if ($filters['date_to'] !== null) {
+            $query->where('invoices.invoice_date', '<=', $filters['date_to'].' 23:59:59');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Invoice>
+     */
+    private function buildAggregateQuery(array $filters): Builder
+    {
+        $query = Invoice::query()
+            ->leftJoin('invoice_items as line', 'line.invoice_id', '=', 'invoices.id')
+            ->groupBy('invoices.id', 'invoices.invoice_no', 'invoices.invoice_date');
+
+        $this->applyBaseFilters($query, $filters);
+
+        if ($filters['lines_min'] !== null) {
+            $query->havingRaw('COUNT(line.id) >= ?', [$filters['lines_min']]);
+        }
+        if ($filters['lines_max'] !== null) {
+            $query->havingRaw('COUNT(line.id) <= ?', [$filters['lines_max']]);
+        }
+        if ($filters['qty_min'] !== null) {
+            $query->havingRaw('COALESCE(SUM(line.quantity), 0) >= ?', [$filters['qty_min']]);
+        }
+        if ($filters['qty_max'] !== null) {
+            $query->havingRaw('COALESCE(SUM(line.quantity), 0) <= ?', [$filters['qty_max']]);
+        }
+        if ($filters['total_min'] !== null) {
+            $query->havingRaw('COALESCE(SUM(line.quantity * line.unit_price), 0) >= ?', [$filters['total_min']]);
+        }
+        if ($filters['total_max'] !== null) {
+            $query->havingRaw('COALESCE(SUM(line.quantity * line.unit_price), 0) <= ?', [$filters['total_max']]);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array<string, int|string>
+     */
+    private function buildListParamsFromFilters(array $filters, int $page): array
+    {
+        $params = [];
+        foreach (['q', 'code', 'date_from', 'date_to', 'lines_min', 'lines_max', 'qty_min', 'qty_max', 'total_min', 'total_max', 'sort', 'dir'] as $key) {
+            $val = $filters[$key] ?? null;
+            if ($val !== null && $val !== '') {
+                $params[$key] = $val;
+            }
+        }
+        if ($page > 1) {
+            $params['page'] = $page;
+        }
+
+        return $params;
+    }
+
+    /**
      * @return array<string, int|string>
      */
     private function buildListParams(string $search, int $page): array
@@ -382,35 +600,60 @@ class InvoiceController extends Controller
 
     public function export(Request $request, ExcelSpreadsheetService $excel): BinaryFileResponse
     {
-        $search = $this->normalizeSearch($request->query('q'));
-
-        $query = Invoice::query();
-        $this->applySearch($query, $search);
+        $bounds = AdminCounts::invoiceBounds();
+        $filters = $this->parseListFilters($request, $bounds);
 
         return $excel->downloadXlsx(
             'danh-sach-hoa-don.xlsx',
             ['Mã HĐ', 'Ngày hóa đơn', 'Số dòng hàng', 'Tổng số lượng', 'Tổng tiền (GBP)'],
-            $this->exportRows($query)
+            $this->exportRows($filters)
         );
     }
 
-    private function exportRows(Builder $query): \Generator
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function exportRows(array $filters): \Generator
     {
-        $invoices = $query->orderByDesc('invoice_date')->orderByDesc('id');
+        $sortMap = [
+            'code' => 'invoice_no',
+            'date' => 'invoice_date',
+            'lines' => 'items_count',
+            'qty' => 'total_quantity',
+            'total' => 'total_amount',
+        ];
+        $hasAgg = $this->hasAggregateFilters($filters) || in_array($filters['sort'], ['lines', 'qty', 'total'], true);
+        $column = $filters['sort'] !== null ? $sortMap[$filters['sort']] : 'invoice_date';
+        $direction = $filters['dir'] ?? 'desc';
+
+        if ($hasAgg) {
+            $invoices = $this->buildAggregateQuery($filters)
+                ->select('invoices.id', 'invoices.invoice_no', 'invoices.invoice_date')
+                ->selectRaw('COUNT(line.id) as items_count, COALESCE(SUM(line.quantity), 0) as total_quantity, COALESCE(SUM(line.quantity * line.unit_price), 0) as total_amount')
+                ->orderBy($column, $direction)
+                ->orderByDesc('invoices.id');
+        } else {
+            $invoices = Invoice::query();
+            $this->applyBaseFilters($invoices, $filters);
+            $invoices->orderBy($column, $direction)->orderByDesc('id');
+        }
+
         for ($page = 1; ; $page++) {
             $items = $invoices->forPage($page, 500)->get();
             if ($items->isEmpty()) {
                 break;
             }
 
-            $this->attachTotals($items);
+            if (! $hasAgg) {
+                $this->attachTotals($items);
+            }
             foreach ($items as $invoice) {
                 yield [
                     $invoice->invoice_no,
                     $invoice->formattedInvoiceDate(),
-                    $invoice->items_count,
-                    $invoice->total_quantity,
-                    round($invoice->total_amount, 2),
+                    (int) $invoice->items_count,
+                    (int) $invoice->total_quantity,
+                    round((float) $invoice->total_amount, 2),
                 ];
             }
         }

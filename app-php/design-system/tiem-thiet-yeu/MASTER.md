@@ -12,7 +12,7 @@
 
 ## 1. Vai trò màu
 
-Tra giá trị trực tiếp trong [tokens.css](../../public/tokens.css). Dùng token theo chức năng để khi đổi chủ đề, chữ và nền vẫn đi cùng nhau. Xem [hướng dẫn UI/UX](../../../docs/UI_DESIGN_SYSTEM.md) để chọn component và ca kiểm thử.
+Tra giá trị trực tiếp trong [tokens.css](../../public/tokens.css). Dùng token theo chức năng để khi đổi chủ đề, chữ và nền vẫn đi cùng nhau. Xem [hướng dẫn UI/UX](../../../docs/ui_design/UI_DESIGN_SYSTEM.md) để chọn component và ca kiểm thử.
 
 | Mục đích | Nền | Chữ hoặc dấu hiệu |
 |---|---|---|

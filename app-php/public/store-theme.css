@@ -64,6 +64,13 @@
     min-width: 44px;
 }
 
+.mp-account-btn span:not(.account-avatar) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .mp-account-menu {
     position: fixed;
     inset: 72px max(16px, (100vw - 1200px) / 2) auto auto;
@@ -485,11 +492,13 @@ button.is-submitting,
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    min-height: 48px;
-    padding: 6px 14px;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-pill);
+    border-radius: 50%;
     background: var(--color-primary-hover);
     color: var(--color-on-primary);
     text-decoration: none;
@@ -498,6 +507,10 @@ button.is-submitting,
     font-size: .9375rem;
     cursor: pointer;
     transition: background-color var(--motion-fast);
+}
+
+.mp-cart-label {
+    display: none;
 }
 
 .mp-cart-btn:hover,
@@ -665,16 +678,21 @@ button.is-submitting,
 }
 
 .mp-cart-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
     display: inline-grid;
     place-items: center;
-    min-width: 24px;
-    height: 24px;
-    padding-inline: 6px;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
     border-radius: var(--radius-pill);
+    border: 2px solid var(--color-primary-deep);
     background: var(--color-accent-hover);
     color: var(--color-accent-ink);
-    font-size: .8rem;
+    font-size: .72rem;
     font-weight: 800;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
@@ -752,9 +770,7 @@ button.is-submitting,
         grid-column: 1 / -1;
         order: 3;
     }
-    .mp-account-btn span:not(.account-avatar),
-    .mp-cart-label { display: none; }
-    .mp-cart-btn { padding: 6px 10px; }
+    .mp-account-btn span:not(.account-avatar) { display: none; }
     .mp-footer-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 28px; }
 }
 

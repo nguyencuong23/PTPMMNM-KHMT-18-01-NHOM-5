@@ -27,16 +27,24 @@
         $isAdmin = request()->routeIs('admin', 'admin.*');
         $theme = $isAdmin ? 'admin-theme.css' : 'store-theme.css';
         $miniCartItems = (! $isAdmin && auth()->check())
-            ? auth()->user()->cartItems()->with(['product','sku.product'])->latest('id')->get()
+            ? auth()->user()->cartItems()->with(['product','sku.product'])->latest('id')->when(request()->routeIs('cart'), fn ($query) => $query->limit(5))->get()
             : collect();
         $cartCount = $isAdmin
             ? (auth()->user()?->cartItems()->sum('quantity') ?? 0)
-            : (int) $miniCartItems->sum('quantity');
-        $miniCartTotal = (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
+            : (request()->routeIs('cart') ? $totalQty : (int) $miniCartItems->sum('quantity'));
+        $miniCartTotal = request()->routeIs('cart') ? $total / 100 : (float) $miniCartItems->sum(fn ($item) => $item->lineTotal());
+        $wishlistCount = (! $isAdmin && auth()->check())
+            ? (request()->routeIs('home', 'products.show')
+                ? count(auth()->user()->wishlistIdMap())
+                : auth()->user()->wishlists()->count())
+            : 0;
         $headerQuery = request()->query('q', '');
     @endphp
     <link rel="stylesheet" href="{{ asset($theme) }}?v={{ filemtime(public_path($theme)) }}">
     <link rel="stylesheet" href="{{ asset('pages.css') }}?v={{ filemtime(public_path('pages.css')) }}">
+    @if (! $isAdmin)
+        <link rel="stylesheet" href="{{ asset('wishlist.css') }}?v={{ filemtime(public_path('wishlist.css')) }}">
+    @endif
     <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
     <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
     @stack('scripts')
@@ -93,7 +101,7 @@
                                 <path d="M4.5 21a7.5 6.5 0 0 1 15 0"/>
                             </svg>
                             @endauth
-                            <span>Tài khoản</span>
+                            <span>{{ auth()->check() ? auth()->user()->name : 'Tài khoản' }}</span>
                             <svg class="mp-account-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 5 4 4 4-4"/></svg>
                         </button>
                         <nav id="header-account" class="mp-account-menu" popover aria-label="Tài khoản và tiện ích">
@@ -105,7 +113,8 @@
                                         <small>{{ auth()->user()->is_owner ? 'Tài khoản quản trị' : 'Tài khoản khách hàng' }}</small>
                                     </div>
                                 </div>
-                                <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 5h4"/></svg>Đơn mua của tôi</a>
+                                <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 5h4"/></svg>Đơn hàng của tôi</a>
+                                <a href="{{ route('addresses.index') }}" @if(request()->routeIs('addresses.*')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Sổ địa chỉ</a>
                                 @if (auth()->user()->is_owner)
                                     <a href="{{ route('admin') }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-6 1-4 4-8 0-4 4-6-1Zm7 12v-6h6v6"/></svg>Trang quản trị</a>
                                 @endif
@@ -121,6 +130,32 @@
                                 <a class="account-register" href="{{ route('register') }}">Đăng ký</a>
                             @endauth
                         </nav>
+                        @auth
+                            <a
+                                href="{{ route('wishlist.index') }}"
+                                class="mp-wishlist-link @if(request()->routeIs('wishlist.index')) is-active @endif"
+                                data-wishlist-header-link
+                                @if(request()->routeIs('wishlist.index')) aria-current="page" @endif
+                                aria-label="Sản phẩm yêu thích ({{ $wishlistCount }} sản phẩm)"
+                            >
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                                </svg>
+                                <span class="mp-wishlist-label">Yêu thích</span>
+                                <span class="mp-wishlist-badge" data-wishlist-badge>{{ $wishlistCount }}</span>
+                            </a>
+                        @else
+                            <a
+                                href="{{ route('login') }}"
+                                class="mp-wishlist-link"
+                                aria-label="Đăng nhập để xem sản phẩm yêu thích"
+                            >
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z"/>
+                                </svg>
+                                <span class="mp-wishlist-label">Yêu thích</span>
+                            </a>
+                        @endauth
                         <div class="mp-cart-wrap" data-mini-cart>
                             <button
                                 type="button"
@@ -160,7 +195,7 @@
         @yield('content')
     </main>
 
-    @if (request()->routeIs('admin', 'admin.products.index', 'admin.invoices.index'))
+    @if (request()->routeIs('admin', 'admin.products.index', 'admin.categories.index', 'admin.skus.index', 'admin.invoices.index'))
         <x-editor-dialog />
     @endif
 
@@ -177,6 +212,7 @@
                         <li><a href="{{ route('home') }}#san-pham">Tất cả sản phẩm</a></li>
                         <li><a href="{{ route('cart') }}">Giỏ hàng của bạn</a></li>
                         @auth
+                            <li><a href="{{ route('wishlist.index') }}">Sản phẩm yêu thích</a></li>
                             <li><a href="{{ route('orders.index') }}">Theo dõi đơn mua</a></li>
                         @else
                             <li><a href="{{ route('login') }}">Đăng nhập tài khoản</a></li>
@@ -199,6 +235,7 @@
         </footer>
         <script defer src="{{ asset('search-suggest.js') }}?v={{ filemtime(public_path('search-suggest.js')) }}"></script>
         <script defer src="{{ asset('mini-cart.js') }}?v={{ filemtime(public_path('mini-cart.js')) }}"></script>
+        <script defer src="{{ asset('wishlist.js') }}?v={{ filemtime(public_path('wishlist.js')) }}"></script>
     @endif
     <script defer src="{{ asset('form-loading.js') }}?v={{ filemtime(public_path('form-loading.js')) }}"></script>
 </body>

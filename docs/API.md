@@ -41,9 +41,18 @@ Trả `{}` khi chưa có kết quả. Ví dụ sau khi tính với hai hóa đơ
 
 ## POST /recommend
 
-Gửi `{"codes":["A"]}` và nhận `{"codes":["B"],"basis":{"B":"A"}}`. Mỗi mã gợi ý có một mã làm căn cứ trong giỏ. Nếu không có ứng viên, kết quả là `{"codes":[],"basis":{}}`.
+Gửi `{"codes":["A"]}` (hoặc kèm `"per_item": true` khi giỏ có nhiều món để lấy 1 gợi ý tốt nhất cho từng món theo đúng thứ tự giỏ trước, sau đó mới xếp phần còn lại từ cao xuống thấp, tối đa 100 mã đầu vào) và nhận `{"codes":["B"],"basis":{"B":"A"}}`. Mỗi mã gợi ý có một mã làm căn cứ trong giỏ. Nếu không có ứng viên, kết quả là `{"codes":[],"basis":{}}`.
 
-Điểm A → B bằng số hóa đơn có cả A và B chia cho số hóa đơn có A. Với nhiều món trong giỏ, lấy điểm cao nhất cho từng ứng viên, ưu tiên số lần mua cùng lớn hơn khi bằng điểm, sau đó xếp theo mã. Laravel lọc mã thiếu, đã ẩn và có trong giỏ trước khi lấy tối đa ba món.
+Điểm A → B bằng số hóa đơn có cả A và B chia cho số hóa đơn có A. Với nhiều món trong giỏ, lấy điểm cao nhất cho từng ứng viên, ưu tiên số lần mua cùng lớn hơn khi bằng điểm, sau đó xếp theo mã. Khi luật hóa đơn (tầng 1) có dưới 10 kết quả, Python bổ sung theo thứ tự: tầng 2 bắc cầu qua hàng xóm Embedding đạt `>= max(0.75, min_score)` có trong hóa đơn (chấm `sim × confidence`), rồi tầng 3 bù trực tiếp bằng hàng xóm Embedding đạt `>= min_score` (mặc định `0.70`); cả hai đều không gán `basis` để tránh tạo liên kết hóa đơn giả. Laravel lọc mã thiếu, đã ẩn và có trong giỏ trước khi lấy tối đa ba món.
+
+## Gợi ý ngoài hóa đơn (Embedding)
+
+Các API này đọc/ghi bảng `embedding_neighbors` trong `model.sqlite` (tự nạp bản sẵn từ `app-python/pretrained/embeddings-default.json.gz` khi trống). Dùng chung khóa `Authorization: Bearer <RECOMMENDER_TOKEN>` trừ `GET /embeddings/status`.
+
+- `GET /embeddings/status` trả `{model, count, top_k, min_score, updated_at}` hoặc `{}` khi chưa tạo chỉ mục.
+- `POST /embeddings/train` nhận `{"items":[{"code":"EX1201","text":"Tên | Danh mục"}]}` để tính vector bằng `fastembed`, lưu top-20 cosine và giữ nguyên `min_score` hiện tại. Trả `409` nếu đang chạy.
+- `GET /embeddings/similar?code=EX1201` trả danh sách gợi ý đạt ngưỡng `min_score` dạng `{"code":"EX1201","items":[{"code":"...","score":0.87}]}`.
+- `POST /embeddings/threshold` nhận `{"min_score":0.55}` (`0` đến `1`) để đổi ngưỡng ngay mà không cần train lại. Trả `409` nếu chưa có chỉ mục.
 
 ## Căn cứ của bộ gợi ý đang dùng
 
@@ -81,16 +90,18 @@ Các đường dẫn sau dùng phiên đăng nhập, CSRF và phương thức gi
 | Phương thức và đường dẫn | Dữ liệu và kết quả |
 | --- | --- |
 | POST /cart/{id} | id sản phẩm, sku_id, quantity, quoted_price. Chỉ tự chọn khi đúng một SKU. Giá chốt luôn lấy từ kho |
+| GET /cart/suggestions?offset=10 | Trả JSON `{html, next_offset}` cho từng đợt 10 thẻ gợi ý tiếp theo (tối đa 30 món, dùng cache 60 giây khi vừa mở `/cart`) |
 | PATCH /cart/{id} | sku_id, version, action thuộc plus, minus, remove, switch, accept. switch dùng target_sku_id. accept yêu cầu phiên bản hiện tại. plus và minus nhận JSON khi gửi Accept application/json, gồm quantity, subtotal_formatted, total_formatted, total_qty và version |
 | GET /checkout | Kiểm tra giỏ, hiển thị vùng giao và cấp checkout_key |
 | POST /checkout | recipient_name, phone, province, ward, address, note tùy chọn, shipping_method_id, quoted_fee, payment_method=cod, version và checkout_key dạng UUID. Gửi lại cùng khóa và tài khoản trả về cùng mã đơn |
 | GET /my-orders và /orders/{code} | Danh sách của tài khoản và chi tiết theo quyền |
 | POST /orders/{code}/cancel | reason bắt buộc |
 | /admin/skus và /admin/shipping | Chủ shop dùng GET danh sách, POST tạo, PATCH /{id} sửa. SKU yêu cầu revision khi sửa và reason khi đổi tồn |
-| /admin/sales và /admin/sales/{code} | Chủ shop GET danh sách và chi tiết, PATCH chi tiết bằng action, tracking_code và event_note khi cần |
+| /admin/sales và /admin/sales/{code} | Chủ shop GET danh sách và chi tiết, PATCH chi tiết bằng `action` hoặc `status` (đổi thẳng trạng thái đơn, đồng bộ vận chuyển và hoàn tồn khi hủy; chặn hủy trực tiếp đơn đã thanh toán/hoàn tất và chặn mở lại đơn đã hủy), `tracking_code` và `event_note` khi cần |
+| /admin/recommendations/embeddings | Chủ shop GET danh sách sản phẩm ngoài hóa đơn, `POST .../train` tạo chỉ mục Embedding, `POST .../threshold` lưu `min_score_pct` (0–100), `GET .../similar?code=` xem trước top-5 tương đồng (JSON) |
 | PATCH /admin/cancellations/{id} | decision là approved hoặc rejected |
 
-Xem [vòng đời đơn](GIAI_DOAN_4.md). Hợp đồng FastAPI giữ nguyên. Giỏ chuyển tập mã sản phẩm gốc đã loại trùng cho dịch vụ gợi ý.
+Xem [vòng đời đơn](ui_design/GIAI_DOAN_4.md). Hợp đồng FastAPI giữ nguyên. Giỏ chuyển tập mã sản phẩm gốc đã loại trùng cho dịch vụ gợi ý.
 
 ## Trang demo
 

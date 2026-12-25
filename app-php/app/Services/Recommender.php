@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class Recommender
 {
@@ -23,30 +24,37 @@ class Recommender
             ->withoutRedirecting()->connectTimeout(1)->timeout(2);
     }
 
-    private function cacheKey(array $codes): string
+    private function cacheKey(array $codes, bool $perItem = false): string
     {
-        sort($codes, SORT_STRING);
+        if (! $perItem) {
+            sort($codes, SORT_STRING);
+        }
 
-        return TrainRecommendations::key('suggestions.').Cache::get(TrainRecommendations::key('version'), '').'.'.auth()->id().'.'.hash('sha256', json_encode($codes));
+        return TrainRecommendations::key('suggestions.').Cache::get(TrainRecommendations::key('version'), '').'.'.auth()->id().'.'.($perItem ? 'p.' : '').hash('sha256', json_encode(array_values($codes)));
     }
 
-    public function prefetch(array $codes): void
+    public function prefetch(array $codes, bool $perItem = false): void
     {
-        $key = $this->cacheKey($codes);
-        $ranked = $this->rank($codes);
+        $key = $this->cacheKey($codes, $perItem);
+        $ranked = $this->rank($codes, $perItem);
         if ($ranked !== null) {
             Cache::put($key, $ranked, 15);
         }
     }
 
-    private function rank(array $codes): ?array
+    private function rank(array $codes, bool $perItem = false): ?array
     {
         if (! $codes) {
             return [];
         }
 
+        $payload = ['codes' => array_values($codes)];
+        if ($perItem && count($codes) > 1) {
+            $payload['per_item'] = true;
+        }
+
         try {
-            $response = $this->api()->post('/recommend', ['codes' => $codes]);
+            $response = $this->api()->post('/recommend', $payload);
         } catch (ConnectionException) {
             return null;
         }
@@ -71,25 +79,39 @@ class Recommender
         return $result;
     }
 
-    public function suggest(array $codes): ?array
+    public function suggest(array $codes, int $limit = 3, bool $perItem = false, int $offset = 0): ?array
     {
         if (! $codes) {
             return [];
         }
 
-        $ranked = Cache::pull($this->cacheKey($codes)) ?? $this->rank($codes);
+        $key = $this->cacheKey($codes, $perItem);
+        if ($offset === 0) {
+            $ranked = Cache::pull($key) ?? $this->rank($codes, $perItem);
+            if ($perItem && $ranked !== null) {
+                Cache::put($key.'.page', $ranked, 60);
+            }
+        } else {
+            $ranked = Cache::get($key.'.page') ?? $this->rank($codes, $perItem);
+        }
         if ($ranked === null) {
             return null;
         }
 
         $result = [];
-        foreach (array_chunk(array_map('strval', array_keys($ranked)), 500) as $chunk) {
+        $skipped = 0;
+        $chunkSize = min(500, max(50, $offset + $limit * 2));
+        foreach (array_chunk(array_map('strval', array_keys($ranked)), $chunkSize) as $chunk) {
             $products = Product::active()->with('skus')->whereIn('stock_code', $chunk)->get()->keyBy('stock_code');
             foreach ($chunk as $code) {
                 if (isset($products[$code]) && $products[$code]->skus->contains(fn ($sku) => $sku->sellable())) {
+                    if ($skipped < $offset) {
+                        $skipped++;
+                        continue;
+                    }
                     $products[$code]->basis_code = $ranked[$code];
                     $result[] = $products[$code];
-                    if (count($result) === 3) {
+                    if (count($result) === $limit) {
                         break 2;
                     }
                 }
@@ -237,5 +259,106 @@ class Recommender
         }
 
         return $published->ok() && $published->json('run_id') === $id;
+    }
+
+    public function embeddingStatus(): ?array
+    {
+        try {
+            $response = $this->api()->get('/embeddings/status');
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data)) {
+            return null;
+        }
+        if ($data === []) {
+            return [];
+        }
+
+        return Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'nullable|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->passes() ? $data : null;
+    }
+
+    public function trainEmbeddings(array $items): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->timeout(600)->post('/embeddings/train', ['items' => $items]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if ($response->status() === 409) {
+            return ['conflict' => true];
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'nullable|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->fails()) {
+            return null;
+        }
+
+        Cache::put(TrainRecommendations::key('version'), (string) Str::uuid(), 60);
+
+        return $data;
+    }
+
+    public function updateEmbeddingThreshold(float $minScore): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->post('/embeddings/threshold', ['min_score' => $minScore]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'model' => 'required|string',
+            'count' => 'required|integer|min:1',
+            'top_k' => 'required|integer|min:0',
+            'min_score' => 'required|numeric|min:0|max:1',
+            'updated_at' => 'required|date',
+        ])->fails()) {
+            return null;
+        }
+
+        Cache::put(TrainRecommendations::key('version'), (string) Str::uuid(), 60);
+
+        return $data;
+    }
+
+    public function similarEmbeddings(string $code): ?array
+    {
+        try {
+            $response = $this->api()->withToken((string) config('services.recommender.token'))
+                ->get('/embeddings/similar', ['code' => $code]);
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        $data = $response->json();
+        if (! $response->ok() || ! is_array($data) || Validator::make($data, [
+            'code' => 'required|string|max:32',
+            'items' => 'present|array|max:20',
+            'items.*.code' => 'required|string|max:32',
+            'items.*.score' => 'required|numeric|min:0|max:1',
+        ])->fails()) {
+            return null;
+        }
+
+        return $data['items'];
     }
 }

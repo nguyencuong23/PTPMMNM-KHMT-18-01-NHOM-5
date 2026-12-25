@@ -13,7 +13,7 @@
     <section class="sku-page">
         <a href="{{ route('admin.skus.index',['q'=>$product->stock_code]) }}">← SKU của sản phẩm {{ $product->stock_code }}</a>
         <h1>{{ $sku->exists ? 'Sửa SKU '.$sku->code : 'Thêm quy cách' }}</h1>
-        <p>{{ $product->displayName() }} {{ $product->is_active ? '' : '· Sản phẩm đang ẩn' }}</p>
+        <p>{{ $product->name }} {{ $product->is_active ? '' : '· Sản phẩm đang ẩn' }}</p>
         <form class="sku-editor" method="post" action="{{ $sku->exists ? route('admin.skus.update',$sku) : route('admin.skus.store') }}" novalidate>
             @csrf
             @error('product_id')<p class="sku-wide" role="alert">{{ $message }}</p>@enderror

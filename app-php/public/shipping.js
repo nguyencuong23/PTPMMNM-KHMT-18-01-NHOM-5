@@ -1,7 +1,7 @@
 (() => {
     const areas = JSON.parse(document.getElementById('delivery-areas').textContent);
     const list = document.getElementById('shipping-wards');
-    for (const ward of document.querySelectorAll('.shipping-config input[name="ward"]')) {
+    for (const ward of document.querySelectorAll('.shipping-config input[name="ward"], .order-filters input[name="ward"]')) {
         const province = ward.form.elements.province;
         const update = () => {
             const wards = areas[province.value] ?? [];

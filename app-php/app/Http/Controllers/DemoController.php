@@ -22,7 +22,7 @@ class DemoController extends Controller
             ->map(fn (Product $product) => [
                 'id' => $product->id,
                 'stock_code' => $product->stock_code,
-                'name' => $product->displayName(),
+                'name' => $product->name,
             ])->sortBy('name')->values());
     }
 
@@ -38,7 +38,7 @@ class DemoController extends Controller
             abort_unless($pair, 503);
             $prices = $product->skus->filter(fn ($sku) => $sku->sellable())->pluck('unit_price');
             $items[] = [
-                'name' => $product->displayName(),
+                'name' => $product->name,
                 'stock_code' => $product->stock_code,
                 'price' => ($prices->min() != $prices->max() ? 'Từ ' : '').InvoiceItem::formatMoney($prices->min()).' đ',
                 'together' => count($pair['invoices']),

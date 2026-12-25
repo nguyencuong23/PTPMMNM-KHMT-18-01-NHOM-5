@@ -1,8 +1,8 @@
 # Làm việc với UI/UX và prompt
 
-- Khi người dùng xin prompt hoặc ý tưởng tối ưu UI/UX, mặc định chỉ trả prompt tiếng Việt có thể sao chép theo `docs/UI_PROMPTS.md`. Không sửa file hay triển khai khi chỉ được yêu cầu viết prompt. Nếu người dùng yêu cầu thực hiện, triển khai trong phạm vi được giao.
-- Trước khi viết prompt hoặc sửa UI, đọc `docs/UI_DESIGN_SYSTEM.md`, `app-php/design-system/tiem-thiet-yeu/MASTER.md`, `app-php/public/tokens.css` và phần liên quan trong `docs/UX_FLOWS.md`. Đối chiếu route, Blade, CSS, JS và các nơi dùng chung trong workspace. Phân biệt quan sát thực tế, suy luận từ mã và giả thuyết cần thử.
-- Với mỗi thay đổi làm đổi quy chuẩn, màn hình, luồng, trạng thái, component hoặc tiêu chí nghiệm thu, cập nhật đúng phần tài liệu bị ảnh hưởng **trong cùng lượt** theo bảng ở `docs/UI_DESIGN_SYSTEM.md`. Khi phát hiện tài liệu lệch với mã, xác định đó là lỗi triển khai hay mô tả cũ trước khi sửa. Không hạ chuẩn để khớp lỗi, không ghi đề xuất thành hiện trạng.
+- Khi người dùng xin prompt hoặc ý tưởng tối ưu UI/UX, mặc định chỉ trả prompt tiếng Việt có thể sao chép theo `docs/ui_design/UI_PROMPTS.md`. Không sửa file hay triển khai khi chỉ được yêu cầu viết prompt. Nếu người dùng yêu cầu thực hiện, triển khai trong phạm vi được giao.
+- Trước khi viết prompt hoặc sửa UI, đọc `docs/ui_design/UI_DESIGN_SYSTEM.md`, `app-php/design-system/tiem-thiet-yeu/MASTER.md`, `app-php/public/tokens.css` và phần liên quan trong `docs/ui_design/UX_FLOWS.md`. Đối chiếu route, Blade, CSS, JS và các nơi dùng chung trong workspace. Phân biệt quan sát thực tế, suy luận từ mã và giả thuyết cần thử.
+- Với mỗi thay đổi làm đổi quy chuẩn, màn hình, luồng, trạng thái, component hoặc tiêu chí nghiệm thu, cập nhật đúng phần tài liệu bị ảnh hưởng **trong cùng lượt** theo bảng ở `docs/ui_design/UI_DESIGN_SYSTEM.md`. Khi phát hiện tài liệu lệch với mã, xác định đó là lỗi triển khai hay mô tả cũ trước khi sửa. Không hạ chuẩn để khớp lỗi, không ghi đề xuất thành hiện trạng.
 - Trước khi kết thúc lượt triển khai, kiểm tra liên kết, tên token, route và ví dụ bị ảnh hưởng. Nêu tài liệu đã cập nhật hoặc lý do không cần đổi, kết quả kiểm thử và phần chưa xác minh. Không thêm nhật ký rỗng cho thay đổi thuần trình bày.
 
 # Thông báo sau khi gửi biểu mẫu
@@ -34,7 +34,7 @@
 
 # Chuyển động giao diện
 
-Tuân thủ [Motion Design System](docs/MOTION_DESIGN_SYSTEM.md) khi thêm hoặc sửa animation. Dùng token trong `app-php/public/tokens.css`, tái sử dụng hiệu ứng chung, tránh lặp thời gian và easing. Luôn có phương án giảm chuyển động. Không trì hoãn nghiệp vụ hoặc báo thành công trước phản hồi hệ thống. Thử trực tiếp trên trình duyệt thật cả khi bật và tắt chuyển động. Cập nhật tài liệu liên quan trong cùng lượt.
+Tuân thủ [Motion Design System](docs/ui_design/MOTION_DESIGN_SYSTEM.md) khi thêm hoặc sửa animation. Dùng token trong `app-php/public/tokens.css`, tái sử dụng hiệu ứng chung, tránh lặp thời gian và easing. Luôn có phương án giảm chuyển động. Không trì hoãn nghiệp vụ hoặc báo thành công trước phản hồi hệ thống. Thử trực tiếp trên trình duyệt thật cả khi bật và tắt chuyển động. Cập nhật tài liệu liên quan trong cùng lượt.
 
 ## Bằng chứng khi sửa giao diện
 
@@ -44,4 +44,4 @@ Tuân thủ [Motion Design System](docs/MOTION_DESIGN_SYSTEM.md) khi thêm hoặ
 
 ## Không gian sống 3D
 
-Chỉ tải thư viện và mô hình 3D trong trang khám phá. Giữ danh sách HTML thay thế, đường trở về cửa hàng và luồng mua thường. Không tạo giá, tồn hay mã hàng giả. Vật thể mua được phải liên kết với dữ liệu hợp lệ. Mô hình minh họa không xác nhận quy cách thật. Khi thêm hoặc đổi vật thể, cập nhật docs/3D_PRODUCT_MAPPING.md, đo chi phí render và kiểm thử trực tiếp trên trình duyệt cả khi mất WebGL.
+Chỉ tải thư viện và mô hình 3D trong trang khám phá. Giữ danh sách HTML thay thế, đường trở về cửa hàng và luồng mua thường. Không tạo giá, tồn hay mã hàng giả. Vật thể mua được phải liên kết với dữ liệu hợp lệ. Mô hình minh họa không xác nhận quy cách thật. Khi thêm hoặc đổi vật thể, cập nhật docs/ui_design/3D_PRODUCT_MAPPING.md, đo chi phí render và kiểm thử trực tiếp trên trình duyệt cả khi mất WebGL.

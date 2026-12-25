@@ -7,6 +7,7 @@ use App\Services\OrderLifecycle;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -133,15 +134,89 @@ class OrderController extends Controller
         return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
     }
 
-    public function cancellations(): View
+    private function normalizeDateParam(mixed $raw): ?string
     {
+        if (! is_string($raw) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw)) {
+            return null;
+        }
+        $date = Carbon::createFromFormat('Y-m-d', $raw);
+
+        return $date && $date->format('Y-m-d') === $raw ? $raw : null;
+    }
+
+    private function normalizeAmountParam(mixed $raw): ?float
+    {
+        if ($raw === null || $raw === '' || ! is_scalar($raw) || ! is_numeric($raw)) {
+            return null;
+        }
+        $value = (float) $raw;
+
+        return $value >= 0 ? $value : null;
+    }
+
+    private function normalizeEnumParam(mixed $raw, array $allowed): ?string
+    {
+        return is_string($raw) && in_array($raw, $allowed, true) ? $raw : null;
+    }
+
+    private function normalizePairBounds(mixed &$min, mixed &$max): void
+    {
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
+        }
+    }
+
+    public function cancellations(Request $request): View
+    {
+        $dateFrom = $this->normalizeDateParam($request->query('date_from'));
+        $dateTo = $this->normalizeDateParam($request->query('date_to'));
+        $this->normalizePairBounds($dateFrom, $dateTo);
+
+        $totalMin = $this->normalizeAmountParam($request->query('total_min'));
+        $totalMax = $this->normalizeAmountParam($request->query('total_max'));
+        $this->normalizePairBounds($totalMin, $totalMax);
+
+        $filters = [
+            'code' => is_string($request->query('code')) ? mb_substr(trim($request->query('code')), 0, 32) : null,
+            'recipient' => is_string($request->query('recipient')) ? mb_substr(trim($request->query('recipient')), 0, 100) : null,
+            'status' => $this->normalizeEnumParam($request->query('status'), ['pending', 'approved', 'rejected']),
+            'order_status' => $this->normalizeEnumParam($request->query('order_status'), array_keys(Order::STATUS_LABELS)),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'total_min' => $totalMin,
+            'total_max' => $totalMax,
+        ];
+
+        $maxTotalAmount = (int) ceil((float) (DB::table('order_cancellations as c')
+            ->join('orders as o', 'o.id', '=', 'c.order_id')
+            ->max('o.total_amount') ?? 0));
+
         $requests = DB::table('order_cancellations as c')
             ->join('orders as o', 'o.id', '=', 'c.order_id')
-            ->select('c.*', 'o.order_code', 'o.status as order_status')
+            ->select('c.*', 'o.order_code', 'o.status as order_status', 'o.recipient_name', 'o.total_amount')
+            ->when(filled($filters['code'] ?? null), fn ($query) => $query->where('o.order_code', strtoupper(trim($filters['code']))))
+            ->when(filled($filters['recipient'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['recipient']));
+                $query->whereRaw("o.recipient_name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
+            ->when(filled($filters['status'] ?? null), fn ($query) => $query->where('c.status', $filters['status']))
+            ->when(filled($filters['order_status'] ?? null), fn ($query) => $query->where('o.status', $filters['order_status']))
+            ->when(filled($filters['date_from'] ?? null), fn ($query) => $query->where(
+                'c.requested_at',
+                '>=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_from'], 'Asia/Ho_Chi_Minh')->startOfDay()->utc()
+            ))
+            ->when(filled($filters['date_to'] ?? null), fn ($query) => $query->where(
+                'c.requested_at',
+                '<=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_to'], 'Asia/Ho_Chi_Minh')->endOfDay()->utc()
+            ))
+            ->when(filled($filters['total_min'] ?? null), fn ($query) => $query->where('o.total_amount', '>=', (float) $filters['total_min']))
+            ->when(filled($filters['total_max'] ?? null), fn ($query) => $query->where('o.total_amount', '<=', (float) $filters['total_max']))
             ->orderByRaw("CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END")
-            ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10);
+            ->orderByDesc('c.requested_at')->orderByDesc('c.order_id')->paginate(10)->withQueryString();
 
-        return view('admin.cancellations', compact('requests'));
+        return view('admin.cancellations', compact('requests', 'filters', 'maxTotalAmount'));
     }
 
     public function review(Request $request, string $id, OrderLifecycle $lifecycle): RedirectResponse
@@ -195,15 +270,35 @@ class OrderController extends Controller
 
     public function sales(Request $request): View
     {
-        $filters = $request->validate([
-            'code' => ['nullable', 'string', 'max:32'],
-            'status' => ['nullable', Rule::in(array_keys(Order::STATUS_LABELS))],
-        ]);
+        $dateFrom = $this->normalizeDateParam($request->query('date_from'));
+        $dateTo = $this->normalizeDateParam($request->query('date_to'));
+        $this->normalizePairBounds($dateFrom, $dateTo);
+
+        $totalMin = $this->normalizeAmountParam($request->query('total_min'));
+        $totalMax = $this->normalizeAmountParam($request->query('total_max'));
+        $this->normalizePairBounds($totalMin, $totalMax);
+
+        $filters = [
+            'code' => is_string($request->query('code')) ? mb_substr(trim($request->query('code')), 0, 32) : null,
+            'recipient' => is_string($request->query('recipient')) ? mb_substr(trim($request->query('recipient')), 0, 100) : null,
+            'status' => $this->normalizeEnumParam($request->query('status'), array_keys(Order::STATUS_LABELS)),
+            'payment_status' => $this->normalizeEnumParam($request->query('payment_status'), array_keys(Order::PAYMENT_LABELS)),
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'total_min' => $totalMin,
+            'total_max' => $totalMax,
+        ];
+
+        $maxTotalAmount = (int) ceil((float) (Order::query()->max('total_amount') ?? 0));
 
         $orders = Order::query()
             ->leftJoin('order_cancellations as c', 'c.order_id', '=', 'orders.id')
             ->select('orders.*', 'c.status as cancellation_status')
             ->when(filled($filters['code'] ?? null), fn ($query) => $query->where('orders.order_code', strtoupper(trim($filters['code']))))
+            ->when(filled($filters['recipient'] ?? null), function ($query) use ($filters) {
+                $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($filters['recipient']));
+                $query->whereRaw("orders.recipient_name LIKE ? ESCAPE '!'", ['%'.$escaped.'%']);
+            })
             ->when(filled($filters['status'] ?? null), function ($query) use ($filters) {
                 $query->where(function ($matching) use ($filters) {
                     $matching->where('orders.status', $filters['status']);
@@ -212,9 +307,22 @@ class OrderController extends Controller
                     }
                 });
             })
+            ->when(filled($filters['payment_status'] ?? null), fn ($query) => $query->where('orders.payment_status', $filters['payment_status']))
+            ->when(filled($filters['date_from'] ?? null), fn ($query) => $query->where(
+                'orders.ordered_at',
+                '>=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_from'], 'Asia/Ho_Chi_Minh')->startOfDay()->utc()
+            ))
+            ->when(filled($filters['date_to'] ?? null), fn ($query) => $query->where(
+                'orders.ordered_at',
+                '<=',
+                Carbon::createFromFormat('Y-m-d', $filters['date_to'], 'Asia/Ho_Chi_Minh')->endOfDay()->utc()
+            ))
+            ->when(filled($filters['total_min'] ?? null), fn ($query) => $query->where('orders.total_amount', '>=', (float) $filters['total_min']))
+            ->when(filled($filters['total_max'] ?? null), fn ($query) => $query->where('orders.total_amount', '<=', (float) $filters['total_max']))
             ->orderByDesc('orders.ordered_at')->orderByDesc('orders.id')->paginate(20)->withQueryString();
 
-        return view('admin.orders.index', compact('orders', 'filters'));
+        return view('admin.orders.index', compact('orders', 'filters', 'maxTotalAmount'));
     }
 
     public function adminShow(string $code, OrderLifecycle $lifecycle): View
@@ -230,20 +338,32 @@ class OrderController extends Controller
 
     public function update(Request $request, string $code, OrderLifecycle $lifecycle): RedirectResponse
     {
+        $requiresNote = in_array($request->input('action'), OrderLifecycle::REQUIRES_NOTE, true)
+            || (! filled($request->input('action')) && in_array($request->input('status'), ['cancelled', 'delivery_failed'], true));
+
         $data = $request->validate([
-            'action' => ['required', Rule::in(array_keys(OrderLifecycle::ACTIONS))],
+            'action' => ['nullable', 'required_without:status', Rule::in(array_keys(OrderLifecycle::ACTIONS))],
+            'status' => ['nullable', 'required_without:action', Rule::in(array_keys(Order::STATUS_LABELS))],
             'tracking_code' => ['nullable', 'string', 'max:100'],
-            'event_note' => ['required_if:action,'.implode(',', OrderLifecycle::REQUIRES_NOTE), 'nullable', 'string', 'max:500'],
+            'event_note' => array_values(array_filter([$requiresNote ? 'required' : 'nullable', 'string', 'max:500'])),
         ], [
             'action.in' => 'Chọn một thao tác hợp lệ.',
-            'event_note.required_if' => 'Vui lòng ghi chú lý do hoặc thông tin xác nhận.',
+            'action.required_without' => 'Chọn trạng thái đơn hàng hoặc một thao tác.',
+            'status.in' => 'Chọn một trạng thái đơn hàng hợp lệ.',
+            'status.required_without' => 'Chọn trạng thái đơn hàng hoặc một thao tác.',
+            'event_note.required' => 'Vui lòng ghi chú lý do hoặc thông tin xác nhận.',
             'event_note.max' => 'Ghi chú tối đa 500 ký tự.',
             'tracking_code.max' => 'Mã vận đơn tối đa 100 ký tự.',
         ]);
 
         DB::transaction(function () use ($code, $lifecycle, $request, $data) {
             $order = Order::query()->where('order_code', $code)->lockForUpdate()->firstOrFail();
-            $lifecycle->apply($order, $data, $request->user()->id, $this->cancellation($order)?->status);
+            $cancellationStatus = $this->cancellation($order)?->status;
+            if (filled($data['action'] ?? null)) {
+                $lifecycle->apply($order, $data, $request->user()->id, $cancellationStatus);
+            } else {
+                $lifecycle->setStatus($order, $data['status'], $data, $request->user()->id, $cancellationStatus);
+            }
         }, 3);
 
         return redirect()->route('admin.sales.show', $code)->with('status', 'Đã cập nhật đơn hàng.');
