@@ -52,9 +52,21 @@ Chạy lại với dữ liệu trùng khớp sẽ không tạo bản ghi trùng.
 nhưng thông tin khác, lệnh hủy mọi thay đổi của lần chạy đó.
 Lệnh chỉ tạo dữ liệu. Khi tính gợi ý cho ca demo, chọn đủ 10 hóa đơn trên.
 
+3b. Thêm 5 danh mục và 50 sản phẩm mở rộng ngoài hóa đơn
+
+    php artisan catalog:seed-extra cuong --upload-images
+
+Thay cuong bằng username chủ cửa hàng. Dữ liệu nằm trong
+app-php/database/data/extra_catalog.json (DM12–DM16, EX1201–EX1610).
+Lệnh tự upsert categories, products, primary SKUs (mặc định tồn ngẫu
+nhiên 15–80 hoặc --stock=50), ghi stock_movements và tải ảnh lên
+Cloudinary (category_images và product_images; bỏ qua ảnh đã lưu trên
+Cloudinary). Dùng --mode=append nếu chỉ muốn thêm mã chưa có.
+
 4. Xem hướng dẫn của từng lệnh
     php artisan help owner:create
     php artisan help products:import-online-retail
+    php artisan help catalog:seed-extra
     php artisan help demo:seed-invoices
 
 5. Chạy gợi ý mua cùng (PowerShell từ thư mục gốc)
