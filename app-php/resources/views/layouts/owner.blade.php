@@ -5,22 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
         $pageTitle = trim($__env->yieldContent('title'));
-        $fullTitle = $pageTitle !== '' ? $pageTitle.' · Tiệm Thiết Yếu' : 'Tiệm Thiết Yếu · Siêu thị đồ thiết yếu hằng ngày';
+        $fullTitle = $pageTitle !== '' ? $pageTitle.' · CCTV' : 'CCTV · Siêu thị đồ thiết yếu hằng ngày';
     @endphp
     <title>{{ $fullTitle }}</title>
-    <meta name="description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
-    <meta name="theme-color" content="#047857">
+    <meta name="description" content="@yield('meta_description', 'CCTV — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
+    <meta name="theme-color" content="#FAF8F5">
     <meta property="og:locale" content="vi_VN">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Tiệm Thiết Yếu">
+    <meta property="og:site_name" content="CCTV">
     <meta property="og:title" content="{{ $fullTitle }}">
-    <meta property="og:description" content="@yield('meta_description', 'Tiệm Thiết Yếu — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
+    <meta property="og:description" content="@yield('meta_description', 'CCTV — Siêu thị trực tuyến chuyên đồ dùng thiết yếu hằng ngày, giá niêm yết rõ ràng và gợi ý mua cùng thông minh.')">
     <meta property="og:image" content="{{ asset('images/banners/hero-essentials.jpg') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&display=swap">
     <link rel="stylesheet" href="{{ asset('tokens.css') }}?v={{ filemtime(public_path('tokens.css')) }}">
     <link rel="stylesheet" href="{{ asset('shop.css') }}?v={{ filemtime(public_path('shop.css')) }}">
     @php
@@ -61,7 +62,7 @@
                 <div class="wrap mp-mainbar-inner">
                     <a class="brand mp-brand" href="{{ route('home') }}">
                         <x-brand-mark size="44" />
-                        <span>Tiệm Thiết Yếu</span>
+                        <span>CCTV</span>
                     </a>
 
                     <div class="mp-search-wrap" data-search-suggest data-suggest-url="{{ route('products.suggest') }}" data-home-url="{{ route('home') }}">
@@ -203,7 +204,7 @@
         <footer class="site-footer mp-footer">
             <div class="wrap mp-footer-grid">
                 <div>
-                    <p class="mp-footer-brand">Tiệm Thiết Yếu</p>
+                    <p class="mp-footer-brand">CCTV</p>
                     <p class="muted">Cửa hàng trực tuyến chuyên đồ dùng thiết yếu hằng ngày: giá niêm yết rõ ràng, gợi ý mua cùng thông minh.</p>
                 </div>
                 <div>
@@ -230,7 +231,7 @@
                 </div>
             </div>
             <div class="mp-footer-bottom">
-                <div class="wrap">© {{ date('Y') }} Tiệm Thiết Yếu · Sàn mua sắm hàng thiết yếu</div>
+                <div class="wrap">© {{ date('Y') }} CCTV · Sàn mua sắm hàng thiết yếu</div>
             </div>
         </footer>
         <script defer src="{{ asset('search-suggest.js') }}?v={{ filemtime(public_path('search-suggest.js')) }}"></script>

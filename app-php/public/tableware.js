@@ -68,6 +68,7 @@
                 if (!item) continue;
                 const card = template.content.cloneNode(true);
                 card.querySelector('a').href = item.url;
+                card.querySelector('img').src = item.image;
                 card.querySelector('strong').textContent = item.name;
                 card.querySelector('b').textContent = item.price;
                 const availability = document.createElement('small');
@@ -83,9 +84,7 @@
             if (retrying && document.activeElement === document.body) {
                 (list.querySelector('a') || section.querySelector('.breakfast-copy a')).focus({preventScroll: true});
             }
-            if (!items.length) {
-                section.hidden = true;
-            } else if (!list.children.length) {
+            if (!list.children.length) {
                 section.querySelector('.tableware-picks').hidden = true;
             }
         } catch {
