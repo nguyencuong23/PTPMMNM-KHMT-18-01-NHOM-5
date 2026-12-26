@@ -7,6 +7,7 @@
     <script defer src="{{ asset('product-detail.js') }}?v={{ filemtime(public_path('product-detail.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('purchase.css') }}?v={{ filemtime(public_path('purchase.css')) }}">
     <link rel="stylesheet" href="{{ asset('product-detail.css') }}?v={{ filemtime(public_path('product-detail.css')) }}">
+    <link rel="stylesheet" href="{{ asset('recently-viewed.css') }}?v={{ filemtime(public_path('recently-viewed.css')) }}">
     <link rel="stylesheet" href="{{ asset('reviews.css') }}?v={{ filemtime(public_path('reviews.css')) }}">
 @endpush
 @section('content')
@@ -212,6 +213,10 @@
                 @endforeach
             </ul>
         </section>
+    @endif
+
+    @if (isset($recentlyViewed) && $recentlyViewed->isNotEmpty())
+        <x-recently-viewed :products="$recentlyViewed" />
     @endif
 
     {{-- Mobile Sticky Bottom Buy Bar --}}

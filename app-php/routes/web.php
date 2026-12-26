@@ -16,6 +16,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecentlyViewedController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\ShopController;
@@ -31,6 +32,7 @@ Route::get('/explore-3d/related/{id}', [ExploreController::class, 'related'])->w
 Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('products.suggest');
 
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
+Route::delete('/recently-viewed', [RecentlyViewedController::class, 'clear'])->name('recently-viewed.clear');
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::post('/compare/{id}/toggle', [CompareController::class, 'toggle'])->whereNumber('id')->name('compare.toggle');
 Route::delete('/compare/{id}', [CompareController::class, 'destroy'])->whereNumber('id')->name('compare.destroy');
