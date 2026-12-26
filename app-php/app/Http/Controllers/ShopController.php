@@ -9,14 +9,16 @@ use App\Models\InvoiceItem;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Services\RecentlyViewed;
 use App\Services\Recommender;
 use Illuminate\Http\Request;
 
 class ShopController extends Controller
 {
-    public function show(Request $request, int $id)
+    public function show(Request $request, int $id, RecentlyViewed $recentlyViewed)
     {
         $product = Product::active()->with(['skus', 'category'])->findOrFail($id);
+        $recentlyViewed->record($request, $product->id);
 
         $soldFromInvoices = (int) InvoiceItem::where('stock_code', $product->stock_code)
             ->where('quantity', '>', 0)
@@ -101,6 +103,7 @@ class ShopController extends Controller
             'reviews' => $reviews,
             'myReview' => $myReview,
             'canReview' => $canReview,
+            'recentlyViewed' => $recentlyViewed->products($request, $product->id, 4),
         ]);
     }
 
