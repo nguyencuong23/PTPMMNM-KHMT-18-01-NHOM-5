@@ -5,6 +5,7 @@
 @push('scripts')
     <link rel="stylesheet" href="{{ asset('market.css') }}?v={{ filemtime(public_path('market.css')) }}">
     <link rel="stylesheet" href="{{ asset('catalog.css') }}?v={{ filemtime(public_path('catalog.css')) }}">
+    <link rel="stylesheet" href="{{ asset('recently-viewed.css') }}?v={{ filemtime(public_path('recently-viewed.css')) }}">
     <script defer src="{{ asset('category-carousel.js') }}?v={{ filemtime(public_path('category-carousel.js')) }}"></script>
     <script defer src="{{ asset('price-range.js') }}?v={{ filemtime(public_path('price-range.js')) }}"></script>
     <script defer src="{{ asset('tableware.js') }}?v={{ filemtime(public_path('tableware.js')) }}"></script>
@@ -231,6 +232,10 @@
                 <x-pagination :paginator="$products->fragment('san-pham')" label="Phân trang sản phẩm" unit="sản phẩm" />
             @endif
         </section>
+
+        @if (!$isFiltering && $products->onFirstPage() && isset($recentlyViewed) && $recentlyViewed->isNotEmpty())
+            <x-recently-viewed :products="$recentlyViewed" />
+        @endif
 
         @if (!$isFiltering && $products->onFirstPage())
             <a class="home-apartment" href="{{ route('explore.3d') }}">

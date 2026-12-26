@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\RecentlyViewed;
 use App\Models\Sku;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,7 @@ use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request, RecentlyViewed $recentlyViewed): View|RedirectResponse
     {
 
         $search = $request->query('q');
@@ -117,6 +118,7 @@ class HomeController extends Controller
             'priceMin' => $priceMin,
             'priceMax' => $priceMax,
             'maxUnitPrice' => $maxUnitPrice,
+            'recentlyViewed' => $recentlyViewed->products($request, null, 4),
         ]);
     }
 
