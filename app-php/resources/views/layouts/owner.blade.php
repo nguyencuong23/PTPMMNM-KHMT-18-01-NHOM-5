@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="{{ asset('pages.css') }}?v={{ filemtime(public_path('pages.css')) }}">
     @if (! $isAdmin)
         <link rel="stylesheet" href="{{ asset('wishlist.css') }}?v={{ filemtime(public_path('wishlist.css')) }}">
+        <link rel="stylesheet" href="{{ asset('compare.css') }}?v={{ filemtime(public_path('compare.css')) }}">
     @endif
     <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
     <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
@@ -201,6 +202,21 @@
     @endif
 
     @if (! $isAdmin)
+        @php($compareIds = \App\Http\Controllers\CompareController::ids(request()))
+        @if ($compareIds !== [] && ! request()->routeIs('compare.index'))
+            <aside class="compare-bar" aria-label="Thanh so sánh sản phẩm">
+                <span class="compare-bar-info">Đã chọn <strong>{{ count($compareIds) }}/{{ \App\Http\Controllers\CompareController::MAX_ITEMS }}</strong> sản phẩm để so sánh</span>
+                <div class="compare-bar-actions">
+                    <a class="button" href="{{ route('compare.index') }}">So sánh ngay</a>
+                    <form method="post" action="{{ route('compare.clear') }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="compare-bar-clear">Xóa</button>
+                    </form>
+                </div>
+            </aside>
+        @endif
+
         <footer class="site-footer mp-footer">
             <div class="wrap mp-footer-grid">
                 <div>

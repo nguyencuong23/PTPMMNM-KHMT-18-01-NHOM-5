@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ShippingController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CompareController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\HomeController;
@@ -32,6 +33,10 @@ Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('produ
 
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::delete('/recently-viewed', [RecentlyViewedController::class, 'clear'])->name('recently-viewed.clear');
+Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
+Route::post('/compare/{id}/toggle', [CompareController::class, 'toggle'])->whereNumber('id')->name('compare.toggle');
+Route::delete('/compare/{id}', [CompareController::class, 'destroy'])->whereNumber('id')->name('compare.destroy');
+Route::delete('/compare', [CompareController::class, 'clear'])->name('compare.clear');
 Route::middleware('auth')->group(function () {
     Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
     Route::post('/cart/selection', [ShopController::class, 'select'])->name('cart.select');

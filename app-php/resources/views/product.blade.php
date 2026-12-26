@@ -20,6 +20,7 @@
     $productPhoto = asset($selected?->photo_path ?: $product->photoPath());
     $canAdd = $selected?->sellable() ?? false;
     $isWished = auth()->check() && auth()->user()->hasWishlisted($product->id);
+    $isCompared = in_array($product->id, \App\Http\Controllers\CompareController::ids(request()), true);
     $describe = fn ($sku) => collect($sku?->attributes_json)->map(fn ($value,$key)=>$key.': '.$value)->implode(' · ');
 @endphp
 <section class="wrap mp-pdp">
@@ -152,6 +153,12 @@
                         </form>
                     </div>
                 @endguest
+                <form class="pdp-compare-form" method="post" action="{{ route('compare.toggle', $product->id) }}">
+                    @csrf
+                    <button type="submit" class="button button-outline pdp-compare-btn" aria-pressed="{{ $isCompared ? 'true' : 'false' }}">
+                        {{ $isCompared ? 'Đã thêm vào so sánh (Bỏ chọn)' : 'So sánh sản phẩm' }}
+                    </button>
+                </form>
             </div>
 
             {{-- Compact Commitment Strip --}}
