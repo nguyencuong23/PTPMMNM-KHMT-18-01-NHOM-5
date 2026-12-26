@@ -76,14 +76,18 @@
                     <tr>
                         <th scope="row">Tình trạng kho</th>
                         @foreach ($products as $product)
-                            @php($stock = $product->stockSummary())
+                            @php
+                                $stock = $product->stockSummary();
+                            @endphp
                             <td>{{ $stock['label'] }}</td>
                         @endforeach
                     </tr>
                     <tr>
                         <th scope="row">Quy cách (SKU)</th>
                         @foreach ($products as $product)
-                            @php($activeCount = $product->skus->where('is_active', true)->count())
+                            @php
+                                $activeCount = $product->skus->where('is_active', true)->count();
+                            @endphp
                             <td>{{ $activeCount > 0 ? $activeCount.' quy cách' : 'Ngừng kinh doanh' }}</td>
                         @endforeach
                     </tr>
