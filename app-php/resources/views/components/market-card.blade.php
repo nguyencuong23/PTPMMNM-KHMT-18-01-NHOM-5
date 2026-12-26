@@ -7,6 +7,7 @@
     $reviewCount = (int) ($product->reviews_count ?? 0);
     $reviewAvg = $reviewCount > 0 ? round((float) ($product->reviews_avg_rating ?? 0), 1) : null;
     $isWished = auth()->check() && auth()->user()->hasWishlisted($product->id);
+    $isCompared = in_array($product->id, \App\Http\Controllers\CompareController::ids(request()), true);
 @endphp
 <li class="mp-card" data-product="{{ $product->id }}">
     <div class="mp-card-media">
@@ -90,5 +91,11 @@
             <p class="mp-card-price">{{ $product->catalogPrice() }}</p>
             <span class="mp-card-sku">@if ($single)<span>Mã</span>{{ $single->code }}@else Chọn quy cách @endif</span>
         </div>
+        <form class="mp-compare-form" method="post" action="{{ route('compare.toggle', $product->id) }}">
+            @csrf
+            <button type="submit" class="mp-compare-btn @if($isCompared) is-compared @endif" aria-pressed="{{ $isCompared ? 'true' : 'false' }}">
+                {{ $isCompared ? 'Đang so sánh' : 'So sánh' }}
+            </button>
+        </form>
     </div>
 </li>
