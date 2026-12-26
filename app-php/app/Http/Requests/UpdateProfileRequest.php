@@ -55,8 +55,15 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             'name.*' => 'Nhập họ và tên, tối đa 255 ký tự.',
-            'username.*' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
-            'email.*' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
+            'username.required' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
+            'username.string' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
+            'username.alpha_dash' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
+            'username.min' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
+            'username.max' => 'Tên đăng nhập cần có 3–32 ký tự, dùng chữ cái, số, dấu gạch dưới hoặc gạch ngang.',
+            'email.required' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
+            'email.string' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
+            'email.email' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
+            'email.max' => 'Nhập địa chỉ email hợp lệ, tối đa 255 ký tự.',
         ];
     }
 }
