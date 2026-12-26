@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Cart;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\Sku;
 use App\Services\OrderLifecycle;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -132,6 +135,113 @@ class OrderController extends Controller
         }
 
         return redirect()->route('orders.show', $code)->with('status', 'Đã gửi yêu cầu hủy đến quản trị viên.');
+    }
+
+    public function reorder(Request $request, string $code): RedirectResponse
+    {
+        $order = $this->accessibleOrder($request, $code, true);
+        $order->load('items');
+
+        if ($order->items->isEmpty()) {
+            return back()->with('error', 'Đơn hàng không có sản phẩm để mua lại.');
+        }
+
+        $user = $request->user();
+
+        $result = Cart::change($user, function ($cartItems) use ($order): array {
+            $added = 0;
+            $unavailable = 0;
+            $capped = 0;
+
+            foreach ($order->items as $orderItem) {
+                $product = $orderItem->product_id
+                    ? Product::query()->lockForUpdate()->find($orderItem->product_id)
+                    : null;
+
+                if (! $product || ! $product->is_active) {
+                    $unavailable++;
+
+                    continue;
+                }
+
+                $skuQuery = $product->skus()->lockForUpdate();
+                $sku = $orderItem->sku_id
+                    ? (clone $skuQuery)->find($orderItem->sku_id)
+                    : null;
+
+                if (! $sku && is_string($orderItem->stock_code) && $orderItem->stock_code !== '') {
+                    $sku = (clone $skuQuery)->where('code', $orderItem->stock_code)->first();
+                }
+
+                if (! $sku) {
+                    $activeSkus = (clone $skuQuery)->where('is_active', true)->get();
+                    $sku = $activeSkus->count() === 1 ? $activeSkus->first() : null;
+                }
+
+                if (! $sku instanceof Sku || ! $sku->sellable()) {
+                    $unavailable++;
+
+                    continue;
+                }
+
+                $existing = (clone $cartItems)->where('sku_id', $sku->id)->lockForUpdate()->first();
+                $currentQty = (int) ($existing?->quantity ?? 0);
+                $limit = min(999, (int) $sku->stock);
+                $targetQty = min($limit, $currentQty + max(1, (int) $orderItem->quantity));
+
+                if ($targetQty <= $currentQty) {
+                    $capped++;
+
+                    continue;
+                }
+
+                if ($targetQty < $currentQty + max(1, (int) $orderItem->quantity)) {
+                    $capped++;
+                }
+
+                $payload = [
+                    'quantity' => $targetQty,
+                    'quoted_price' => $sku->unit_price,
+                ];
+
+                if ($existing) {
+                    $existing->update($payload);
+                } else {
+                    $cartItems->create($payload + [
+                        'product_id' => $product->id,
+                        'sku_id' => $sku->id,
+                    ]);
+                }
+
+                $added++;
+            }
+
+            return [$added, $unavailable, $capped];
+        });
+
+        [$added, $unavailable, $capped] = $result;
+
+        if ($added === 0) {
+            return back()->with('error', 'Không thể mua lại vì các sản phẩm trong đơn đã ngừng bán, hết hàng hoặc giỏ đã đạt mức tồn tối đa.');
+        }
+
+        if ($unavailable > 0 || $capped > 0) {
+            $notes = [];
+            if ($unavailable > 0) {
+                $notes[] = "{$unavailable} sản phẩm đã ngừng bán hoặc hết hàng";
+            }
+            if ($capped > 0) {
+                $notes[] = "{$capped} sản phẩm đã được điều chỉnh theo tồn kho hiện tại";
+            }
+
+            return redirect()
+                ->route('cart')
+                ->with('status', "Đã thêm {$added} sản phẩm vào giỏ hàng (".implode('; ', $notes).').');
+        }
+
+        return redirect()
+            ->route('cart')
+            ->with('status', "Đã thêm {$added} sản phẩm từ đơn {$order->order_code} vào giỏ hàng.");
     }
 
     private function normalizeDateParam(mixed $raw): ?string
