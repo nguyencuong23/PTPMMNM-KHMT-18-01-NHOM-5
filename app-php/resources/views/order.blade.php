@@ -43,11 +43,17 @@
     @endif
 
     <footer class="receipt-actions order-actions">
+        @if ($order->user_id === auth()->id())
+            <form method="post" action="{{ route('orders.reorder', $order->order_code) }}">
+                @csrf
+                <button type="submit" class="button">Mua lại đơn này</button>
+            </form>
+        @endif
         @if (auth()->user()->is_owner)
             <a class="button button-outline" href="{{ route('admin.sales.show', $order->order_code) }}">Quản lý đơn hàng</a>
         @endif
         <a class="button button-outline" href="{{ route('orders.index') }}">Đơn hàng của tôi</a>
-        <a class="button" href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
+        <a class="button button-outline" href="{{ route('home') }}#san-pham">Tiếp tục mua hàng</a>
     </footer>
 </section>
 @endsection
