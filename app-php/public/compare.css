@@ -104,6 +104,7 @@
 .compare-thumb {
     display: block;
     width: 100%;
+    max-width: 240px;
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-md);
     overflow: hidden;
@@ -239,7 +240,39 @@
 }
 
 .pdp-compare-btn {
+    width: 100%;
     min-height: 44px;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+}
+
+.pdp-compare-btn[aria-pressed="true"] {
+    border-color: var(--color-primary);
+    background: var(--color-tint-strong);
+    color: var(--color-primary-deep);
+}
+
+body:has(.compare-bar) .mp-footer {
+    padding-bottom: 96px;
+}
+
+@media (max-width: 680px) {
+    body:has(.mp-pdp-mobile-bar) .compare-bar {
+        bottom: 84px;
+    }
+}
+
+@media (max-width: 600px) {
+    .mp-compare-btn {
+        font-size: 0.82rem;
+        padding: 0 8px;
+        white-space: nowrap;
+    }
+
+    .compare-bar {
+        padding: 10px 12px;
+        gap: 8px 10px;
+    }
 }
 
 /* Floating bottom compare bar */
