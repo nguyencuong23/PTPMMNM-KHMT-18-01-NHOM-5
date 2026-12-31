@@ -1,9 +1,10 @@
-@props(['productCount' => null, 'categoryCount' => null, 'invoiceCount' => null, 'pendingCancellations' => null])
+@props(['productCount' => null, 'categoryCount' => null, 'invoiceCount' => null, 'pendingCancellations' => null, 'voucherCount' => null])
 
 @php
     $productCount ??= \App\Models\Product::count();
     $categoryCount ??= \App\Services\AdminCounts::categories();
     $invoiceCount ??= \App\Models\Invoice::count();
+    $voucherCount ??= \App\Services\AdminCounts::vouchers();
     $pendingCancellations ??= \Illuminate\Support\Facades\DB::table('order_cancellations')->where('status', 'pending')->count();
 
     $isProductsOpen = request()->routeIs('admin.products.*', 'admin.categories.*', 'admin.skus.*');
@@ -123,6 +124,15 @@
                     </li>
                 </ul>
             </details>
+
+            <a class="sidebar-link" href="{{ route('admin.vouchers.index') }}" @if (request()->routeIs('admin.vouchers.*')) aria-current="page" @endif>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                    <path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>
+                </svg>
+                <span>Mã giảm giá</span>
+                <span class="sidebar-count">{{ number_format($voucherCount, 0, ',', '.') }}</span>
+            </a>
 
             <details class="adm-menu-group" @if ($isInvoicesOpen || request()->routeIs('admin')) open @endif>
                 <summary class="adm-menu-summary @if ($isInvoicesOpen) is-group-active @endif">
