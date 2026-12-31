@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\DeliveryAreas;
+use App\Models\Voucher;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreOrderRequest extends FormRequest
@@ -10,6 +11,16 @@ class StoreOrderRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user() !== null;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('voucher_code')) {
+            $normalized = Voucher::normalizeCode(is_scalar($this->input('voucher_code')) ? (string) $this->input('voucher_code') : null);
+            $this->merge([
+                'voucher_code' => $normalized !== '' ? $normalized : null,
+            ]);
+        }
     }
 
     public function rules(): array
@@ -27,6 +38,8 @@ class StoreOrderRequest extends FormRequest
             'lines' => ['sometimes', 'required', 'array', 'min:1'],
             'lines.*' => ['required', 'integer', 'min:1', 'distinct'],
             'quoted_fee' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+            'voucher_code' => ['nullable', 'string', 'max:50'],
+            'quoted_discount' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
             'checkout_mode' => ['sometimes', 'in:cart,buy_now'],
             'save_address' => ['sometimes', 'boolean'],
         ];
