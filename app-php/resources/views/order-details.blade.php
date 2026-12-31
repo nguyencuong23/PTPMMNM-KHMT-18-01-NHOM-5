@@ -69,6 +69,12 @@
             <div><dt>Tạm tính</dt><dd>{{ App\Cart::display($items->sum(fn ($item) => $item->lineTotal())) }}</dd></div>
             <div><dt>Phí vận chuyển</dt><dd>{{ App\Cart::display($order->shipping_fee) }}</dd></div>
         @endif
+        @if ((float) ($order->discount_amount ?? 0) > 0)
+            <div>
+                <dt>Giảm giá @if ($order->voucher_code)<span class="order-voucher-code">({{ $order->voucher_code }})</span>@endif</dt>
+                <dd class="order-discount-amount">-{{ App\Cart::display((string) $order->discount_amount) }}</dd>
+            </div>
+        @endif
         <div class="order-grand-total"><dt>Tổng tiền</dt><dd>{{ App\Cart::display($order->total_amount) }}</dd></div>
     </dl>
 </section>

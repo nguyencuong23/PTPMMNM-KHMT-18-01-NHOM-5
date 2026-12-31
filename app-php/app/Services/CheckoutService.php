@@ -12,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutService
 {
+    public function __construct(private readonly VoucherService $vouchers) {}
+
     public function place(User $user, array $data, ?array $buyNow = null): string
     {
         return Cart::change($user, function ($cart) use ($user, $data, $buyNow) {
@@ -43,6 +45,22 @@ class CheckoutService
                 throw ValidationException::withMessages(['shipping_method_id' => 'Phí giao hàng vừa thay đổi. Vui lòng xem lại tổng tiền.']);
             }
 
+            $appliedVoucher = null;
+            $discountCents = 0;
+            if (filled($data['voucher_code'] ?? null)) {
+                $redeemed = $this->vouchers->redeemForCheckout(
+                    $user,
+                    (string) $data['voucher_code'],
+                    $priced['total'],
+                    $fee,
+                    isset($data['quoted_discount']) ? (string) $data['quoted_discount'] : null,
+                );
+                $appliedVoucher = $redeemed['voucher'];
+                $discountCents = $redeemed['discount_cents'];
+            }
+
+            $finalTotalCents = max(0, $priced['total'] + $fee - $discountCents);
+
             $now = now();
             $code = 'DH-'.strtoupper(Str::random(16));
             $states = ['status' => 'pending', 'shipping_status' => 'pending', 'payment_status' => 'unpaid'];
@@ -52,8 +70,15 @@ class CheckoutService
             ]) + $states + $timestamps + [
                 'order_code' => $code, 'user_id' => $user->id, 'ordered_at' => $now, 'checkout_key' => $key,
                 'shipping_method' => $method->name, 'shipping_fee' => Cart::decimal($fee),
-                'total_amount' => Cart::decimal($priced['total'] + $fee),
+                'voucher_id' => $appliedVoucher?->id,
+                'voucher_code' => $appliedVoucher?->code,
+                'discount_amount' => Cart::decimal($discountCents),
+                'total_amount' => Cart::decimal($finalTotalCents),
             ]);
+
+            if ($appliedVoucher !== null) {
+                $this->vouchers->recordUsage($appliedVoucher->id, $user->id, $id, $discountCents);
+            }
 
             foreach ($priced['items'] as $line) {
                 $sku = $line['sku'];

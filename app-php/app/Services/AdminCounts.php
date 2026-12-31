@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Sku;
+use App\Models\Voucher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,11 @@ class AdminCounts
     public static function categories(): int
     {
         return self::remember(Category::class, '', fn () => Category::count());
+    }
+
+    public static function vouchers(): int
+    {
+        return self::remember(Voucher::class, '', fn () => Voucher::count());
     }
 
     private static function remember(string $model, string $search, callable $read): array|int

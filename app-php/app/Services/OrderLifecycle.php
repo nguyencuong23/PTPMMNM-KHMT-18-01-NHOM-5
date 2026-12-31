@@ -8,6 +8,8 @@ use Illuminate\Validation\ValidationException;
 
 class OrderLifecycle
 {
+    public function __construct(private readonly VoucherService $vouchers) {}
+
     public const ACTIONS = [
         'confirm' => 'Xác nhận đơn',
         'prepare' => 'Bắt đầu chuẩn bị hàng',
@@ -174,6 +176,7 @@ class OrderLifecycle
             if ($order->status !== 'cancelled' && $order->checkout_key !== null && ! $alreadyRestored) {
                 $this->restoreStock($order, $actor);
             }
+            $this->vouchers->releaseForOrder($order);
             $order->status = 'cancelled';
             $order->shipping_status = 'cancelled';
         } else {
@@ -200,6 +203,8 @@ class OrderLifecycle
         if ($order->checkout_key !== null) {
             $this->restoreStock($order, $actor);
         }
+
+        $this->vouchers->releaseForOrder($order);
 
         $order->status = 'cancelled';
         $order->shipping_status = 'cancelled';

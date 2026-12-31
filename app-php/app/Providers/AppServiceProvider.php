@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Sku;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Services\AdminCounts;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        foreach ([Product::class, Invoice::class, Sku::class] as $model) {
+        foreach ([Product::class, Invoice::class, Sku::class, Voucher::class] as $model) {
             $model::created(fn () => AdminCounts::invalidate($model));
             $model::deleted(fn () => AdminCounts::invalidate($model));
         }
