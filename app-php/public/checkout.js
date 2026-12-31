@@ -145,13 +145,150 @@
     const select = fields.shipping_method_id;
     const money = cents => (cents / 100).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' đ';
 
+    const voucherUrl = form.dataset.voucherUrl || '';
+    const voucherInput = form.querySelector('[data-voucher-input]');
+    const voucherApplyBtn = form.querySelector('[data-voucher-apply]');
+    const voucherClearBtn = form.querySelector('[data-voucher-clear]');
+    const voucherFeedback = form.querySelector('[data-voucher-feedback]');
+    const discountRow = form.querySelector('[data-discount-row]');
+    const discountEl = form.querySelector('[data-discount]');
+    const voucherTagEl = form.querySelector('[data-voucher-tag]');
+    const voucherPickBtns = Array.from(form.querySelectorAll('[data-voucher-pick]'));
+
+    let appliedVoucher = null;
+    let voucherRequestSeq = 0;
+
+    function setVoucherFeedback(text, isError = false) {
+        if (!voucherFeedback) return;
+        if (!text) {
+            voucherFeedback.hidden = true;
+            voucherFeedback.textContent = '';
+            voucherFeedback.classList.remove('is-error', 'is-success');
+            return;
+        }
+        voucherFeedback.hidden = false;
+        voucherFeedback.textContent = text;
+        voucherFeedback.classList.toggle('is-error', isError);
+        voucherFeedback.classList.toggle('is-success', !isError);
+    }
+
+    function syncVoucherButtons() {
+        const activeCode = appliedVoucher ? appliedVoucher.code : '';
+        if (voucherClearBtn) voucherClearBtn.hidden = !activeCode;
+        voucherPickBtns.forEach(btn => {
+            const isSelected = activeCode !== '' && btn.dataset.voucherPick === activeCode;
+            btn.classList.toggle('is-selected', isSelected);
+            if (!btn.disabled) {
+                btn.textContent = isSelected ? 'Đang dùng' : 'Chọn';
+            }
+        });
+    }
+
+    function clearVoucher(clearFeedback = true) {
+        appliedVoucher = null;
+        fields.voucher_code.value = '';
+        fields.quoted_discount.value = '';
+        if (voucherInput) voucherInput.value = '';
+        if (clearFeedback) setVoucherFeedback('');
+        syncVoucherButtons();
+        updateTotal();
+    }
+
+    async function applyVoucher(rawCode, { silent = false } = {}) {
+        const code = String(rawCode || '').trim().toUpperCase();
+        if (!code) {
+            if (!silent) setVoucherFeedback('Vui lòng nhập mã giảm giá.', true);
+            return;
+        }
+        if (!voucherUrl) return;
+
+        const seq = ++voucherRequestSeq;
+        if (voucherApplyBtn) {
+            voucherApplyBtn.disabled = true;
+            voucherApplyBtn.textContent = 'Đang kiểm tra…';
+        }
+
+        const payload = new URLSearchParams();
+        payload.append('code', code);
+        if (fields.checkout_mode && fields.checkout_mode.value) {
+            payload.append('checkout_mode', fields.checkout_mode.value);
+        }
+        if (select && select.value) {
+            payload.append('shipping_method_id', select.value);
+        }
+        form.querySelectorAll('input[name="lines[]"]').forEach(el => {
+            payload.append('lines[]', el.value);
+        });
+
+        try {
+            const res = await fetch(voucherUrl, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-CSRF-TOKEN': fields._token.value,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: payload.toString(),
+            });
+            if (seq !== voucherRequestSeq) return;
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                appliedVoucher = null;
+                fields.voucher_code.value = '';
+                fields.quoted_discount.value = '';
+                syncVoucherButtons();
+                updateTotal();
+                const errMsg = data.message || (data.errors && Object.values(data.errors)[0]?.[0]) || 'Không thể áp dụng mã giảm giá.';
+                setVoucherFeedback(errMsg, true);
+                return;
+            }
+
+            appliedVoucher = {
+                code: data.code,
+                type: data.type,
+                discountCents: Number(data.discount_cents || 0),
+                discountDecimal: String(data.discount_decimal || '0.00'),
+            };
+            fields.voucher_code.value = appliedVoucher.code;
+            fields.quoted_discount.value = appliedVoucher.discountDecimal;
+            if (voucherInput) voucherInput.value = appliedVoucher.code;
+            const serverErr = form.querySelector('#voucher-server-error');
+            if (serverErr) serverErr.hidden = true;
+            setVoucherFeedback(data.message || `Đã áp dụng mã ${appliedVoucher.code}.`, false);
+            syncVoucherButtons();
+            updateTotal();
+        } catch {
+            if (seq !== voucherRequestSeq) return;
+            setVoucherFeedback('Không thể kiểm tra mã giảm giá lúc này. Vui lòng thử lại.', true);
+        } finally {
+            if (seq === voucherRequestSeq && voucherApplyBtn) {
+                voucherApplyBtn.disabled = false;
+                voucherApplyBtn.textContent = 'Áp dụng';
+            }
+        }
+    }
+
     function updateTotal() {
         const was = fields.quoted_fee.value;
         const method = methods.find(row => String(row.id) === select.value);
         const fee = method ? Math.round(Number(method.fee) * 100) : null;
         fields.quoted_fee.value = method ? method.fee : '';
         form.querySelector('[data-fee]').textContent = method ? money(fee) : 'Chưa xác định';
-        form.querySelector('[data-total]').textContent = method ? money(Number(form.dataset.subtotal) + fee) : '—';
+
+        const discountCents = appliedVoucher ? appliedVoucher.discountCents : 0;
+        if (discountRow && discountEl && voucherTagEl) {
+            const showDiscount = appliedVoucher !== null && discountCents > 0;
+            discountRow.hidden = !showDiscount;
+            if (showDiscount) {
+                voucherTagEl.textContent = `(${appliedVoucher.code})`;
+                discountEl.textContent = '-' + money(discountCents);
+            }
+        }
+
+        const grandTotal = method ? Math.max(0, Number(form.dataset.subtotal) + fee - discountCents) : null;
+        form.querySelector('[data-total]').textContent = method ? money(grandTotal) : '—';
         form.querySelector('[data-payment]').hidden = !method;
         fields.payment_method.disabled = !method;
         submit.disabled = !method;
@@ -177,6 +314,9 @@
             : !valid ? 'Chọn tỉnh/thành phố và phường/xã trong danh sách để xem phí giao hàng.'
             : !available.length ? 'Cửa hàng chưa giao đến địa chỉ này.' : '';
         updateTotal();
+        if (appliedVoucher && appliedVoucher.type === 'freeship') {
+            applyVoucher(appliedVoucher.code, { silent: true });
+        }
     }
 
     areaApi = bindAreaPickers(form, () => updateMethods(select.value));
@@ -212,7 +352,35 @@
         });
     }
 
-    select.addEventListener('change', updateTotal);
+    select.addEventListener('change', () => {
+        updateTotal();
+        if (appliedVoucher && appliedVoucher.type === 'freeship') {
+            applyVoucher(appliedVoucher.code, { silent: true });
+        }
+    });
+
+    if (voucherApplyBtn && voucherInput) {
+        voucherApplyBtn.addEventListener('click', () => applyVoucher(voucherInput.value));
+        voucherInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyVoucher(voucherInput.value);
+            }
+        });
+    }
+    if (voucherClearBtn) {
+        voucherClearBtn.addEventListener('click', () => clearVoucher(true));
+    }
+    voucherPickBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (appliedVoucher && appliedVoucher.code === btn.dataset.voucherPick) {
+                clearVoucher(true);
+                return;
+            }
+            applyVoucher(btn.dataset.voucherPick);
+        });
+    });
+
     form.addEventListener('submit', () => {
         submit.disabled = true;
         submit.textContent = 'Đang đặt hàng…';
@@ -222,5 +390,8 @@
         updateMethods(select.value || select.dataset.old);
     });
     updateMethods(select.dataset.old);
+    if (fields.voucher_code && fields.voucher_code.value) {
+        applyVoucher(fields.voucher_code.value, { silent: true });
+    }
     form.querySelector('[aria-invalid="true"]')?.focus();
 })();

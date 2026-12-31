@@ -18,7 +18,7 @@
         <a href="{{ route('cart') }}">← Quay lại giỏ hàng</a>
     @endif
     <h1>Xác nhận đơn hàng</h1>
-    <form method="post" action="{{ route('checkout') }}" class="checkout-layout" id="checkout-form" data-methods="{{ $methods->toJson() }}" data-subtotal="{{ $priced['total'] }}">
+    <form method="post" action="{{ route('checkout') }}" class="checkout-layout" id="checkout-form" data-methods="{{ $methods->toJson() }}" data-subtotal="{{ $priced['total'] }}" data-voucher-url="{{ route('checkout.voucher') }}">
         @csrf
         @if (!empty($buyNowProductId))
             <input type="hidden" name="checkout_mode" value="buy_now">
@@ -30,6 +30,8 @@
         <input type="hidden" name="version" value="{{ $priced['version'] }}">
         <input type="hidden" name="checkout_key" value="{{ (\Illuminate\Support\Str::isUuid($previous('checkout_key')) ? $previous('checkout_key') : $key) }}">
         <input type="hidden" name="quoted_fee">
+        <input type="hidden" name="voucher_code" value="{{ $previous('voucher_code') }}">
+        <input type="hidden" name="quoted_discount" value="{{ $previous('quoted_discount') }}">
         <section class="checkout-fields">
             <div class="checkout-section-head">
                 <h2>Thông tin nhận hàng</h2>
@@ -117,12 +119,79 @@
                 </li>
             @endforeach
             </ul>
+            <div class="checkout-voucher" data-voucher-box>
+                <div class="checkout-voucher-head">
+                    <label for="voucher-code-input">Mã giảm giá</label>
+                    @if ($vouchers->isNotEmpty())
+                        <span class="checkout-voucher-count">{{ $vouchers->count() }} mã khả dụng</span>
+                    @endif
+                </div>
+                <div class="checkout-voucher-row">
+                    <input
+                        id="voucher-code-input"
+                        type="text"
+                        maxlength="50"
+                        autocomplete="off"
+                        autocapitalize="characters"
+                        placeholder="Nhập mã ưu đãi..."
+                        value="{{ $previous('voucher_code') }}"
+                        data-voucher-input
+                        @error('voucher_code') aria-invalid="true" aria-describedby="voucher-server-error" @enderror
+                    >
+                    <button type="button" class="voucher-apply-btn" data-voucher-apply>Áp dụng</button>
+                    <button type="button" class="voucher-clear-btn" data-voucher-clear hidden>Gỡ</button>
+                </div>
+                <p class="checkout-voucher-feedback" data-voucher-feedback role="status" aria-live="polite" hidden></p>
+                @error('voucher_code')
+                    <p class="checkout-error" id="voucher-server-error" role="alert">{{ $message }}</p>
+                @enderror
+
+                @if ($vouchers->isNotEmpty())
+                    <details class="checkout-voucher-drawer" data-voucher-drawer>
+                        <summary>Chọn mã giảm giá có sẵn</summary>
+                        <div class="checkout-voucher-list">
+                            @foreach ($vouchers as $item)
+                                <div class="voucher-option @unless ($item['eligible']) is-ineligible @endunless" data-voucher-card="{{ $item['code'] }}">
+                                    <div class="voucher-option-body">
+                                        <div class="voucher-option-top">
+                                            <span class="voucher-code-pill">{{ $item['code'] }}</span>
+                                            <span class="voucher-benefit">{{ $item['benefit'] }}</span>
+                                        </div>
+                                        <strong class="voucher-option-name">{{ $item['name'] }}</strong>
+                                        <small class="voucher-option-meta">
+                                            {{ $item['condition'] }} · {{ $item['expires_label'] }}
+                                            @if ($item['remaining_uses'] !== null)
+                                                · Còn {{ number_format($item['remaining_uses'], 0, ',', '.') }} lượt
+                                            @endif
+                                        </small>
+                                        @if ($item['missing_label'])
+                                            <small class="voucher-option-warn">{{ $item['missing_label'] }}</small>
+                                        @endif
+                                    </div>
+                                    <button
+                                        type="button"
+                                        class="voucher-pick-btn"
+                                        data-voucher-pick="{{ $item['code'] }}"
+                                        @disabled(! $item['eligible'])
+                                    >
+                                        {{ $item['eligible'] ? 'Chọn' : 'Chưa đủ' }}
+                                    </button>
+                                </div>
+                            @endforeach
+                        </div>
+                    </details>
+                @endif
+            </div>
             <dl>
                 <div><dt>Tạm tính</dt><dd>{{ App\Cart::display(App\Cart::decimal($priced['total'])) }}</dd></div>
                 <div><dt>Phí giao hàng</dt><dd data-fee>Chưa xác định</dd></div>
+                <div class="checkout-discount-row" data-discount-row hidden>
+                    <dt>Giảm giá <span class="voucher-tag" data-voucher-tag></span></dt>
+                    <dd class="checkout-discount-val" data-discount>0 đ</dd>
+                </div>
                 <div><dt>Tổng thanh toán</dt><dd data-total aria-live="polite">—</dd></div>
             </dl>
-            @foreach (['quoted_fee', 'version', 'payment_method', 'checkout_key'] as $field)
+            @foreach (['quoted_fee', 'quoted_discount', 'version', 'payment_method', 'checkout_key'] as $field)
                 @error($field)<p class="checkout-error" role="alert">{{ $message }}</p>@enderror
             @endforeach
             <button class="button" type="submit" disabled>Xác nhận đặt hàng</button>

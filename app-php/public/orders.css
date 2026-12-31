@@ -88,6 +88,17 @@
     font-weight: 800;
 }
 
+.order-discount-amount {
+    color: var(--color-primary-deep);
+    font-weight: 700;
+}
+
+.order-voucher-code {
+    font-size: .85em;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
 .order-form, .order-event-list {
     display: grid;
     gap: 12px;
