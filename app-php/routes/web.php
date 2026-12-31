@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ShippingController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExploreController;
@@ -39,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/cart/suggestions', [ShopController::class, 'suggestions'])->name('cart.suggestions');
     Route::patch('/cart/{id}', [ShopController::class, 'update'])->whereNumber('id')->name('cart.update');
     Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+    Route::post('/checkout/voucher', [CheckoutController::class, 'applyVoucher'])->middleware('throttle:30,1')->name('checkout.voucher');
     Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout');
     Route::post('/orders/{code}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::post('/orders/{code}/reorder', [OrderController::class, 'reorder'])->name('orders.reorder');
@@ -98,6 +100,14 @@ Route::middleware(['auth', 'owner'])->group(function () {
         Route::get('/shipping', [ShippingController::class, 'index'])->name('shipping.index');
         Route::post('/shipping', [ShippingController::class, 'store'])->name('shipping.store');
         Route::patch('/shipping/{id}', [ShippingController::class, 'update'])->whereNumber('id')->name('shipping.update');
+
+        Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
+        Route::get('/vouchers/create', [VoucherController::class, 'create'])->name('vouchers.create');
+        Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
+        Route::get('/vouchers/{voucher}/edit', [VoucherController::class, 'edit'])->whereNumber('voucher')->name('vouchers.edit');
+        Route::match(['put', 'patch'], '/vouchers/{voucher}', [VoucherController::class, 'update'])->whereNumber('voucher')->name('vouchers.update');
+        Route::patch('/vouchers/{voucher}/toggle', [VoucherController::class, 'toggle'])->whereNumber('voucher')->name('vouchers.toggle');
+        Route::delete('/vouchers/{voucher}', [VoucherController::class, 'destroy'])->whereNumber('voucher')->name('vouchers.destroy');
         Route::get('/sales', [OrderController::class, 'sales'])->name('sales.index');
         Route::get('/sales/{code}', [OrderController::class, 'adminShow'])->name('sales.show');
         Route::patch('/sales/{code}', [OrderController::class, 'update'])->name('sales.update');

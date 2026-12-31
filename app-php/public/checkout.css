@@ -18,6 +18,43 @@
 .checkout-summary dl > div:last-child { font-weight: 750; color: var(--color-primary-deep); }
 .checkout-summary button { width: 100%; }
 .checkout-summary button:disabled { background: var(--color-surface-muted); color: var(--color-muted); cursor: default; }
+
+.checkout-voucher { margin-block: 14px 8px; padding-block: 12px; border-top: 1px solid var(--color-divider); border-bottom: 1px solid var(--color-divider); display: grid; gap: 8px; }
+.checkout-voucher-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.checkout-voucher-head label { font-size: .95rem; font-weight: 700; color: var(--color-primary-deep); }
+.checkout-voucher-count { font-size: .82rem; font-weight: 600; color: var(--color-primary); background: var(--color-tint); padding: 2px 9px; border-radius: var(--radius-pill); }
+.checkout-voucher-row { display: flex; gap: 8px; align-items: stretch; }
+.checkout-voucher-row input { flex: 1 1 auto; text-transform: uppercase; letter-spacing: .03em; }
+.checkout-summary .voucher-apply-btn,
+.checkout-summary .voucher-clear-btn { width: auto; flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: var(--radius-sm); font: inherit; font-weight: 600; cursor: pointer; }
+.checkout-summary .voucher-apply-btn { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.checkout-summary .voucher-apply-btn:hover:not(:disabled) { background: var(--color-primary-deep); border-color: var(--color-primary-deep); }
+.checkout-summary .voucher-clear-btn { border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-ink); }
+.checkout-summary .voucher-clear-btn:hover { background: var(--color-error-soft); border-color: var(--color-error-border); color: var(--color-error); }
+.checkout-voucher-feedback { margin: 0; font-size: .88rem; font-weight: 500; }
+.checkout-voucher-feedback.is-success { color: var(--color-primary-deep); }
+.checkout-voucher-feedback.is-error { color: var(--color-error); }
+.checkout-voucher-drawer { border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: var(--color-surface); }
+.checkout-voucher-drawer summary { cursor: pointer; list-style: none; padding: 10px 12px; font-size: .9rem; font-weight: 600; color: var(--color-primary-deep); display: flex; align-items: center; justify-content: space-between; }
+.checkout-voucher-drawer summary::-webkit-details-marker { display: none; }
+.checkout-voucher-drawer summary::after { content: '▾'; font-size: .9rem; transition: rotate var(--motion-fast); }
+.checkout-voucher-drawer[open] summary::after { rotate: 180deg; }
+.checkout-voucher-list { display: grid; gap: 8px; padding: 0 10px 10px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.voucher-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: var(--color-surface-subtle); }
+.voucher-option.is-ineligible { opacity: .72; }
+.voucher-option-body { display: grid; gap: 3px; min-width: 0; }
+.voucher-option-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.voucher-code-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--color-tint-strong); color: var(--color-primary-deep); font-family: var(--font-mono); font-size: .8rem; font-weight: 700; letter-spacing: .04em; }
+.voucher-benefit { font-size: .84rem; font-weight: 700; color: var(--color-primary); }
+.voucher-option-name { font-size: .9rem; overflow-wrap: anywhere; }
+.voucher-option-meta { font-size: .8rem; color: var(--color-muted); }
+.voucher-option-warn { font-size: .8rem; color: var(--color-error); font-weight: 600; }
+.checkout-summary .voucher-pick-btn { width: auto; flex: 0 0 auto; min-height: 44px; padding: 6px 12px; border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-primary-deep); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.checkout-summary .voucher-pick-btn:hover:not(:disabled) { background: var(--color-tint); }
+.checkout-summary .voucher-pick-btn.is-selected { background: var(--color-primary); color: var(--color-on-primary); }
+.checkout-discount-row[hidden] { display: none; }
+.checkout-discount-val { color: var(--color-primary-deep); font-weight: 700; }
+.voucher-tag { font-size: .82rem; font-weight: 700; color: var(--color-primary); }
 .shipping-config { margin:0; padding:10px 16px; }
 .shipping-config form { padding-block:12px; }
 .shipping-config summary { align-content:center; overflow-wrap:anywhere; }
