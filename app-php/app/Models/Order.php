@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -57,6 +58,9 @@ class Order extends Model
         'shipping_method',
         'shipping_fee',
         'tracking_code',
+        'voucher_id',
+        'voucher_code',
+        'discount_amount',
     ];
 
     /**
@@ -68,6 +72,7 @@ class Order extends Model
             'total_amount' => 'decimal:2',
             'ordered_at' => 'datetime',
             'shipping_fee' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
         ];
     }
 
@@ -85,6 +90,22 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @return BelongsTo<Voucher, $this>
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
+    /**
+     * @return HasOne<VoucherUsage, $this>
+     */
+    public function voucherUsage(): HasOne
+    {
+        return $this->hasOne(VoucherUsage::class);
     }
 
     public function getRouteKeyName(): string
