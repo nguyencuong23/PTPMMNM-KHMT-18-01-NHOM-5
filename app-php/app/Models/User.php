@@ -104,6 +104,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<UserNotification, $this>
+     */
+    public function userNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
+    }
+
+    /**
      * @return array<int, true>
      */
     public function wishlistIdMap(): array
