@@ -8,7 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderLifecycle
 {
-    public function __construct(private readonly VoucherService $vouchers) {}
+    public function __construct(private readonly VoucherService $vouchers, private readonly LoyaltyService $loyalty) {}
 
     public const ACTIONS = [
         'confirm' => 'Xác nhận đơn',
@@ -148,6 +148,7 @@ class OrderLifecycle
         if ($order->isDirty()) {
             $order->save();
             $this->record($order, $actor, self::ACTIONS[$action], $data['event_note'] ?? null);
+            $this->loyalty->syncForOrder($order);
         }
     }
 
@@ -190,6 +191,7 @@ class OrderLifecycle
         if ($order->isDirty()) {
             $order->save();
             $this->record($order, $actor, 'Đổi trạng thái đơn: '.Order::STATUS_LABELS[$targetStatus], $data['event_note'] ?? null);
+            $this->loyalty->syncForOrder($order);
         }
     }
 
