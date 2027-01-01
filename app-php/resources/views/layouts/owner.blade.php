@@ -51,6 +51,7 @@
     @if (! $isAdmin)
         <link rel="stylesheet" href="{{ asset('wishlist.css') }}?v={{ filemtime(public_path('wishlist.css')) }}">
         <link rel="stylesheet" href="{{ asset('notifications.css') }}?v={{ filemtime(public_path('notifications.css')) }}">
+        <link rel="stylesheet" href="{{ asset('chatbot.css') }}?v={{ filemtime(public_path('chatbot.css')) }}">
     @endif
     <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
     <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
@@ -318,9 +319,11 @@
                 <div class="wrap">© {{ date('Y') }} Tiệm Thiết Yếu · Sàn mua sắm hàng thiết yếu</div>
             </div>
         </footer>
+        <x-chatbot-widget />
         <script defer src="{{ asset('search-suggest.js') }}?v={{ filemtime(public_path('search-suggest.js')) }}"></script>
         <script defer src="{{ asset('mini-cart.js') }}?v={{ filemtime(public_path('mini-cart.js')) }}"></script>
         <script defer src="{{ asset('wishlist.js') }}?v={{ filemtime(public_path('wishlist.js')) }}"></script>
+        <script defer src="{{ asset('chatbot.js') }}?v={{ filemtime(public_path('chatbot.js')) }}"></script>
     @endif
     <script defer src="{{ asset('form-loading.js') }}?v={{ filemtime(public_path('form-loading.js')) }}"></script>
 </body>

@@ -35,6 +35,7 @@ Một thay đổi có thể ảnh hưởng nhiều dòng. Ví dụ khi đổi c�
 | `x-admin-shell`, `x-admin-data-table`, `x-pagination` | Hiện mục đang mở, tiêu đề cột và bộ lọc. Căn phải số, giữ mã và thao tác cùng bản ghi | Phân trang khi lọc, không có kết quả, màn hình hẹp |
 | `x-editor-dialog` | Tiêu đề nêu rõ đối tượng, Tab ở trong hộp thoại khi mở, cho phép đóng bằng bàn phím | Lỗi lưu vẫn đọc được trong ngữ cảnh |
 | `x-toast` | Theo [quy tắc biểu mẫu](../AGENTS.md). Viết kết quả hoặc vấn đề và bước sửa | Thử hover, focus và chờ tự đóng. Tránh báo lỗi hai lần ở đăng nhập và đăng ký |
+| `x-chatbot-widget` | Nút nổi góc dưới bên phải cửa hàng, mở hộp thoại tư vấn từ dữ liệu thật; chỉ gán nội dung bằng `textContent` | Escape đóng và trả focus về nút nổi; trên `/products/{id}` mobile phải nằm cao hơn `.mp-pdp-mobile-bar` |
 
 ## Khi triển khai
 

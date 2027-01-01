@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\RecommendationController;
 use App\Http\Controllers\Admin\ShippingController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExploreController;
@@ -34,6 +35,9 @@ Route::get('/products/suggest', [HomeController::class, 'suggest'])->name('produ
 
 Route::get('/products/{id}', [ShopController::class, 'show'])->whereNumber('id')->name('products.show');
 Route::delete('/recently-viewed', [RecentlyViewedController::class, 'clear'])->name('recently-viewed.clear');
+Route::get('/chatbot/history', [ChatbotController::class, 'history'])->middleware('throttle:60,1,chatbot-history:')->name('chatbot.history');
+Route::post('/chatbot/messages', [ChatbotController::class, 'send'])->middleware('throttle:20,1,chatbot:')->name('chatbot.send');
+Route::delete('/chatbot/history', [ChatbotController::class, 'clear'])->middleware('throttle:20,1,chatbot:')->name('chatbot.clear');
 Route::middleware('auth')->group(function () {
     Route::post('/cart/{id}', [ShopController::class, 'add'])->whereNumber('id')->name('cart.add');
     Route::post('/cart/selection', [ShopController::class, 'select'])->name('cart.select');
