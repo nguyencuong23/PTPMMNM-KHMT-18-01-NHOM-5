@@ -112,6 +112,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<ChatConversation, $this>
+     */
+    public function chatConversations(): HasMany
+    {
+        return $this->hasMany(ChatConversation::class);
+    }
+
+    /**
      * @return array<int, true>
      */
     public function wishlistIdMap(): array
