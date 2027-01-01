@@ -6,6 +6,11 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePasswordRequest extends FormRequest
 {
+    protected function getRedirectUrl(): string
+    {
+        return route('profile.edit', ['tab' => 'password']);
+    }
+
     public function rules(): array
     {
         return [

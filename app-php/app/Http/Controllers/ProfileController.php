@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
+use App\Services\LoyaltyService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,12 +15,40 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): View
+    public function edit(Request $request, LoyaltyService $loyalty): View
     {
         $user = $request->user();
+        $loyalty->syncCompletedOrdersForUser($user);
+
+        $errors = $request->session()->get('errors');
+        $hasPasswordErrors = $errors !== null && $errors->hasAny([
+            'current_password',
+            'password',
+            'password_confirmation',
+        ]);
+
+        $requestedTab = $request->query('tab');
+        if ($hasPasswordErrors) {
+            $activeTab = 'password';
+        } elseif (is_string($requestedTab) && in_array($requestedTab, ['overview', 'points', 'password'], true)) {
+            $activeTab = $requestedTab;
+        } elseif ($request->has('points_page')) {
+            $activeTab = 'points';
+        } else {
+            $activeTab = 'overview';
+        }
+
+        $transactions = $user->pointTransactions()
+            ->with('order:id,order_code')
+            ->latest('id')
+            ->paginate(8, ['*'], 'points_page')
+            ->appends(['tab' => 'points']);
 
         return view('profile', [
             'user' => $user,
+            'activeTab' => $activeTab,
+            'loyalty' => $loyalty->summaryForUser($user),
+            'transactions' => $transactions,
             'stats' => [
                 'orders' => $user->orders()->count(),
                 'wishlist' => $user->wishlists()->count(),
@@ -64,7 +93,7 @@ class ProfileController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('profile.edit')
+            ->route('profile.edit', ['tab' => 'password'])
             ->with('status', 'Đã đổi mật khẩu thành công.');
     }
 }
