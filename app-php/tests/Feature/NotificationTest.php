@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Cart;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -70,7 +71,7 @@ class NotificationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $priced = \App\Cart::priceSingle($product->id, $sku->id, 2, (string) $sku->unit_price, true);
+        $priced = Cart::priceSingle($product->id, $sku->id, 2, (string) $sku->unit_price, true);
         $code = app(CheckoutService::class)->place($buyer, [
             'checkout_key' => 'key-notify-place',
             'version' => $priced['version'],
@@ -247,12 +248,14 @@ class NotificationTest extends TestCase
             'body' => 'Nội dung B1',
         ]);
 
-        $this->actingAs($userA)
+        $response = $this->actingAs($userA)
             ->get(route('notifications.index', ['filter' => 'unread']))
             ->assertOk()
             ->assertSee('Thông báo A chưa đọc')
-            ->assertDontSee('Thông báo A đã đọc')
             ->assertDontSee('Thông báo B chưa đọc');
+
+        $filteredIds = collect($response->viewData('notifications')->items())->pluck('id')->all();
+        $this->assertSame([$a1->id], $filteredIds);
 
         $this->actingAs($userA)
             ->post(route('notifications.read_all'))
