@@ -8,7 +8,11 @@ use Illuminate\Validation\ValidationException;
 
 class OrderLifecycle
 {
-    public function __construct(private readonly VoucherService $vouchers, private readonly LoyaltyService $loyalty) {}
+    public function __construct(
+        private readonly VoucherService $vouchers,
+        private readonly LoyaltyService $loyalty,
+        private readonly NotificationService $notifications,
+    ) {}
 
     public const ACTIONS = [
         'confirm' => 'Xác nhận đơn',
@@ -116,6 +120,10 @@ class OrderLifecycle
             throw ValidationException::withMessages(['action' => 'Trạng thái đơn đã thay đổi. Hãy kiểm tra lại các thao tác khả dụng.']);
         }
 
+        $previousStatus = (string) ($order->status ?? '');
+        $previousPayment = (string) ($order->payment_status ?? '');
+        $previousTracking = trim((string) ($order->tracking_code ?? ''));
+
         if (isset(self::ADVANCES[$action])) {
             [, $order->status, $order->shipping_status] = self::ADVANCES[$action];
         }
@@ -149,6 +157,7 @@ class OrderLifecycle
             $order->save();
             $this->record($order, $actor, self::ACTIONS[$action], $data['event_note'] ?? null);
             $this->loyalty->syncForOrder($order);
+            $this->notifications->notifyOrderUpdated($order, $previousStatus, $previousPayment, $previousTracking);
         }
     }
 
@@ -165,6 +174,10 @@ class OrderLifecycle
         if ($order->status === 'cancelled' && $targetStatus !== 'cancelled') {
             throw ValidationException::withMessages(['status' => 'Đơn đã hủy và hoàn tồn, không thể mở lại trạng thái khác.']);
         }
+
+        $previousStatus = (string) ($order->status ?? '');
+        $previousPayment = (string) ($order->payment_status ?? '');
+        $previousTracking = trim((string) ($order->tracking_code ?? ''));
 
         if ($targetStatus === 'cancelled') {
             if ($order->status !== 'cancelled' && ($order->status === 'completed' || $order->payment_status === 'paid')) {
@@ -192,6 +205,7 @@ class OrderLifecycle
             $order->save();
             $this->record($order, $actor, 'Đổi trạng thái đơn: '.Order::STATUS_LABELS[$targetStatus], $data['event_note'] ?? null);
             $this->loyalty->syncForOrder($order);
+            $this->notifications->notifyOrderUpdated($order, $previousStatus, $previousPayment, $previousTracking);
         }
     }
 

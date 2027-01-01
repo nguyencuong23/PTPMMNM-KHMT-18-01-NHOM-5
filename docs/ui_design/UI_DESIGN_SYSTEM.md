@@ -26,7 +26,7 @@ Một thay đổi có thể ảnh hưởng nhiều dòng. Ví dụ khi đổi c�
 
 | Thành phần | Quy tắc thiết kế | Ca dễ bỏ sót |
 |---|---|---|
-| Header và footer cửa hàng | Đặt tìm kiếm ở vị trí dễ thấy, tách giỏ và tài khoản. Footer chứa liên kết phụ | Từ khóa dài, giỏ nhiều món, menu mở bằng bàn phím |
+| Header và footer cửa hàng | Đặt tìm kiếm ở vị trí dễ thấy; tách tài khoản, chuông thông báo popover, yêu thích và giỏ; giữ vùng chạm tối thiểu `44px` ở `360px`. Footer chứa liên kết phụ | Từ khóa dài, giỏ nhiều món, nhiều thông báo chưa đọc, menu/popover mở bằng bàn phím |
 | Nút `.button` | Một hành động nổi bật trong mỗi nhóm. Dùng động từ cụ thể, nút phụ dùng `.button-outline` | Nút chỉ có biểu tượng cần tên truy cập. Khi chờ phải ngăn gửi lặp và phục hồi sau lỗi |
 | `x-auth-field` và ô nhập | Nhãn luôn thấy, hướng dẫn trước khi nhập, lỗi dưới ô. Nối thông báo bằng `aria-describedby`, đánh dấu `aria-invalid` khi sai | Giữ dữ liệu an toàn sau lỗi, không điền lại mật khẩu |
 | `x-market-card`, `x-catalog-photo` | Ưu tiên ảnh, tên, giá và mã. Tên dài tối đa hai dòng trên thẻ, đọc đủ ở chi tiết. Tách link sản phẩm và nút thêm nhanh | Thiếu ảnh, tên gần giống nhau, giá dài, khách chưa đăng nhập |

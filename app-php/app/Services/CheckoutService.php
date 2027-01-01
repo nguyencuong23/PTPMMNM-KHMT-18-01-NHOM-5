@@ -12,7 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutService
 {
-    public function __construct(private readonly VoucherService $vouchers) {}
+    public function __construct(
+        private readonly VoucherService $vouchers,
+        private readonly NotificationService $notifications,
+    ) {}
 
     public function place(User $user, array $data, ?array $buyNow = null): string
     {
@@ -103,6 +106,12 @@ class CheckoutService
             DB::table('order_events')->insert($timestamps + $states + [
                 'order_id' => $id, 'user_id' => $user->id, 'note' => 'Khách hàng đặt đơn.',
             ]);
+            $this->notifications->notifyOrderPlaced(
+                $user->id,
+                (int) $id,
+                $code,
+                Cart::display(Cart::decimal($finalTotalCents)),
+            );
             if ($buyNow === null) {
                 $cart->whereIn('id', array_column($priced['items'], 'lineId'))->delete();
             }
