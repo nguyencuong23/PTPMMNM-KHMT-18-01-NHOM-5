@@ -37,7 +37,7 @@ class ChatbotTest extends TestCase
     public function test_gemini_api_integration_uses_header_key_grounds_products_and_persists_db_history(): void
     {
         config()->set('services.gemini.api_key', 'test-secret-gemini-key');
-        config()->set('services.gemini.model', 'gemini-2.5-flash');
+        config()->set('services.gemini.model', 'gemini-3.5-flash-lite');
         config()->set('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models');
 
         $match = $this->createSellableProduct('Bàn chải tre lông mềm', 45000, 12, true);
@@ -72,7 +72,7 @@ class ChatbotTest extends TestCase
         $this->assertSame([$match->id], $productIds);
 
         Http::assertSent(function (HttpClientRequest $request): bool {
-            return str_contains($request->url(), 'gemini-2.5-flash:generateContent')
+            return str_contains($request->url(), 'gemini-3.5-flash-lite:generateContent')
                 && $request->hasHeader('x-goog-api-key', 'test-secret-gemini-key')
                 && str_contains(json_encode($request->data(), JSON_UNESCAPED_UNICODE) ?: '', 'Bàn chải tre lông mềm');
         });

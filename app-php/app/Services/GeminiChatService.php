@@ -402,7 +402,7 @@ class GeminiChatService
             return null;
         }
 
-        $model = trim((string) config('services.gemini.model', 'gemini-2.5-flash'));
+        $model = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
         $endpoint = rtrim((string) config('services.gemini.endpoint', 'https://generativelanguage.googleapis.com/v1beta/models'), '/');
         $timeout = max(3, (int) config('services.gemini.timeout', 12));
 
