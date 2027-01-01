@@ -96,6 +96,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<PointTransaction, $this>
+     */
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class);
+    }
+
+    /**
      * @return array<int, true>
      */
     public function wishlistIdMap(): array

@@ -34,12 +34,18 @@ class ProfileTest extends TestCase
             'is_owner' => false,
         ]);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertSee('Thông tin tài khoản')
             ->assertSee('Đổi mật khẩu')
             ->assertSee('value="Nguyễn Văn A"', false);
+
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/id="profile-panel-overview"[^>]*>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="profile-panel-overview"[^>]*\bhidden\b/', $html);
+        $this->assertMatchesRegularExpression('/id="profile-panel-points"[^>]*\bhidden\b/', $html);
+        $this->assertMatchesRegularExpression('/id="profile-panel-password"[^>]*\bhidden\b/', $html);
 
         $this->actingAs($user)
             ->put(route('profile.update'), [
@@ -130,7 +136,9 @@ class ProfileTest extends TestCase
             'password' => 'OldPass123!',
         ]);
 
-        // Wrong current password
+        $passwordTabUrl = route('profile.edit', ['tab' => 'password']);
+
+        // Wrong current password redirects straight to password tab and activates it
         $this->actingAs($user)
             ->from(route('profile.edit'))
             ->put(route('profile.password'), [
@@ -138,8 +146,12 @@ class ProfileTest extends TestCase
                 'password' => 'NewPass123!',
                 'password_confirmation' => 'NewPass123!',
             ])
-            ->assertRedirect(route('profile.edit'))
+            ->assertRedirect($passwordTabUrl)
             ->assertSessionHasErrors(['current_password' => 'Mật khẩu hiện tại không đúng.']);
+
+        $errorHtml = $this->actingAs($user)->get(route('profile.edit'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="profile-panel-overview"[^>]*\bhidden\b/', $errorHtml);
+        $this->assertDoesNotMatchRegularExpression('/id="profile-panel-password"[^>]*\bhidden\b/', $errorHtml);
 
         // Same password as current
         $this->actingAs($user)
@@ -149,7 +161,7 @@ class ProfileTest extends TestCase
                 'password' => 'OldPass123!',
                 'password_confirmation' => 'OldPass123!',
             ])
-            ->assertRedirect(route('profile.edit'))
+            ->assertRedirect($passwordTabUrl)
             ->assertSessionHasErrors(['password' => 'Mật khẩu mới phải khác mật khẩu hiện tại.']);
 
         // Too short & mismatch
@@ -160,7 +172,7 @@ class ProfileTest extends TestCase
                 'password' => 'short',
                 'password_confirmation' => 'other',
             ])
-            ->assertRedirect(route('profile.edit'))
+            ->assertRedirect($passwordTabUrl)
             ->assertSessionHasErrors(['password', 'password_confirmation']);
 
         // Valid change
@@ -170,7 +182,7 @@ class ProfileTest extends TestCase
                 'password' => 'NewSecurePass2026!',
                 'password_confirmation' => 'NewSecurePass2026!',
             ])
-            ->assertRedirect(route('profile.edit'))
+            ->assertRedirect($passwordTabUrl)
             ->assertSessionHas('status', 'Đã đổi mật khẩu thành công.');
 
         $user->refresh();
