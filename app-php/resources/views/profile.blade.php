@@ -162,6 +162,14 @@
                     <span>Đơn hàng của tôi</span>
                     <span class="profile-nav-count">{{ $stats['orders'] }}</span>
                 </a>
+                <a class="profile-nav-item" href="{{ route('notifications.index') }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                    <span>Thông báo đơn hàng</span>
+                    <span class="profile-nav-count">{{ $stats['unread_notifications'] }}</span>
+                </a>
                 <a class="profile-nav-item" href="{{ route('wishlist.index') }}">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 20.5 4.9 13.8a4.9 4.9 0 0 1 6.9-7l.2.2.2-.2a4.9 4.9 0 0 1 6.9 7Z" />

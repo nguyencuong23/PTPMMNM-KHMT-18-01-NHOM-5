@@ -1,0 +1,577 @@
+/* Header notification bell, quick popover & /notifications center */
+
+.mp-notify-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-primary-hover);
+    color: var(--color-on-primary);
+    cursor: pointer;
+    anchor-name: --notify;
+    transition: background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast);
+}
+
+.mp-notify-btn:hover,
+.mp-notify-btn.is-active,
+.mp-notify-btn:has(+ :popover-open) {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.mp-notify-btn:active {
+    transform: scale(.96);
+}
+
+.mp-notify-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 5px;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--color-primary-deep);
+    background: var(--color-badge);
+    color: var(--color-on-badge);
+    font-size: .72rem;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-notify-popover {
+    position: fixed;
+    inset: 72px max(16px, (100vw - 1200px) / 2) auto auto;
+    margin: 0;
+    width: min(376px, calc(100vw - 24px));
+    max-height: calc(100dvh - 104px);
+    padding: 0;
+    overflow: hidden;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.mp-notify-popover:popover-open {
+    display: flex;
+    flex-direction: column;
+    animation: shop-reveal var(--time-base) var(--ease-enter);
+}
+
+@supports (top: anchor(bottom)) {
+    .mp-notify-popover {
+        position-anchor: --notify;
+        top: calc(anchor(bottom) + 10px);
+        right: max(12px, anchor(right) - 24px);
+    }
+}
+
+.mp-notify-popover::backdrop {
+    background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+
+.mp-notify-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-divider);
+    background: var(--color-surface-subtle);
+}
+
+.mp-notify-pop-head strong {
+    font-size: .95rem;
+    color: var(--color-primary-deep);
+}
+
+.mp-notify-pop-readall {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mp-notify-pop-readall:hover {
+    background: var(--color-tint);
+}
+
+.mp-notify-pop-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    display: grid;
+    gap: 4px;
+    max-height: 360px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-primary) var(--color-canvas);
+}
+
+.mp-notify-pop-item form {
+    margin: 0;
+}
+
+.mp-notify-pop-link {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--motion-fast);
+}
+
+.mp-notify-pop-link:hover {
+    background: var(--color-surface-subtle);
+}
+
+.mp-notify-pop-link.is-unread {
+    background: var(--color-tint);
+}
+
+.mp-notify-pop-link.is-unread:hover {
+    background: var(--color-tint-strong);
+}
+
+.mp-notify-dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--color-divider);
+}
+
+.mp-notify-pop-link.is-unread .mp-notify-dot {
+    background: var(--color-primary);
+}
+
+.mp-notify-pop-copy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+
+.mp-notify-pop-title {
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    line-height: 1.35;
+}
+
+.mp-notify-pop-body {
+    font-size: .81rem;
+    color: var(--color-muted);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mp-notify-pop-time {
+    font-size: .75rem;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-notify-pop-empty {
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: .9rem;
+}
+
+.mp-notify-pop-foot {
+    border-top: 1px solid var(--color-divider);
+    padding: 8px 12px;
+    background: var(--color-surface-subtle);
+}
+
+.mp-notify-pop-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: var(--radius-md);
+    color: var(--color-primary);
+    font-size: .88rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.mp-notify-pop-all:hover {
+    background: var(--color-tint);
+}
+
+.mp-account-badge {
+    margin-left: auto;
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-badge);
+    color: var(--color-on-badge);
+    font-size: .74rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-account-menu a:has(.mp-account-badge)::after {
+    margin-inline-start: 6px;
+}
+
+/* /notifications center page */
+.notify-page {
+    padding-block: clamp(20px, 3vw, 36px) 56px;
+    max-width: 880px;
+}
+
+.notify-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.notify-header-copy h1 {
+    margin: 0 0 6px;
+    font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+    color: var(--color-primary-deep);
+    letter-spacing: -.025em;
+}
+
+.notify-header-copy p {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: .95rem;
+}
+
+.notify-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-bottom: 6px;
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.notify-back-link:hover {
+    text-decoration: underline;
+}
+
+.notify-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.notify-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.notify-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
+}
+
+.notify-tab:hover {
+    border-color: var(--color-border);
+    background: var(--color-surface-subtle);
+}
+
+.notify-tab.is-active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.notify-tab-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    color: var(--color-ink);
+    font-size: .75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.notify-tab.is-active .notify-tab-count {
+    background: var(--color-primary-deep);
+    color: var(--color-on-primary);
+}
+
+.notify-readall-form {
+    margin: 0;
+}
+
+.notify-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.notify-card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding: 16px 18px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    transition: border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.notify-card.is-unread {
+    background: var(--color-tint);
+    border-color: var(--color-tint-border);
+}
+
+.notify-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    color: var(--color-primary-deep);
+}
+
+.notify-icon.is-success {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+}
+
+.notify-icon.is-danger {
+    background: var(--color-error-soft);
+    color: var(--color-error);
+}
+
+.notify-icon.is-accent {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-ink);
+}
+
+.notify-body {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.notify-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.notify-title-row h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-ink);
+    line-height: 1.35;
+}
+
+.notify-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: .72rem;
+    font-weight: 700;
+}
+
+.notify-text {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: .92rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.notify-meta {
+    margin: 2px 0 0;
+    color: var(--color-muted);
+    font-size: .82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.notify-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.notify-actions form {
+    margin: 0;
+}
+
+.notify-empty {
+    padding: 44px 20px;
+    text-align: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-subtle);
+}
+
+.notify-empty-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    background: var(--color-tint);
+    color: var(--color-primary);
+}
+
+.notify-empty h2 {
+    margin: 0 0 8px;
+    font-size: 1.15rem;
+    color: var(--color-primary-deep);
+}
+
+.notify-empty p {
+    margin: 0 0 18px;
+    color: var(--color-muted);
+}
+
+.notify-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.notify-pagination {
+    margin-top: 24px;
+}
+
+@media (max-width: 640px) {
+    .notify-card {
+        grid-template-columns: 44px minmax(0, 1fr);
+    }
+
+    .notify-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    .notify-actions .button,
+    .notify-readall-form .button {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+    .mp-notify-popover {
+        inset: 62px 12px auto;
+        width: auto;
+    }
+
+    .mp-account-btn .mp-account-chevron {
+        display: none;
+    }
+
+    .mp-header .mp-mainbar .mp-brand {
+        font-size: .92rem;
+        gap: 4px;
+    }
+
+    .mp-header .mp-mainbar .mp-brand svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .mp-notify-btn,
+    .mp-header .mp-wishlist-link,
+    .mp-header .mp-cart-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+    }
+
+    .mp-header .mp-account-btn {
+        min-width: 44px;
+        padding-inline: 4px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mp-notify-btn,
+    .mp-notify-pop-link,
+    .notify-tab,
+    .notify-card {
+        transition: none;
+    }
+
+    .mp-notify-popover:popover-open {
+        animation: none;
+    }
+
+    .mp-notify-btn:active {
+        transform: none;
+    }
+}

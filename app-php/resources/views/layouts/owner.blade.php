@@ -38,12 +38,19 @@
                 ? count(auth()->user()->wishlistIdMap())
                 : auth()->user()->wishlists()->count())
             : 0;
+        $unreadNotificationCount = (! $isAdmin && auth()->check())
+            ? auth()->user()->userNotifications()->whereNull('read_at')->count()
+            : 0;
+        $headerNotifications = (! $isAdmin && auth()->check())
+            ? auth()->user()->userNotifications()->orderByDesc('id')->limit(5)->get()
+            : collect();
         $headerQuery = request()->query('q', '');
     @endphp
     <link rel="stylesheet" href="{{ asset($theme) }}?v={{ filemtime(public_path($theme)) }}">
     <link rel="stylesheet" href="{{ asset('pages.css') }}?v={{ filemtime(public_path('pages.css')) }}">
     @if (! $isAdmin)
         <link rel="stylesheet" href="{{ asset('wishlist.css') }}?v={{ filemtime(public_path('wishlist.css')) }}">
+        <link rel="stylesheet" href="{{ asset('notifications.css') }}?v={{ filemtime(public_path('notifications.css')) }}">
     @endif
     <link rel="stylesheet" href="{{ asset('motion.css') }}?v={{ filemtime(public_path('motion.css')) }}">
     <script defer src="{{ asset('motion.js') }}?v={{ filemtime(public_path('motion.js')) }}"></script>
@@ -115,6 +122,7 @@
                                 </div>
                                 <a href="{{ route('profile.edit') }}" @if(request()->routeIs('profile.*')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 6 0 0 1 14 0"/></svg>Tài khoản của tôi</a>
                                 <a href="{{ route('orders.index') }}" @if(request()->routeIs('orders.index', 'orders.show')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 5h4"/></svg>Đơn hàng của tôi</a>
+                                <a href="{{ route('notifications.index') }}" @if(request()->routeIs('notifications.*')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Thông báo @if($unreadNotificationCount > 0)<span class="mp-account-badge">{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>@endif</a>
                                 <a href="{{ route('addresses.index') }}" @if(request()->routeIs('addresses.*')) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Sổ địa chỉ</a>
                                 @if (auth()->user()->is_owner)
                                     <a href="{{ route('admin') }}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-6 1-4 4-8 0-4 4-6-1Zm7 12v-6h6v6"/></svg>Trang quản trị</a>
@@ -131,6 +139,82 @@
                                 <a class="account-register" href="{{ route('register') }}">Đăng ký</a>
                             @endauth
                         </nav>
+                        @auth
+                            <button
+                                type="button"
+                                class="mp-notify-btn @if(request()->routeIs('notifications.*')) is-active @endif"
+                                popovertarget="header-notifications"
+                                aria-label="Thông báo đơn hàng ({{ $unreadNotificationCount }} chưa đọc)"
+                            >
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                </svg>
+                                @if ($unreadNotificationCount > 0)
+                                    <span class="mp-notify-badge" data-notify-badge>{{ $unreadNotificationCount > 99 ? '99+' : $unreadNotificationCount }}</span>
+                                @endif
+                            </button>
+                            <div id="header-notifications" class="mp-notify-popover" popover aria-label="Thông báo gần đây">
+                                <div class="mp-notify-pop-head">
+                                    <strong>Thông báo</strong>
+                                    @if ($unreadNotificationCount > 0)
+                                        <form method="post" action="{{ route('notifications.read_all') }}">
+                                            @csrf
+                                            <button type="submit" class="mp-notify-pop-readall">Đọc tất cả</button>
+                                        </form>
+                                    @endif
+                                </div>
+                                @if ($headerNotifications->isEmpty())
+                                    <div class="mp-notify-pop-empty">Chưa có thông báo đơn hàng nào.</div>
+                                @else
+                                    <ul class="mp-notify-pop-list">
+                                        @foreach ($headerNotifications as $notifyItem)
+                                            @php
+                                                $notifyUnread = $notifyItem->isUnread();
+                                                $notifyUrl = $notifyItem->safeActionUrl();
+                                            @endphp
+                                            <li class="mp-notify-pop-item">
+                                                @if ($notifyUnread && $notifyUrl !== null)
+                                                    <form method="post" action="{{ route('notifications.read', $notifyItem->id) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="open" value="1">
+                                                        <button type="submit" class="mp-notify-pop-link is-unread">
+                                                            <span class="mp-notify-dot" aria-hidden="true"></span>
+                                                            <span class="mp-notify-pop-copy">
+                                                                <span class="mp-notify-pop-title">{{ $notifyItem->title }}</span>
+                                                                <span class="mp-notify-pop-body">{{ $notifyItem->body }}</span>
+                                                                <span class="mp-notify-pop-time">{{ $notifyItem->formattedCreatedAt() }}</span>
+                                                            </span>
+                                                        </button>
+                                                    </form>
+                                                @elseif ($notifyUrl !== null)
+                                                    <a href="{{ $notifyUrl }}" class="mp-notify-pop-link">
+                                                        <span class="mp-notify-dot" aria-hidden="true"></span>
+                                                        <span class="mp-notify-pop-copy">
+                                                            <span class="mp-notify-pop-title">{{ $notifyItem->title }}</span>
+                                                            <span class="mp-notify-pop-body">{{ $notifyItem->body }}</span>
+                                                            <span class="mp-notify-pop-time">{{ $notifyItem->formattedCreatedAt() }}</span>
+                                                        </span>
+                                                    </a>
+                                                @else
+                                                    <div class="mp-notify-pop-link @if($notifyUnread) is-unread @endif">
+                                                        <span class="mp-notify-dot" aria-hidden="true"></span>
+                                                        <span class="mp-notify-pop-copy">
+                                                            <span class="mp-notify-pop-title">{{ $notifyItem->title }}</span>
+                                                            <span class="mp-notify-pop-body">{{ $notifyItem->body }}</span>
+                                                            <span class="mp-notify-pop-time">{{ $notifyItem->formattedCreatedAt() }}</span>
+                                                        </span>
+                                                    </div>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                <div class="mp-notify-pop-foot">
+                                    <a href="{{ route('notifications.index') }}" class="mp-notify-pop-all">Xem tất cả thông báo</a>
+                                </div>
+                            </div>
+                        @endauth
                         @auth
                             <a
                                 href="{{ route('wishlist.index') }}"

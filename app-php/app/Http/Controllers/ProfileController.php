@@ -51,6 +51,7 @@ class ProfileController extends Controller
             'transactions' => $transactions,
             'stats' => [
                 'orders' => $user->orders()->count(),
+                'unread_notifications' => $user->userNotifications()->whereNull('read_at')->count(),
                 'wishlist' => $user->wishlists()->count(),
                 'addresses' => $user->addresses()->count(),
             ],
