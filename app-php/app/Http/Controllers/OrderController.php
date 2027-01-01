@@ -6,6 +6,7 @@ use App\Cart;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Sku;
+use App\Services\NotificationService;
 use App\Services\OrderLifecycle;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -329,11 +330,11 @@ class OrderController extends Controller
         return view('admin.cancellations', compact('requests', 'filters', 'maxTotalAmount'));
     }
 
-    public function review(Request $request, string $id, OrderLifecycle $lifecycle): RedirectResponse
+    public function review(Request $request, string $id, OrderLifecycle $lifecycle, NotificationService $notifications): RedirectResponse
     {
         abort_unless(ctype_digit($id), 404);
         $decision = $request->validate(['decision' => 'required|in:approved,rejected'])['decision'];
-        $updated = DB::transaction(function () use ($request, $id, $decision, $lifecycle) {
+        $updated = DB::transaction(function () use ($request, $id, $decision, $lifecycle, $notifications) {
             $order = Order::query()->lockForUpdate()->findOrFail($id);
             $cancellation = $this->cancellation($order);
 
@@ -356,6 +357,8 @@ class OrderController extends Controller
             if ($order->status !== null) {
                 $lifecycle->record($order, $actor, $decision === 'approved' ? 'Đã duyệt yêu cầu hủy' : 'Đã từ chối yêu cầu hủy');
             }
+
+            $notifications->notifyCancellationReviewed($order, $decision);
 
             return true;
         }, 3);
