@@ -12,6 +12,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductReviewController;
@@ -59,6 +60,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
     Route::post('/wishlist/{id}/toggle', [WishlistController::class, 'toggle'])->whereNumber('id')->name('wishlist.toggle');
     Route::delete('/wishlist/{id}', [WishlistController::class, 'destroy'])->whereNumber('id')->name('wishlist.destroy');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereNumber('id')->name('notifications.read');
     Route::post('/products/{id}/reviews', [ProductReviewController::class, 'store'])->whereNumber('id')->name('products.reviews.store');
     Route::put('/reviews/{review}', [ProductReviewController::class, 'update'])->whereNumber('review')->name('reviews.update');
     Route::delete('/reviews/{review}', [ProductReviewController::class, 'destroy'])->whereNumber('review')->name('reviews.destroy');
